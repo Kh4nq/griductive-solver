@@ -10,7 +10,7 @@ Assign this issue to yourself when permitted.
 - Files: src/griductive/sat/solver.py; tests/handoff/test_sat.py.
 - Input: CNF with a declared variable count and optional assumptions/deadline/cancel check.
 - Output: SATResult with complete SAT assignment or an explicit non-SAT outcome.
-- Project: {{PROJECT_URL}}
+- Project: https://github.com/users/Kh4nq/projects/3
 
 ## Dependencies and acceptance
 

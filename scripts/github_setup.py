@@ -87,6 +87,34 @@ def ensure_fields(project: dict) -> dict:
     return {item["name"]: item for item in fields}
 
 
+def ensure_board_view(project: dict, fields: dict) -> None:
+    query = """query($id:ID!) { node(id:$id) { ... on ProjectV2 {
+      views(first:100) { nodes { id name layout } }
+    } } }"""
+    views = graphql(query, {"id": project["id"]})["node"]["views"]["nodes"]
+    matches = [view for view in views if view["name"] == "Team board"]
+    if len(matches) > 1 or (matches and matches[0]["layout"] != "BOARD_LAYOUT"):
+        raise RuntimeError("Existing Team board view differs. Review it before changing it.")
+    if not matches:
+        graphql(
+            """mutation($input:CreateProjectV2ViewInput!) {
+          createProjectV2View(input:$input) { __typename }
+        }""",
+            {
+                "input": {
+                    "projectId": project["id"],
+                    "name": "Team board",
+                    "layout": "BOARD_LAYOUT",
+                    "configuration": {
+                        "visibleFieldIds": [
+                            fields[name]["id"] for name in ("Title", "Assignees", "Role", "Phase")
+                        ]
+                    },
+                }
+            },
+        )
+
+
 def setup(*, skip_project: bool = False, refresh_bodies: bool = False) -> dict:
     login = gh("api", "user")["login"]
     if login != OWNER:
@@ -147,7 +175,8 @@ def setup(*, skip_project: bool = False, refresh_bodies: bool = False) -> dict:
             REPO,
             json_output=False,
         )
-        ensure_fields(project)
+        fields = ensure_fields(project)
+        ensure_board_view(project, fields)
     labels = {
         item["name"]
         for item in gh("label", "list", "--repo", REPO, "--limit", "100", "--json", "name")
@@ -306,9 +335,8 @@ def main() -> int:
         for role, title in ISSUES.items():
             print(f"Ensure {title}; body: .github/main-issues/{role}.md")
         print("Link repo and five issues; set Role/Phase/Status for new items; enable squash only.")
-        print(
-            "No Git push, login, permission expansion, collaborator or view changes are performed."
-        )
+        print("Ensure a Team board view if supported. Preserve existing team progress.")
+        print("No Git push, login, permission expansion or collaborator changes are performed.")
         return 0
     try:
         print(

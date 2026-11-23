@@ -4,7 +4,7 @@ import base64
 import json
 import subprocess
 
-from github_setup import OWNER, REPO, ROOT, TITLE, gh, graphql
+from github_setup import ISSUES, OWNER, REPO, ROOT, TITLE, gh, graphql
 
 
 def git(*args: str) -> str:
@@ -48,11 +48,18 @@ def verify() -> dict:
     detail = graphql(
         """query($id:ID!) { node(id:$id) { ... on ProjectV2 {
       repositories(first:100) { nodes { nameWithOwner } }
-      views(first:20) { nodes { name layout } }
+        views(first:20) { nodes { name layout
+          verticalGroupByFields(first:20) {
+            nodes { ... on ProjectV2SingleSelectField { name } }
+          }
+        } }
     } } }""",
         {"id": project["id"]},
     )["node"]
     assert REPO in {item["nameWithOwner"] for item in detail["repositories"]["nodes"]}
+    board_views = [view for view in detail["views"]["nodes"] if view["name"] == "Team board"]
+    assert len(board_views) == 1 and board_views[0]["layout"] == "BOARD_LAYOUT"
+    assert "Status" in {field["name"] for field in board_views[0]["verticalGroupByFields"]["nodes"]}
     items = gh(
         "project", "item-list", number, "--owner", OWNER, "--limit", "500", "--format", "json"
     )["items"]
@@ -70,6 +77,7 @@ def verify() -> dict:
         assert item["status"] == ("In Progress" if role == "leader" else "Todo")
         assert item["phase"] == ("Integration" if role == "leader" else "Contract")
         issue = gh("issue", "view", url, "--json", "number,title,assignees,labels,body")
+        assert issue["title"] == ISSUES[role]
         assert [value["login"] for value in issue["assignees"]] == (
             [OWNER] if role == "leader" else []
         )

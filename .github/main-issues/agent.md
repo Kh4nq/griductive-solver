@@ -10,7 +10,7 @@ and the separate offline uniqueness check. Assign this issue to yourself when pe
 - Files: src/griductive/agent/service.py; tests/handoff/test_agent.py.
 - Input: PublicState plus abstract Encoder/SATSolver; full clues only in offline uniqueness.
 - Output: complete ClassificationBatch, NextMoveResult and UniquenessResult.
-- Project: {{PROJECT_URL}}
+- Project: https://github.com/users/Kh4nq/projects/3
 
 ## Dependencies and acceptance
 

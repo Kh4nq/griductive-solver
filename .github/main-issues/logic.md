@@ -12,7 +12,7 @@ Assign this issue to yourself when permitted. No teammate account is assumed.
 - Input: PublicState for encoding; Clue, complete assignment and BoardMetadata for evaluation.
 - Output: EncodedKB with stable primary mapping; direct Boolean clue truth.
 - [Puzzle format](https://github.com/Kh4nq/griductive-solver/blob/main/docs/puzzle-format.md)
-- Project: {{PROJECT_URL}}
+- Project: https://github.com/users/Kh4nq/projects/3
 
 ## Dependencies and acceptance
 

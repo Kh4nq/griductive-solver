@@ -52,11 +52,11 @@ and completes GitHub's device flow. Never paste tokens in issues, docs or chat.
 
 ## Views and final verification
 
-The current Project provides its default view. No Kanban view is claimed. View
-creation/layout editing is not exposed by the inspected CLI setup commands. An
-optional remaining UI step is: open the Project, add a Board view, group by Status,
-and save it. This is view customization only; repository, Project and issue delivery
-do not depend on it. Current layouts are read by the delivery verifier.
+The Project has its default table view and a saved `Team board` view. The GraphQL
+API supports Board creation even though the inspected CLI has no view-create command.
+The saved Board layout and its Status column grouping were read back and verified.
+Role, Phase and assignee fields are included in its card configuration. No manual
+GitHub step remains for this foundation delivery.
 
 The verifier checks PRIVATE visibility, main/default branch, local/remote head
 identity, key remote file contents at that exact commit, repo/Project linking, five

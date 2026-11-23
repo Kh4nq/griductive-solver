@@ -41,11 +41,14 @@ There is no hidden-label referee presented as a logical verifier.
 On Windows, CPython 3.11.7 with uv 0.13.1:
 
 - `uv sync --locked`: dependency environment reproduced from uv.lock.
-- `uv run ruff check .` and `uv run ruff format --check .`: lint/style checks.
-- `uv run pytest -m "not handoff" -q`: implemented foundation tests.
-- `uv run pytest -m handoff -q`: pending checks reported separately.
-- `uv run pytest -q`: 105 foundation cases passed, 30 future acceptance cases skipped
-  at the first complete test run. Final check totals are recorded below after review.
+- `uv run ruff check .` and `uv run ruff format --check .`: passed.
+- `uv run pytest -m "not handoff" -q`: 106 implemented foundation cases passed.
+- `uv run pytest -m handoff -q`: 30 future checks skipped with specific TODO reasons.
+- `uv run pytest -q`: 106 passed, 30 skipped after the installed CLI regression check.
+- `uv build --no-sources`: source distribution and wheel built successfully.
+- [CI run for the foundation source](https://github.com/Kh4nq/griductive-solver/actions/runs/45155395795):
+  all four jobs passed on Windows/Ubuntu with Python 3.11/3.14 at commit
+  `ea44121a070594328b8c717abd7ec4d2347e8b68`.
 - Headless inspect/demo/gui-fixtures/benchmark are covered by subprocess tests.
 - JSON/CSV unavailable/error records and metered test-double runs are tested.
 
@@ -85,4 +88,6 @@ The [private repo](https://github.com/Kh4nq/griductive-solver) and
 [private Project](https://github.com/users/Kh4nq/projects/3) exist. All five role issues
 are linked. Leader issue 1 remains In Progress/Integration, other roles Todo/Contract.
 Remote head/file/privacy checks use `scripts/verify_delivery.py` after final push.
-See [GitHub setup](github-setup.md) for actual URLs, recovery and optional Board view setup.
+The setup script was rerun without duplicate issues, fields or Project membership.
+The saved Team board layout and Status columns were read back. No manual GitHub
+step remains. See [GitHub setup](github-setup.md) for URLs and recovery commands.

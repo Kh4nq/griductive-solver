@@ -10,7 +10,7 @@ Assign this issue to yourself when permitted. Choose the toolkit with the team.
 - Files: src/griductive/ui/contract.py and GUI-owned modules; tests/handoff/test_gui.py.
 - Input: Controller and public response fixtures from development/gui_fixtures.py.
 - Output: a playable GUI with Load, Restart, Hint and Auto Solve controls.
-- Project: {{PROJECT_URL}}
+- Project: https://github.com/users/Kh4nq/projects/3
 
 ## Dependencies and acceptance
 
