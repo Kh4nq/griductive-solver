@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from math import isfinite
 
 
 @dataclass(frozen=True)
@@ -58,12 +59,18 @@ def validate_sat_result(cnf: CNF, result: SATResult, assumptions: tuple[int, ...
         type(n) is not int or n < 0 for n in (stats.decisions, stats.propagations, stats.backtracks)
     ):
         raise ValueError("Solver counters must be nonnegative integers.")
-    if stats.runtime_seconds < 0:
+    if (
+        type(stats.runtime_seconds) not in (int, float)
+        or not isfinite(stats.runtime_seconds)
+        or stats.runtime_seconds < 0
+    ):
         raise ValueError("Runtime must be nonnegative.")
+    if not isinstance(result.outcome, SATOutcome):
+        raise ValueError("Use a declared SAT outcome.")
     if result.outcome == SATOutcome.SAT:
         values = result.assignment
         if (
-            values is None
+            not isinstance(values, tuple)
             or len(values) != cnf.variable_count
             or any(type(value) is not bool for value in values)
         ):

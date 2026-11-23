@@ -1,0 +1,208 @@
+"""Injected-backend solve measurements. No offline uniqueness or GUI timing."""
+
+import csv
+import json
+import platform
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from pathlib import Path
+from time import perf_counter
+
+from griductive import __version__
+from griductive.application.controller import Controller
+from griductive.domain.contracts import CancelCheck, Encoder, LogicAgent, SATSolver
+from griductive.domain.models import BackendNotReady, BoardStatus
+from griductive.game.engine import SubmitStatus
+from griductive.sat.models import CNF, SATOutcome, SATResult, validate_sat_result
+
+
+@dataclass
+class QueryRecorder:
+    """One recorder per run. Wrap every backend solver used by the Agent."""
+
+    results: list[SATResult] = field(default_factory=list)
+    attempted_calls: int = 0
+
+    def wrap(self, solver: SATSolver) -> SATSolver:
+        recorder = self
+
+        class MeteredSolver:
+            def solve(
+                self,
+                cnf: CNF,
+                *,
+                assumptions: tuple[int, ...] = (),
+                timeout_seconds: float | None = None,
+                cancelled: CancelCheck | None = None,
+            ) -> SATResult:
+                recorder.attempted_calls += 1
+                result = solver.solve(
+                    cnf,
+                    assumptions=assumptions,
+                    timeout_seconds=timeout_seconds,
+                    cancelled=cancelled,
+                )
+                validate_sat_result(cnf, result, assumptions)
+                recorder.results.append(result)
+                return result
+
+        return MeteredSolver()
+
+
+@dataclass(frozen=True)
+class BenchmarkBackend:
+    encoder: Encoder
+    agent: LogicAgent
+
+
+BackendFactory = Callable[[QueryRecorder, int], BenchmarkBackend]
+
+
+def run_benchmark(
+    puzzle_path: str | Path,
+    *,
+    backend_factory: BackendFactory | None = None,
+    seed: int = 0,
+    timeout_seconds: float = 30.0,
+) -> dict:
+    """Measure the complete public reveal loop, including Engine re-verification.
+
+    Factory must wire recorder.wrap(solver) into its Agent. Exceptions become ERROR
+    records with type/message, never UNKNOWN. Timeouts are cooperative; see docs.
+    """
+    if timeout_seconds <= 0:
+        raise ValueError("Timeout must be positive.")
+    started = perf_counter()
+    recorder = QueryRecorder()
+    record = {
+        "schema_version": "1.0",
+        "puzzle": str(puzzle_path),
+        "seed": seed,
+        "config": {
+            "timeout_seconds": timeout_seconds,
+            "cost_scope": "public solve, including acceptance verification; no uniqueness/GUI",
+        },
+        "environment": {
+            "python": sys.version.split()[0],
+            "platform": platform.platform(),
+            "package_version": __version__,
+        },
+        "terminal_state": "BACKEND_NOT_READY",
+        "error": None,
+        "accepted_steps": 0,
+        "sat_calls": None,
+        "completed_sat_calls": None,
+        "decisions": None,
+        "propagations": None,
+        "backtracks": None,
+        "solver_runtime_seconds": None,
+        "runtime_seconds": None,
+        "cnf_steps": [],
+        "final_cnf": None,
+        "peak_cnf": None,
+        "offline_uniqueness": "NOT_RUN",
+        "metrics_available": False,
+    }
+    controller = None
+    try:
+        backend = backend_factory(recorder, seed) if backend_factory else None
+        controller = Controller(backend.agent if backend else None)
+        state = controller.load_puzzle(puzzle_path)
+        if backend:
+            while True:
+                if perf_counter() - started >= timeout_seconds:
+                    record["terminal_state"] = "TIMEOUT"
+                    break
+                encoded = backend.encoder.encode_public_state(state)
+                size = {
+                    "revision": state.token.revision,
+                    "primary_variables": len(encoded.primary_variables),
+                    "auxiliary_variables": encoded.cnf.variable_count
+                    - len(encoded.primary_variables),
+                    "clauses": len(encoded.cnf.clauses),
+                }
+                if encoded.primary_variables != state.board.primary_variables:
+                    raise ValueError("Benchmark encoding has an invalid primary variable map.")
+                if size["auxiliary_variables"] < 0:
+                    raise ValueError("CNF variable count is smaller than the primary count.")
+                record["cnf_steps"].append(size)
+                record["final_cnf"] = size
+                if state.status == BoardStatus.SOLVED:
+                    record["terminal_state"] = "SOLVED"
+                    break
+                remaining = timeout_seconds - (perf_counter() - started)
+                step = controller.solve_one_step(timeout_seconds=max(0.0, remaining))
+                if step.submission is None:
+                    record["terminal_state"] = step.reasoning.status.value
+                    break
+                if step.submission.status != SubmitStatus.ACCEPTED:
+                    record["terminal_state"] = step.submission.status.value
+                    break
+                state = controller.get_public_state()
+            if record["cnf_steps"]:
+                record["peak_cnf"] = {
+                    name: max(row[name] for row in record["cnf_steps"])
+                    for name in ("primary_variables", "auxiliary_variables", "clauses")
+                }
+            if any(item.outcome == SATOutcome.BACKEND_NOT_READY for item in recorder.results):
+                record["terminal_state"] = "BACKEND_NOT_READY"
+            elif (
+                record["terminal_state"] != "BACKEND_NOT_READY"
+                and recorder.attempted_calls
+                and len(recorder.results) == recorder.attempted_calls
+            ):
+                record["metrics_available"] = True
+    except BackendNotReady as error:
+        record["terminal_state"] = "BACKEND_NOT_READY"
+        record["error"] = {"type": type(error).__name__, "message": str(error)}
+    except Exception as error:
+        record["terminal_state"] = "ERROR"
+        record["error"] = {"type": type(error).__name__, "message": str(error)}
+    finally:
+        if controller is not None:
+            try:
+                record["accepted_steps"] = controller.get_public_state().accepted_steps
+            except ValueError:
+                pass  # A failed initial load has no board state.
+        record["runtime_seconds"] = perf_counter() - started
+        if record["cnf_steps"]:
+            record["peak_cnf"] = {
+                name: max(row[name] for row in record["cnf_steps"])
+                for name in ("primary_variables", "auxiliary_variables", "clauses")
+            }
+        if backend_factory and (recorder.attempted_calls or record["metrics_available"]):
+            record["sat_calls"] = recorder.attempted_calls
+            record["completed_sat_calls"] = len(recorder.results)
+            if record["metrics_available"]:
+                for name in ("decisions", "propagations", "backtracks", "runtime_seconds"):
+                    key = "solver_runtime_seconds" if name == "runtime_seconds" else name
+                    record[key] = sum(getattr(item.stats, name) for item in recorder.results)
+    return record
+
+
+def export_results(record: dict, output_dir: str | Path) -> tuple[Path, Path, Path]:
+    """Write a JSON record, a summary CSV and a per-state CNF CSV."""
+    output = Path(output_dir)
+    output.mkdir(parents=True, exist_ok=True)
+    json_path, csv_path, steps_path = (
+        output / name for name in ("result.json", "summary.csv", "cnf-steps.csv")
+    )
+    json_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    # Nested config, environment, errors and CNF fields remain readable JSON in CSV cells.
+    summary = {
+        key: json.dumps(value) if isinstance(value, (dict, list)) else value
+        for key, value in record.items()
+        if key != "cnf_steps"
+    }
+    with csv_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(summary))
+        writer.writeheader()
+        writer.writerow(summary)
+    with steps_path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(
+            stream, fieldnames=["revision", "primary_variables", "auxiliary_variables", "clauses"]
+        )
+        writer.writeheader()
+        writer.writerows(record["cnf_steps"])
+    return json_path, csv_path, steps_path

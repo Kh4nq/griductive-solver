@@ -1,0 +1,703 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Griductive puzzle 1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 26
+    },
+    "cards": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][1-9][0-9]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "occupation": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+          },
+          "solution": {
+            "enum": [
+              "CRIMINAL",
+              "INNOCENT"
+            ]
+          },
+          "clue": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "FACT"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Z][1-9][0-9]*$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 1,
+                    "uniqueItems": true
+                  },
+                  "status": {
+                    "enum": [
+                      "CRIMINAL",
+                      "INNOCENT"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "targets",
+                  "status"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "SAME"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Z][1-9][0-9]*$"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "uniqueItems": true
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "targets"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "DIFFERENT"
+                  },
+                  "targets": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Z][1-9][0-9]*$"
+                    },
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "uniqueItems": true
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "targets"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "EXACTLY"
+                  },
+                  "region": {
+                    "$ref": "#/$defs/region"
+                  },
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "region",
+                  "k"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "AT_LEAST"
+                  },
+                  "region": {
+                    "$ref": "#/$defs/region"
+                  },
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "region",
+                  "k"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "AT_MOST"
+                  },
+                  "region": {
+                    "$ref": "#/$defs/region"
+                  },
+                  "k": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "region",
+                  "k"
+                ]
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  },
+                  "kind": {
+                    "const": "PARITY"
+                  },
+                  "region": {
+                    "$ref": "#/$defs/region"
+                  },
+                  "parity": {
+                    "enum": [
+                      "EVEN",
+                      "ODD"
+                    ]
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "region",
+                  "parity"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "occupation",
+          "solution",
+          "clue"
+        ]
+      }
+    },
+    "initial_reveals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Z][1-9][0-9]*$"
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "size",
+    "cards",
+    "initial_reveals"
+  ],
+  "$defs": {
+    "region": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "ROW"
+            },
+            "row": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "kind",
+            "row"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "COLUMN"
+            },
+            "column": {
+              "type": "string",
+              "pattern": "^[A-Z]$"
+            }
+          },
+          "required": [
+            "kind",
+            "column"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "NEIGHBORS"
+            },
+            "center": {
+              "type": "string",
+              "pattern": "^[A-Z][1-9][0-9]*$"
+            }
+          },
+          "required": [
+            "kind",
+            "center"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "CELLS"
+            },
+            "cells": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z][1-9][0-9]*$"
+              },
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "cells"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "INTERSECTION"
+            },
+            "regions": {
+              "type": "array",
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "ROW"
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "row"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "COLUMN"
+                      },
+                      "column": {
+                        "type": "string",
+                        "pattern": "^[A-Z]$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "column"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "NEIGHBORS"
+                      },
+                      "center": {
+                        "type": "string",
+                        "pattern": "^[A-Z][1-9][0-9]*$"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "center"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "CELLS"
+                      },
+                      "cells": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Z][1-9][0-9]*$"
+                        },
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "cells"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "INTERSECTION"
+                      },
+                      "regions": {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "ROW"
+                                },
+                                "row": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "row"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "COLUMN"
+                                },
+                                "column": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]$"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "column"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "NEIGHBORS"
+                                },
+                                "center": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z][1-9][0-9]*$"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "center"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "CELLS"
+                                },
+                                "cells": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z][1-9][0-9]*$"
+                                  },
+                                  "uniqueItems": true
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "cells"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": {
+                                  "const": "INTERSECTION"
+                                },
+                                "regions": {
+                                  "type": "array",
+                                  "items": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "kind": {
+                                            "const": "ROW"
+                                          },
+                                          "row": {
+                                            "type": "integer",
+                                            "minimum": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "row"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "kind": {
+                                            "const": "COLUMN"
+                                          },
+                                          "column": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z]$"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "column"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "kind": {
+                                            "const": "NEIGHBORS"
+                                          },
+                                          "center": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z][1-9][0-9]*$"
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "center"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "kind": {
+                                            "const": "CELLS"
+                                          },
+                                          "cells": {
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "pattern": "^[A-Z][1-9][0-9]*$"
+                                            },
+                                            "uniqueItems": true
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "cells"
+                                        ]
+                                      }
+                                    ]
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 4,
+                                  "uniqueItems": true
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "regions"
+                              ]
+                            }
+                          ]
+                        },
+                        "minItems": 2,
+                        "maxItems": 4,
+                        "uniqueItems": true
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "regions"
+                    ]
+                  }
+                ]
+              },
+              "minItems": 2,
+              "maxItems": 4,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "kind",
+            "regions"
+          ]
+        }
+      ]
+    }
+  }
+}

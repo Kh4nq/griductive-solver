@@ -1,0 +1,12 @@
+{
+  "repository": "https://github.com/Kh4nq/griductive-solver",
+  "project": "https://github.com/users/Kh4nq/projects/3",
+  "project_number": 3,
+  "issues": {
+    "leader": "https://github.com/Kh4nq/griductive-solver/issues/1",
+    "logic": "https://github.com/Kh4nq/griductive-solver/issues/2",
+    "sat": "https://github.com/Kh4nq/griductive-solver/issues/3",
+    "agent": "https://github.com/Kh4nq/griductive-solver/issues/4",
+    "gui": "https://github.com/Kh4nq/griductive-solver/issues/5"
+  }
+}

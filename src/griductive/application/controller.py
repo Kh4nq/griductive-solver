@@ -123,8 +123,9 @@ class Controller:
                     SubmitStatus.STALE, self.get_public_state(), "A different puzzle was loaded."
                 )
             # A restart may occur after Engine acceptance and before this lock.
-            if result.event and self.get_public_state().token == result.event.after:
-                self._trace += (TraceEntry(result.event, result.trace),)
+            if result.event and self.get_public_state().token.session == result.event.after.session:
+                entries = (*self._trace, TraceEntry(result.event, result.trace))
+                self._trace = tuple(sorted(entries, key=lambda entry: entry.event.step))
             elif result.event:
                 return SubmitResult(
                     SubmitStatus.STALE,
@@ -192,4 +193,16 @@ class Controller:
             work=work,
             timeout_seconds=timeout_seconds,
         )
+        # Keep investigation and re-verification queries, but attach the reveal only once.
+        if submission.event and result.trace:
+            combined = ReasoningTrace(
+                result.trace.step,
+                result.trace.active_clue_ids,
+                result.trace.queries + (submission.trace.queries if submission.trace else ()),
+            )
+            with self._lock:
+                self._trace = tuple(
+                    TraceEntry(entry.event, combined) if entry.event == submission.event else entry
+                    for entry in self._trace
+                )
         return StepResult(result, submission)
