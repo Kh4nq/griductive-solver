@@ -21,8 +21,8 @@ uv run pytest -m handoff -q
 
 `inspect` shows public initial state. `demo` uses a labeled scripted development
 double and applies one Engine move. It does not run SAT. `gui-fixtures` supplies
-public response states for GUI work. Ordinary Controller wiring returns
-`BACKEND_NOT_READY` until the student backends exist. These commands run without a display.
+public response states for GUI work. The default Controller returns
+`BACKEND_NOT_READY` while the Logic Agent is pending. These commands run without a display.
 See [CONTRIBUTING](CONTRIBUTING.md) for Windows/WSL and venv/pip setup.
 
 ## The Last Lantern preview
@@ -34,10 +34,10 @@ uv run --locked --extra preview griductive play
 uv run --locked --extra preview griductive play --demo
 ```
 
-Demo mode plays the existing Village Square tutorial through Case Closed with
-the scripted development double. Normal mode uses the default Controller and
-shows when reasoning is unavailable. Night Market and Riverside Pier are
-layout previews. See the [preview guide](docs/ui-preview.md) for controls and checks.
+Demo mode plays the 3×3 Village Square tutorial through Case Closed with the scripted
+development double. In normal mode, Village Square opens and shows that reasoning is
+unavailable. Night Market (4×4) and Riverside Pier (5×5) are read-only layout previews.
+See the [preview guide](docs/ui-preview.md) for controls and checks.
 
 ## How the system works
 
@@ -75,23 +75,17 @@ Paths below are relative to `src/griductive/`. Test commands use `uv run pytest`
 | LOGIC | `logic/encoder.py`, `semantics.py`; `encode_public_state`, `evaluate` | FACT B1, then known units | `tests/handoff/test_logic.py -q` | [#2](https://github.com/Kh4nq/griductive-solver/issues/2) / [guide](docs/tasks/logic.md) |
 | SAT | `sat/solver.py`; `solve` | `CNF(2, ((1,),))` includes unused variable 2 | `tests/handoff/test_sat.py -q` | [#3](https://github.com/Kh4nq/griductive-solver/issues/3) / [guide](docs/tasks/sat.md) |
 | AGENT | `agent/service.py`; `classify_all`, `choose_next`, offline `check` | B1 forced; C1 still unknown initially | `tests/handoff/test_agent.py -q` | [#4](https://github.com/Kh4nq/griductive-solver/issues/4) / [guide](docs/tasks/agent.md) |
-| GUI | `ui/contract.py`; `launch(controller)` | `griductive gui-fixtures puzzles/tutorial-3x3.json` | `tests/test_engine_controller.py tests/handoff/test_gui.py -q` | [#5](https://github.com/Kh4nq/griductive-solver/issues/5) / [guide](docs/tasks/gui.md) |
+| GUI | `ui/contract.py`; `launch(controller)` | `uv run --locked --extra preview griductive play --demo` | [Launcher checks](docs/ui-preview.md#local-checks) | [#5](https://github.com/Kh4nq/griductive-solver/issues/5) / [guide](docs/tasks/gui.md) |
 
-Prefix the example CLI commands in the table with `uv run`.
+Prefix the standalone `griductive` example commands with `uv run`.
 Run `uv run python examples/public_contracts.py` to inspect shared backend inputs.
 
 ## Current status
 
-Models, JSON validation, region resolution, Engine, Controller, public fixtures,
-headless CLI and injected-backend benchmark/export infrastructure are implemented.
-The Encoder, semantic evaluator, DPLL, Agent and uniqueness entry points are
-deliberate stubs. The local Pygame preview is available through the optional
-`preview` extra. Development doubles are selected explicitly.
-
-Foundation checks pass. Student acceptance checks are separately skipped with
-reasons. Puzzle semantics, uniqueness, real reveal solvability and solver performance
-have not been verified by the pending backends. See the evidence inventory in
-[implementation status](docs/implementation-status.md).
+The Engine, Controller, CNF Encoder, semantic evaluator and DPLL are implemented.
+The Logic Agent and uniqueness checker are pending. The Pygame preview is available
+through the optional `preview` extra. Its Demo uses an explicit development double.
+See the [foundation inventory](docs/implementation-status.md) for earlier verification.
 
 ```sh
 uv run griductive benchmark puzzles/tutorial-3x3.json --output exports/baseline

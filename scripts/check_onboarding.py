@@ -51,13 +51,14 @@ def check() -> list[str]:
     for role, (entry, method, test) in ROLE_STARTS.items():
         guide = (ROOT / f"docs/tasks/{role}.md").read_text(encoding="utf-8")
         issue = (ROOT / f".github/main-issues/{role}.md").read_text(encoding="utf-8")
+        run = "uv run --locked --extra preview" if role == "gui" else "uv run"
         for label, found in (
             ("entry file", (ROOT / entry).exists()),
             ("method", method in guide and f"def {method}(" in (ROOT / entry).read_text()),
             ("input/output example", "## Input/output example and first deliverable" in guide),
             ("read order", "## Read in order" in guide),
             ("contract link", "../interfaces.md" in guide and "docs/interfaces.md" in issue),
-            ("test command", f"uv run pytest tests/handoff/{test} -q" in guide),
+            ("test command", f"{run} pytest tests/handoff/{test} -q" in guide),
             ("test file", (ROOT / f"tests/handoff/{test}").exists()),
             ("report notes", "## Future report notes" in guide),
             ("issue links guide", f"docs/tasks/{role}.md" in issue),

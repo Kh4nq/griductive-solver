@@ -36,17 +36,17 @@ Auto Solve asks for Start or Keep playing. During playback, Stop cancels work.
 Back to Cases and Escape ask for Leave or Stay when a playable case has progress
 or pending work. Escape first closes an open verdict panel or hint dialogue.
 
-The 3×3 Demo replays the existing scripted public moves with real Controller
-and Engine transitions. Normal mode uses the default Controller and displays the
-reasoning backend's availability. The larger cases are read-only layout previews.
-The 5×5 fixture exercises layout with 25 cards and 10 initial reveals.
+The 3×3 Demo replays scripted public moves through Controller and Engine. The CNF
+Encoder, semantic evaluator and DPLL are available upstream. The Logic Agent is
+pending, so normal mode reports `BACKEND_NOT_READY` and leaves verdicts unchanged.
+The larger cases are read-only layout previews. Riverside Pier has 25 cards and
+10 initial reveals.
 
 ## Local checks
 
 ```powershell
 uv run --locked --extra preview pytest tests/handoff/test_gui.py -q
-uv run --locked pytest -m "not handoff" -q
-uv run --locked --extra preview pytest -m handoff -q
+uv run --locked --extra preview pytest -q
 ```
 
 The launcher tests use the SDL dummy driver by default. Set
