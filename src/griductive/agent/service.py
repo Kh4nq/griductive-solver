@@ -1,6 +1,7 @@
 """AGENT entry points. Constructors accept public reasoning interfaces only."""
 
 from griductive.agent._queries import _QueryRunner, _Stop
+from griductive.agent.explain import HintExplanation, _supporting_clues
 from griductive.domain.contracts import (
     CancelCheck,
     CellClassification,
@@ -134,6 +135,57 @@ class StudentLogicAgent:
                 move = Move(cell.cell_id, Verdict(cell.classification.value))
                 return NextMoveResult(state.token, ReasoningStatus.READY, move, batch.trace)
         return NextMoveResult(state.token, ReasoningStatus.NO_FORCED_MOVE, trace=batch.trace)
+
+    def explain_move(
+        self,
+        state: PublicState,
+        move: Move,
+        *,
+        timeout_seconds: float | None = None,
+        cancelled: CancelCheck | None = None,
+    ) -> HintExplanation:
+        """Prove a move from public knowledge and name revealed clues that are enough.
+
+        One query checks the knowledge base and one the opposite of the move. The rest
+        solve smaller clue sets, at most 2n queries for n revealed clues. Their formulas
+        differ, so each SATQuery records only the assumption. Ties follow the snapshot's
+        row-major clue order. One deadline covers all queries. This reads public state
+        only and never applies the move.
+        """
+        if self.encoder is None or self.solver is None:
+            return HintExplanation(state.token, ReasoningStatus.BACKEND_NOT_READY)
+        variable = dict(state.board.primary_variables).get(move.cell_id)
+        if (
+            variable is None
+            or move.cell_id in {item.cell_id for item in state.known}
+            or not isinstance(move.verdict, Verdict)
+        ):
+            raise ValueError("Explain a verdict for an unresolved board cell.")
+        negated = -variable if move.verdict == Verdict.CRIMINAL else variable
+
+        def encode(snapshot: PublicState) -> EncodedKB:
+            encoded = self.encoder.encode_public_state(snapshot)
+            _check_encoding(encoded, snapshot)
+            return encoded
+
+        try:
+            encoded = encode(state)
+        except BackendNotReady:
+            return HintExplanation(state.token, ReasoningStatus.BACKEND_NOT_READY)
+        runner = _QueryRunner(self.solver, encoded.cnf, timeout_seconds, cancelled)
+        try:
+            if runner.ask(()).outcome == SATOutcome.UNSAT:
+                status = ReasoningStatus.INCONSISTENT
+            elif runner.ask((negated,)).outcome == SATOutcome.SAT:
+                status = ReasoningStatus.NO_FORCED_MOVE
+            else:
+                clue_ids = _supporting_clues(state, negated, encode, runner)
+                return HintExplanation(
+                    state.token, ReasoningStatus.READY, move, clue_ids, tuple(runner.queries)
+                )
+        except _Stop as stop:
+            status = stop.status
+        return HintExplanation(state.token, status, queries=tuple(runner.queries))
 
 
 class StudentUniquenessChecker:
