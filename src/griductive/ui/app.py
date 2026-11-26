@@ -10,15 +10,21 @@ from typing import Literal
 
 import pygame
 
-from griductive.application.controller import Controller, HintEvidence, ReasoningWork, StepResult
+from griductive.application.controller import (
+    Controller,
+    HintEvidence,
+    ReasoningWork,
+    StepResult,
+    TraceEntry,
+)
 from griductive.domain.contracts import NextMoveResult, ReasoningStatus
 from griductive.domain.models import BoardStatus, PublicState, Verdict
 from griductive.game.engine import SubmitResult, SubmitStatus
 from griductive.ui.cases import AREAS, CASES, PUZZLES, Case
-from griductive.ui.dialogue import Speech
+from griductive.ui.dialogue import SLIDE_MS, Speech
 from griductive.ui.progress import read_completed, write_completed
 from griductive.ui.style import SIZE, font
-from griductive.ui.view import PreviewView
+from griductive.ui.view import FLIP_MS, PreviewView
 
 WorkKind = Literal["check", "hint", "verdict", "auto"]
 Response = NextMoveResult | SubmitResult | StepResult | HintEvidence
@@ -31,6 +37,7 @@ REASONING_MESSAGES = {
     ReasoningStatus.STALE: "The board changed. Try again.",
     ReasoningStatus.SOLVED: "Every card is open.",
 }
+ACTIVE_FPS, IDLE_FPS = 60, 30
 BLOCKED_SUBMISSIONS = {
     SubmitStatus.BACKEND_NOT_READY: REASONING_MESSAGES[ReasoningStatus.BACKEND_NOT_READY],
     SubmitStatus.INCONSISTENT: REASONING_MESSAGES[ReasoningStatus.INCONSISTENT],
@@ -59,6 +66,7 @@ class Preview:
         )
         self.completed_cases = read_completed(self.progress_path)
         self.state: PublicState | None = None
+        self.trace: tuple[TraceEntry, ...] = ()
         self.selected: str | None = None
         self.marks: dict[str, str] = {}
         self.mark_palette = False
@@ -95,6 +103,24 @@ class Preview:
     def layout_only(self) -> bool:
         return self.case.is_layout_preview(self.demo)
 
+    @property
+    def animating(self) -> bool:
+        """Whether the next frames change without input, so the loop needs full speed."""
+        speech = self.speech
+        return bool(
+            self.pending
+            or self.auto
+            or self.hint_ready_at is not None
+            or (self.flip and self.now - self.flip[1] < FLIP_MS)
+            or (
+                speech
+                and (
+                    speech.count(self.now) < len(speech.line)
+                    or self.now - speech.entered_at < SLIDE_MS
+                )
+            )
+        )
+
     def _load(self, index: int) -> None:
         case = CASES[index]
         try:
@@ -111,6 +137,7 @@ class Preview:
 
     def _reset_board(self, state: PublicState) -> None:
         self.state = state
+        self.trace = self.controller.get_trace()
         self.flip = None
         self.pending = None
         self.auto = False
@@ -232,6 +259,8 @@ class Preview:
 
     def _show_reveal(self, state: PublicState, cell_id: str, clue_id: str) -> None:
         self.state = state
+        # Read the trace once per reveal; the History tab draws from this copy.
+        self.trace = self.controller.get_trace()
         self.flip = (cell_id, self.now)
         self._close_action()
         self.selected = cell_id
@@ -405,6 +434,7 @@ class Preview:
 
     def _leave(self) -> None:
         self._cancel()
+        self.trace = ()
         self.flip = None
         self._dismiss_hint()
         self.action_card = self.dialog = self.speech = None
@@ -559,25 +589,34 @@ def run_preview(
         pygame.display.set_caption("The Last Lantern")
         app = Preview(controller, demo=demo)
         clock = pygame.time.Clock()
-        while True:
+
+        def render() -> pygame.Rect:
             screen = pygame.display.get_surface()
             viewport = app.view.canvas.get_rect().fit(screen.get_rect())
             app.tick(pygame.time.get_ticks())
             if viewport.width and viewport.height:
                 mouse = app._canvas_pos(pygame.mouse.get_pos(), viewport)
                 app.view.draw(app, mouse)
-                screen.fill((9, 13, 18))
+                if viewport != screen.get_rect():
+                    screen.fill((9, 13, 18))
                 canvas = app.view.canvas
                 if viewport.size != SIZE:
                     canvas = pygame.transform.smoothscale(canvas, viewport.size)
                 screen.blit(canvas, viewport)
                 pygame.display.flip()
+            return viewport
+
+        viewport = render()
+        while True:
+            # Handle input before drawing so a click shows in the next flip, one frame
+            # sooner. Hit targets and the viewport come from the frame on screen.
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     return
                 if viewport.width and viewport.height:
                     app.handle(event, viewport)
-            clock.tick(60)
+            viewport = render()
+            clock.tick(ACTIVE_FPS if app.animating else IDLE_FPS)
     finally:
         if app is not None:
             app._cancel()

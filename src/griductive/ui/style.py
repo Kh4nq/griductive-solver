@@ -158,6 +158,14 @@ def shade(strength: int) -> pygame.Surface:
     return overlay
 
 
+@lru_cache(maxsize=8)
+def backdrop(key: str, strength: int) -> pygame.Surface:
+    """Compose a full-size scene and its shade once instead of every frame."""
+    image = cover(key, *SIZE).copy()
+    image.blit(shade(strength), (0, 0))
+    return image.convert()
+
+
 @lru_cache(maxsize=3)
 def atlas(name: str) -> pygame.Surface:
     return pygame.image.load(ART / f"{name}.png").convert_alpha()

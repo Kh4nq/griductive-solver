@@ -473,6 +473,30 @@ def test_accepted_verdict_flips_the_card_and_restart_clears_it(pygame_session):
     pygame_session(route, lambda: main(["play"]))
 
 
+def test_idle_board_slows_down_and_history_reads_cached_trace(pygame_session):
+    def route(session):
+        app = session.app
+        yield session.key("return")
+        yield session.click("area", 0)
+        yield from session.select_case(0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        yield from session.wait_until(lambda: not app.animating)
+        assert app.trace == ()
+        yield session.click("card", "B1")
+        yield session.key("c")
+        yield from session.wait_until(lambda: session.state.accepted_steps == 1)
+        assert app.animating and app.flip[0] == "B1"
+        assert app.trace == app.controller.get_trace() and len(app.trace) == 1
+        yield from session.wait_until(lambda: not app.animating)
+        yield session.click("tab", "history")
+        assert app.tab == "history" and not app.animating
+        yield session.click("restart")
+        assert app.trace == ()
+
+    pygame_session(route, lambda: main(["play"]))
+
+
 @pytest.mark.parametrize(
     ("outcome", "message"),
     [

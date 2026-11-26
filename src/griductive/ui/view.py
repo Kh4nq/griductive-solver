@@ -21,6 +21,7 @@ from griductive.ui.style import (
     SIZE,
     TEXT,
     Canvas,
+    backdrop,
     cover,
     font,
     guide_cutout,
@@ -57,7 +58,7 @@ class PreviewView(Canvas):
     def draw(self, app: "Preview", mouse: tuple[int, int]) -> None:
         self.mouse = mouse
         self.hits.clear()
-        self.canvas.fill(INK)
+        # Every screen starts with a full-size scene, so no clear is needed.
         match app.screen:
             case "title":
                 self._title(app)
@@ -74,8 +75,9 @@ class PreviewView(Canvas):
         if app.dialog:
             self._confirmation(app.dialog)
 
-    def _scene(self, art: str) -> None:
-        self.canvas.blit(cover(art, *SIZE), (0, 0))
+    def _scene(self, art: str, shade: int = 0) -> None:
+        """Draw a full-size scene, darkened by a cached shade when one is given."""
+        self.canvas.blit(backdrop(art, shade) if shade else cover(art, *SIZE), (0, 0))
 
     def _title(self, app: "Preview") -> None:
         self._scene("village")
@@ -118,8 +120,7 @@ class PreviewView(Canvas):
         self.button((274, 535, 182, 45), "Play", "play", primary=True)
 
     def _areas(self, app: "Preview") -> None:
-        self._scene("village")
-        self.dim(183)
+        self._scene("village", 183)
         self._frame()
         self.button((62, 36, 138, 39), "Back to Title", "title")
         self.pill("Demo mode" if app.demo else "Normal mode", 1083, 43)
@@ -138,8 +139,7 @@ class PreviewView(Canvas):
 
     def _cases(self, app: "Preview") -> None:
         area = app.area
-        self._scene(area.art)
-        self.dim(169)
+        self._scene(area.art, 169)
         self._frame()
         self.button((62, 36, 138, 39), "Back to Areas", "areas")
         self.text(area.title, (62, 114), 47, PAPER, serif=True)
@@ -188,8 +188,7 @@ class PreviewView(Canvas):
         case = app.case
         closed = app.screen == "closed"
         speech = app.speech
-        self._scene(case.art)
-        self.dim(64)
+        self._scene(case.art, 64)
         self._frame()
         self.button((51, 32, 147, 40), "Back to Cases", "cases")
         mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else "Normal mode"
@@ -218,8 +217,7 @@ class PreviewView(Canvas):
         state, case = app.state, app.case
         busy = app.pending is not None
         solved = state.status == BoardStatus.SOLVED
-        self._scene(case.art)
-        self.dim(126)
+        self._scene(case.art, 126)
         self._frame()
         self.button((34, 34, 142, 40), "Back to Cases", "cases")
         self.box((192, 23, 329, 67), INK, LINE, radius=8)
@@ -556,7 +554,7 @@ class PreviewView(Canvas):
         names = {cell.id: cell.name for cell in state.board.cells}
         records = []
         if app.tab == "history":
-            for entry in app.controller.get_trace():
+            for entry in app.trace:
                 event = entry.event
                 if event.after.session != state.token.session or event.step > state.accepted_steps:
                     continue
