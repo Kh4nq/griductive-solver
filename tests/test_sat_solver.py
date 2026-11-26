@@ -129,6 +129,16 @@ def test_many_unused_variables_are_completed_without_searching_them():
     assert counters(result) == (0, 1, 0)
 
 
+def test_deep_decision_chain_uses_no_python_recursion():
+    decisions = 1_050
+    # Independent pairs force one decision per pair with the current branch order.
+    clauses = tuple((-variable, variable + 1) for variable in range(1, 2 * decisions, 2))
+    result = solve_checked(CNF(2 * decisions, clauses))
+    assert result.outcome == SATOutcome.SAT
+    assert result.assignment == (False,) * (2 * decisions)
+    assert counters(result) == (decisions, 0, 0)
+
+
 def test_assumptions_on_unused_variables_and_repeated_calls_are_isolated():
     solver = StudentDPLL()
     cnf = CNF(3, ((1,),))

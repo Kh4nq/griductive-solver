@@ -113,22 +113,30 @@ class _Search:
 
     def search(self, clauses: _Clauses, assignment: _Assignment) -> _Assignment | None:
         """Try False before True, counting each attempted and failed branch."""
-        clauses = self._propagate(clauses, assignment)
-        if clauses is None:
-            return None
-        if not clauses:
-            return assignment
-        variable = self._choose_variable(clauses)
-        for value in (False, True):
+        stack: list[tuple[_Clauses, _Assignment, int, bool]] = []
+        while True:
+            reduced = self._propagate(clauses, assignment)
+            if reduced is not None:
+                if not reduced:
+                    return assignment
+                variable = self._choose_variable(reduced)
+                clauses, value = reduced, False
+            else:
+                while stack:
+                    self.check_interruption()
+                    clauses, assignment, variable, tried_true = stack.pop()
+                    self.backtracks += 1
+                    if not tried_true:
+                        value = True
+                        break
+                else:
+                    return None
+
             self.check_interruption()
             self.decisions += 1
-            branch = assignment.copy()
-            branch[variable] = value
-            result = self.search(clauses, branch)
-            if result is not None:
-                return result
-            self.backtracks += 1
-        return None
+            stack.append((clauses, assignment, variable, value))
+            assignment = assignment.copy()
+            assignment[variable] = value
 
     def complete_model(self, variable_count: int, assignment: _Assignment) -> tuple[bool, ...]:
         """Fill only unassigned declared variables, including unused ones, with False."""
