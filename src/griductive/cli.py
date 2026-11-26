@@ -1,4 +1,4 @@
-"""Headless public inspection, explicit development demos and benchmark exports."""
+"""Public inspection, development demos, benchmark exports and the local preview."""
 
 import argparse
 import importlib
@@ -13,8 +13,13 @@ from griductive.development.gui_fixtures import public_scenarios
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Inspect public Griductive state without a GUI.")
+    parser = argparse.ArgumentParser(
+        description="Inspect Griductive state or play the local preview."
+    )
     commands = parser.add_subparsers(dest="command", required=True)
+    play = commands.add_parser("play", help="Open The Last Lantern Pygame preview.")
+    play.add_argument("--demo", action="store_true", help="Use the scripted 3x3 tutorial.")
+    play.add_argument("--window", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
     for name, help_text in (
         ("inspect", "Show only the public initial state."),
         ("demo", "Run a labeled tutorial development double; no SAT reasoning."),
@@ -33,6 +38,19 @@ def main(argv: list[str] | None = None) -> int:
             command.add_argument("--timeout", type=float, default=30.0)
     args = parser.parse_args(argv)
     try:
+        if args.command == "play":
+            from griductive.ui.contract import launch, launch_preview
+
+            if args.window and min(args.window) < 1:
+                raise ValueError("Window dimensions must be positive.")
+            agent = ScriptedPublicAgent(tutorial_script()) if args.demo else None
+            controller = Controller(agent)
+            if not args.demo and args.window is None:
+                launch(controller)
+            else:
+                window_size = tuple(args.window) if args.window else None
+                launch_preview(controller, demo=args.demo, window_size=window_size)
+            return 0
         if args.command == "inspect":
             value = asdict(Controller().load_puzzle(args.puzzle))
         elif args.command == "demo":

@@ -1,13 +1,28 @@
-"""GUI-owned adapter signature. The future GUI receives only a Controller."""
+"""GUI entry point. The default launcher receives only a Controller."""
+
+import os
 
 from griductive.application.controller import Controller
-from griductive.domain.models import BackendNotReady
 
 
 def launch(controller: Controller) -> None:
-    """TODO(GUI): render public state and route controls through Controller.
+    """Run the normal preview using the supplied Controller."""
+    launch_preview(controller)
 
-    See development.gui_fixtures for public responses without any GUI toolkit.
-    Auto Solve schedules solve_one_step calls and stops on blocked results.
-    """
-    raise BackendNotReady("GUI: implement launch with the team's chosen toolkit.")
+
+def launch_preview(
+    controller: Controller, *, demo: bool = False, window_size: tuple[int, int] | None = None
+) -> None:
+    """Run the local preview with optional Demo labeling and initial window size."""
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+    try:
+        from griductive.ui.app import run_preview
+        from griductive.ui.style import SIZE
+    except ModuleNotFoundError as error:
+        if error.name != "pygame":
+            raise
+        raise ImportError(
+            "Install the preview dependencies with uv sync --extra preview."
+        ) from error
+
+    run_preview(controller, demo=demo, window_size=window_size or SIZE)

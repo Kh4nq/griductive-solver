@@ -1,0 +1,380 @@
+{
+  "schema_version": "1.0",
+  "id": "riverside-preview-5x5",
+  "title": "Riverside Pier layout preview",
+  "size": 5,
+  "cards": [
+    {
+      "id": "A1",
+      "name": "Ada",
+      "occupation": "Net maker",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A1",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 1
+        },
+        "k": 2,
+        "text": "Exactly two of the five people in row one are criminals. The group includes Ada (A1), Bao (B1), Cam (C1), Dara (D1), and Emil (E1). Count each person in this row once. A card elsewhere on the board cannot contribute to this total. The statement gives the total for the whole row and leaves the two individual identities open."
+      }
+    },
+    {
+      "id": "B1",
+      "name": "Bao",
+      "occupation": "Boat builder",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B1",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 2
+        },
+        "k": 2,
+        "text": "Exactly two of the people in row two are criminals. This statement covers Faye (A2), Gita (B2), Hadi (C2), Ina (D2), and Jaya (E2). All five cards contribute to the count, including the ones still closed in the notebook. The other three people in this row are innocent."
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Cam",
+      "occupation": "Fishmonger",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C1",
+        "kind": "FACT",
+        "targets": [
+          "D1"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "D1",
+      "name": "Dara",
+      "occupation": "Bell keeper",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D1",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 3
+        },
+        "k": 2,
+        "text": "Exactly two people in row three are criminals. Read the count over Kai (A3), Lan (B3), Min (C3), Nari (D3), and Oren (E3). Each coordinate refers to one person in the group. The count stays the same as individual verdicts are revealed."
+      }
+    },
+    {
+      "id": "E1",
+      "name": "Emil",
+      "occupation": "Potter",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-E1",
+        "kind": "FACT",
+        "targets": [
+          "A2"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "A2",
+      "name": "Faye",
+      "occupation": "Tea seller",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A2",
+        "kind": "FACT",
+        "targets": [
+          "B2"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "B2",
+      "name": "Gita",
+      "occupation": "Rope maker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B2",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 4
+        },
+        "k": 1,
+        "text": "Exactly one person in row four is criminal. The count applies to Pia (A4), Quan (B4), Rina (C4), Suri (D4), and Tao (E4). Once one of those people is known to be criminal, the other four people in this group must be innocent."
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Hadi",
+      "occupation": "Dockhand",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C2",
+        "kind": "FACT",
+        "targets": [
+          "D2"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "D2",
+      "name": "Ina",
+      "occupation": "Paper maker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D2",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 5
+        },
+        "k": 2,
+        "text": "Exactly two people in row five are criminals. The five people in this group are Uma (A5), Van (B5), Wren (C5), Yara (D5), and Zia (E5). Every other member of the group is innocent."
+      }
+    },
+    {
+      "id": "E2",
+      "name": "Jaya",
+      "occupation": "Oarsmith",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-E2",
+        "kind": "FACT",
+        "targets": [
+          "A3"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "A3",
+      "name": "Kai",
+      "occupation": "Barge pilot",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A3",
+        "kind": "FACT",
+        "targets": [
+          "B3"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Lan",
+      "occupation": "Weaver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B3",
+        "kind": "FACT",
+        "targets": [
+          "C3"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Min",
+      "occupation": "Oil seller",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C3",
+        "kind": "FACT",
+        "targets": [
+          "D3"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "D3",
+      "name": "Nari",
+      "occupation": "Water carrier",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D3",
+        "kind": "FACT",
+        "targets": [
+          "E3"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "E3",
+      "name": "Oren",
+      "occupation": "Carpenter",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-E3",
+        "kind": "FACT",
+        "targets": [
+          "A4"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "A4",
+      "name": "Pia",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A4",
+        "kind": "FACT",
+        "targets": [
+          "B4"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "B4",
+      "name": "Quan",
+      "occupation": "Gardener",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B4",
+        "kind": "FACT",
+        "targets": [
+          "C4"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "C4",
+      "name": "Rina",
+      "occupation": "Lock keeper",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C4",
+        "kind": "FACT",
+        "targets": [
+          "D4"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "D4",
+      "name": "Suri",
+      "occupation": "Messenger",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D4",
+        "kind": "FACT",
+        "targets": [
+          "E4"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "E4",
+      "name": "Tao",
+      "occupation": "Baker",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-E4",
+        "kind": "FACT",
+        "targets": [
+          "A5"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "A5",
+      "name": "Uma",
+      "occupation": "Basket maker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A5",
+        "kind": "FACT",
+        "targets": [
+          "B5"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "B5",
+      "name": "Van",
+      "occupation": "Watch keeper",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B5",
+        "kind": "FACT",
+        "targets": [
+          "C5"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "C5",
+      "name": "Wren",
+      "occupation": "Scribe",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C5",
+        "kind": "FACT",
+        "targets": [
+          "D5"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "D5",
+      "name": "Yara",
+      "occupation": "Pearl diver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D5",
+        "kind": "FACT",
+        "targets": [
+          "E5"
+        ],
+        "status": "CRIMINAL"
+      }
+    },
+    {
+      "id": "E5",
+      "name": "Zia",
+      "occupation": "Fisher",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-E5",
+        "kind": "FACT",
+        "targets": [
+          "A1"
+        ],
+        "status": "INNOCENT"
+      }
+    }
+  ],
+  "initial_reveals": [
+    "A1",
+    "B1",
+    "D1",
+    "B2",
+    "D2",
+    "A3",
+    "C3",
+    "D4",
+    "A5",
+    "D5"
+  ]
+}

@@ -22,8 +22,22 @@ uv run pytest -m handoff -q
 `inspect` shows public initial state. `demo` uses a labeled scripted development
 double and applies one Engine move. It does not run SAT. `gui-fixtures` supplies
 public response states for GUI work. Ordinary Controller wiring returns
-`BACKEND_NOT_READY` until the student backends exist. No display is needed.
+`BACKEND_NOT_READY` until the student backends exist. These commands run without a display.
 See [CONTRIBUTING](CONTRIBUTING.md) for Windows/WSL and venv/pip setup.
+
+## The Last Lantern preview
+
+Run from the repository root with a desktop display.
+
+```sh
+uv run --locked --extra preview griductive play
+uv run --locked --extra preview griductive play --demo
+```
+
+Demo mode plays the existing Village Square tutorial through Case Closed with
+the scripted development double. Normal mode uses the default Controller and
+shows when reasoning is unavailable. Night Market and Riverside Pier are
+layout previews. See the [preview guide](docs/ui-preview.md) for controls and checks.
 
 ## How the system works
 
@@ -70,8 +84,9 @@ Run `uv run python examples/public_contracts.py` to inspect shared backend input
 
 Models, JSON validation, region resolution, Engine, Controller, public fixtures,
 headless CLI and injected-backend benchmark/export infrastructure are implemented.
-The Encoder, semantic evaluator, DPLL, Agent, uniqueness and GUI entry points are
-deliberate stubs. Development doubles are explicit and never selected by default.
+The Encoder, semantic evaluator, DPLL, Agent and uniqueness entry points are
+deliberate stubs. The local Pygame preview is available through the optional
+`preview` extra. Development doubles are selected explicitly.
 
 Foundation checks pass. Student acceptance checks are separately skipped with
 reasons. Puzzle semantics, uniqueness, real reveal solvability and solver performance

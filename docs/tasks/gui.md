@@ -47,12 +47,12 @@ with a toolkit mock backend. Open an early draft PR using `Refs #5`.
 ```sh
 uv run ruff check .
 uv run pytest tests/test_engine_controller.py -q
-uv run pytest tests/handoff/test_gui.py -q
+uv run --locked --extra preview pytest tests/handoff/test_gui.py -q
 ```
 
-Public-response foundation tests pass. The GUI test is explicitly pending because
-no toolkit/UI exists. Add runnable toolkit tests and a documented launch command
-when you implement it. Do not claim the current headless CLI is a playable GUI.
+The local Pygame preview and its launcher tests are documented in the
+[preview guide](../ui-preview.md). Full play with the student backends still
+needs integration and acceptance testing.
 
 Manual/toolkit acceptance cases:
 
