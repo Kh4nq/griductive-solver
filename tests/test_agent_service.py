@@ -1,13 +1,14 @@
 """Fast Agent checks. Classes named TestDouble are test-only and prove nothing."""
 
 import ast
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from griductive.agent.service import StudentLogicAgent
 from griductive.application.controller import Controller
-from griductive.domain.contracts import EncodedKB, ReasoningStatus
+from griductive.domain.contracts import EncodedKB, Move, ReasoningStatus
 from griductive.domain.models import (
     BackendNotReady,
     BoardMetadata,
@@ -15,8 +16,10 @@ from griductive.domain.models import (
     CellMetadata,
     Classification,
     IntegrationError,
+    KnownVerdict,
     PublicState,
     StateToken,
+    Verdict,
 )
 from griductive.logic.encoder import StudentEncoder
 from griductive.sat.models import CNF, SATOutcome, SATResult
@@ -27,7 +30,7 @@ SAT, UNSAT = SATOutcome.SAT, SATOutcome.UNSAT
 
 
 class FixedCNFEncoderTestDouble:
-    """Return a declared two-variable formula, whatever the clues say."""
+    """Return a declared formula over the primary variables, whatever the clues say."""
 
     def __init__(self, clauses=(), *, primary=None, active=()):
         self.clauses = clauses
@@ -36,7 +39,7 @@ class FixedCNFEncoderTestDouble:
 
     def encode_public_state(self, state):
         primary = self.primary or state.board.primary_variables
-        return EncodedKB(CNF(2, self.clauses), primary, self.active)
+        return EncodedKB(CNF(len(primary), self.clauses), primary, self.active)
 
 
 class ScriptedOutcomeSolverTestDouble:
@@ -218,6 +221,62 @@ def test_repeated_calls_are_deterministic():
     first, second = agent.classify_all(state), agent.classify_all(state)
     assert first.cells == second.cells
     assert queried(first) == queried(second)
+
+
+def test_next_move_on_the_tutorial_start_is_b1():
+    state = load_state("puzzles/tutorial-3x3.json")
+    result = real_agent().choose_next(state)
+    assert result.status == ReasoningStatus.READY
+    assert result.token == state.token
+    assert result.move == Move("B1", Verdict.CRIMINAL)
+    assert len(result.trace.queries) == 17
+
+
+def test_no_forced_move_never_guesses():
+    result = real_agent().choose_next(load_state("tests/fixtures/ambiguous.json"))
+    assert result.status == ReasoningStatus.NO_FORCED_MOVE
+    assert result.move is None
+    assert len(result.trace.queries) == 17
+
+
+def test_next_move_ties_break_in_row_major_order():
+    # C1 is declared first, but B1 comes first on the board.
+    state = replace(load_state("puzzles/tutorial-3x3.json"), known=(), revealed_clues=())
+    agent = StudentLogicAgent(FixedCNFEncoderTestDouble(((3,), (-2,))), StudentDPLL())
+    assert agent.choose_next(state).move == Move("B1", Verdict.INNOCENT)
+
+
+def test_next_move_on_a_solved_board_makes_no_query():
+    known = (KnownVerdict("A1", Verdict.INNOCENT), KnownVerdict("B1", Verdict.CRIMINAL))
+    state = replace(two_cell_state(), known=known, status=BoardStatus.SOLVED)
+    solver = ScriptedOutcomeSolverTestDouble()
+    result = StudentLogicAgent(FixedCNFEncoderTestDouble(), solver).choose_next(state)
+    assert result.status == ReasoningStatus.SOLVED
+    assert result.move is None
+    assert solver.calls == []
+
+
+def test_next_move_without_a_backend_reports_not_ready():
+    result = StudentLogicAgent().choose_next(two_cell_state())
+    assert result.status == ReasoningStatus.BACKEND_NOT_READY
+    assert result.move is None
+    assert result.trace is None
+
+
+@pytest.mark.parametrize(
+    ("clauses", "options", "status"),
+    [
+        (((1,), (-1,)), {}, ReasoningStatus.INCONSISTENT),
+        ((), {"timeout_seconds": 0}, ReasoningStatus.TIMEOUT),
+        ((), {"cancelled": lambda: True}, ReasoningStatus.CANCELLED),
+    ],
+)
+def test_blocked_reasoning_returns_no_move(clauses, options, status):
+    agent = StudentLogicAgent(FixedCNFEncoderTestDouble(clauses), StudentDPLL())
+    result = agent.choose_next(two_cell_state(), **options)
+    assert result.status == status
+    assert result.move is None
+    assert result.trace is not None
 
 
 def test_agent_package_imports_only_public_reasoning_modules():
