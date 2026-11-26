@@ -35,6 +35,7 @@ BOARD = pygame.Rect(34, 107, 870, 510)
 NOTEBOOK = pygame.Rect(922, 107, 324, 510)
 COACH = (67, 53, 45)
 HINT = (139, 107, 212)
+FLIP_MS = 320
 EVIDENCE = (133, 210, 204)
 MARK_COLORS = {
     "Peach": (239, 162, 130),
@@ -306,7 +307,33 @@ class PreviewView(Canvas):
             )
             self.card_rects[cell.id] = rect
             self.hits.append((rect, "card", cell.id))
+            if app.flip and app.flip[0] == cell.id and 0 <= app.now - app.flip[1] < FLIP_MS:
+                self._flipping_card(app, cell, rect, index + offset, revealed)
+                continue
             self._card(app, cell, rect, index + offset, *revealed.get(cell.id, (None, None)))
+
+    def _flipping_card(
+        self,
+        app: "Preview",
+        cell: CellMetadata,
+        rect: pygame.Rect,
+        portrait: int,
+        revealed: dict[str, tuple[Verdict, Clue]],
+    ) -> None:
+        """Squeeze the closed face to zero width, then grow the open face back."""
+        progress = (app.now - app.flip[1]) / FLIP_MS
+        verdict, clue = revealed.get(cell.id, (None, None))
+        if progress >= 0.5:
+            self._card(app, cell, rect, portrait, verdict, clue)
+        else:
+            self._card(app, cell, rect, portrait, None, None)
+            if clue:  # Keep the open card's clue clickable while its closed face shows.
+                self.hits.append((rect, "clue-marker", clue.id))
+        image = self.canvas.subsurface(rect).copy()
+        width = max(1, round(rect.width * abs(1 - 2 * progress)))
+        self.canvas.fill(PANEL, rect)
+        squeezed = pygame.transform.smoothscale(image, (width, rect.height))
+        self.canvas.blit(squeezed, squeezed.get_rect(center=rect.center))
 
     def _card(
         self,
