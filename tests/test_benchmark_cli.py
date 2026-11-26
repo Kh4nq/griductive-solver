@@ -158,8 +158,10 @@ def test_cli_without_gui_or_student_algorithms(puzzle_path, command, tmp_path):
         assert "clue-B1" not in completed.stdout
     elif command == "demo":
         assert value["label"].startswith("DEVELOPMENT DOUBLE")
-    elif command.startswith("benchmark"):
+    elif command == "benchmark":
         assert value["terminal_state"] == "BACKEND_NOT_READY"
+    elif command == "benchmark-wired":
+        assert value["terminal_state"] == "SOLVED"
 
 
 def test_recorder_rejects_bad_model():
