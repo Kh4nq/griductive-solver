@@ -73,6 +73,7 @@ class Preview:
         self.speech: Speech | None = None
         self.dialog: Literal["leave", "auto"] | None = None
         self.now = 0
+        self.flip: tuple[str, int] | None = None
         self.message = ""
         self.error = False
         self.tab = "details"
@@ -110,6 +111,7 @@ class Preview:
 
     def _reset_board(self, state: PublicState) -> None:
         self.state = state
+        self.flip = None
         self.pending = None
         self.auto = False
         self.action_card = self.speech = self.dialog = None
@@ -230,6 +232,7 @@ class Preview:
 
     def _show_reveal(self, state: PublicState, cell_id: str, clue_id: str) -> None:
         self.state = state
+        self.flip = (cell_id, self.now)
         self._close_action()
         self.selected = cell_id
         self._focus_clue(clue_id)
@@ -402,6 +405,7 @@ class Preview:
 
     def _leave(self) -> None:
         self._cancel()
+        self.flip = None
         self._dismiss_hint()
         self.action_card = self.dialog = self.speech = None
         self.hint_ready_at = None

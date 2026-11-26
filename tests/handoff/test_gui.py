@@ -450,6 +450,29 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
     pygame_session(route, start)
 
 
+def test_accepted_verdict_flips_the_card_and_restart_clears_it(pygame_session):
+    def route(session):
+        app = session.app
+        yield session.key("return")
+        yield session.click("area", 0)
+        yield from session.select_case(0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        assert app.flip is None
+        yield session.click("card", "B1")
+        yield session.key("c")
+        yield from session.wait_until(lambda: session.state.accepted_steps == 1)
+        assert app.flip is not None and app.flip[0] == "B1"
+        yield None
+        assert session.target("card", "B1")
+        yield session.click("restart")
+        assert app.flip is None
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.state.accepted_steps == 0 and app.flip is None
+
+    pygame_session(route, lambda: main(["play"]))
+
+
 @pytest.mark.parametrize(
     ("outcome", "message"),
     [
