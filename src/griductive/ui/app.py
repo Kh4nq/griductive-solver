@@ -1,24 +1,27 @@
 """Pygame navigation and Controller work for the local preview."""
 
+import os
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 from queue import Empty, SimpleQueue
 from threading import Thread
 from typing import Literal
 
 import pygame
 
-from griductive.application.controller import Controller, ReasoningWork, StepResult
+from griductive.application.controller import Controller, HintEvidence, ReasoningWork, StepResult
 from griductive.domain.contracts import NextMoveResult, ReasoningStatus
 from griductive.domain.models import BoardStatus, PublicState, Verdict
 from griductive.game.engine import SubmitResult, SubmitStatus
-from griductive.ui.cases import CASES, PUZZLES, Case
+from griductive.ui.cases import AREAS, CASES, PUZZLES, Case
 from griductive.ui.dialogue import Speech
+from griductive.ui.progress import read_completed, write_completed
 from griductive.ui.style import SIZE, font
 from griductive.ui.view import PreviewView
 
 WorkKind = Literal["check", "hint", "verdict", "auto"]
-Response = NextMoveResult | SubmitResult | StepResult
+Response = NextMoveResult | SubmitResult | StepResult | HintEvidence
 REASONING_MESSAGES = {
     ReasoningStatus.BACKEND_NOT_READY: "Reasoning backend unavailable.",
     ReasoningStatus.NO_FORCED_MOVE: "No verdict follows from the visible clues.",
@@ -48,12 +51,23 @@ class Preview:
         self.view = PreviewView()
         self.screen = "title"
         self.case: Case = CASES[0]
+        self.area: Case = AREAS[0]
+        self.progress_path = Path(
+            os.environ.get(
+                "LAST_LANTERN_PROGRESS", PUZZLES.parent / ".local/last-lantern-progress.json"
+            )
+        )
+        self.completed_cases = read_completed(self.progress_path)
         self.state: PublicState | None = None
         self.selected: str | None = None
+        self.marks: dict[str, str] = {}
+        self.mark_palette = False
         self.action_card: str | None = None
         self.active_clue: str | None = None
         self.references: tuple[str, ...] = ()
         self.hint_cell: str | None = None
+        self.hint_evidence: HintEvidence | None = None
+        self.hint_stage = 0
         self.hint_message = ""
         self.hint_ready_at: int | None = None
         self.speech: Speech | None = None
@@ -61,7 +75,7 @@ class Preview:
         self.now = 0
         self.message = ""
         self.error = False
-        self.tab = "clues"
+        self.tab = "details"
         self.scroll = 0
         self.focus_record = False
         self.guide_visible = False
@@ -76,6 +90,10 @@ class Preview:
     def tutorial(self) -> bool:
         return self.demo and self.case == CASES[0]
 
+    @property
+    def layout_only(self) -> bool:
+        return self.case.is_layout_preview(self.demo)
+
     def _load(self, index: int) -> None:
         case = CASES[index]
         try:
@@ -85,6 +103,7 @@ class Preview:
             self.error = True
             return
         self.case = case
+        self.area = next(area for area in AREAS if area.art == case.art)
         self._reset_board(state)
         self.screen = "opening"
         self.speech = Speech(case.opening, self.now)
@@ -95,9 +114,12 @@ class Preview:
         self.auto = False
         self.action_card = self.speech = self.dialog = None
         self.hint_ready_at = None
+        self.hint_evidence, self.hint_stage = None, 0
         self.selected = self.active_clue = self.hint_cell = None
+        self.marks.clear()
+        self.mark_palette = False
         self.references = ()
-        self.tab, self.scroll, self.focus_record = "clues", 0, False
+        self.tab, self.scroll, self.focus_record = "details", 0, False
         self.message, self.error = "", False
         self.backend = None
         self.hint_message = ""
@@ -107,28 +129,29 @@ class Preview:
     def _open_board(self) -> None:
         self.speech = None
         self.screen = "board"
-        if not self.case.layout_only and not self.tutorial and self.backend is None:
+        if not self.layout_only and not self.tutorial and self.backend is None:
             self._begin("check")
 
     def _focus_clue(self, clue_id: str) -> None:
         self.active_clue = clue_id
         self.references = self.controller.get_clue_cells(clue_id)
-        self.tab = "clues"
-        self.focus_record = True
+        self.tab, self.scroll, self.focus_record = "details", 0, True
 
     def _select_card(self, cell_id: str) -> None:
         if self.pending and self.pending.kind == "verdict":
             return
         if self.selected != cell_id:
             self.message, self.error = "", False
+            self.mark_palette = False
         self.selected = cell_id
         for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True):
             if known.cell_id == cell_id:
                 self._select_clue(clue.id)
                 return
-        if self.case.layout_only or self.auto:
+        if self.layout_only or self.auto:
             return
         self._close_action()
+        self.mark_palette = False
         self.action_card = cell_id
         if self.tutorial and self.guide_step == 1 and cell_id == "B1":
             self.guide_step = 2
@@ -137,6 +160,7 @@ class Preview:
         if self.pending and self.pending.kind == "verdict":
             return
         self._close_action()
+        self.mark_palette = False
         for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True):
             if clue.id == clue_id:
                 if self.selected != known.cell_id:
@@ -163,7 +187,7 @@ class Preview:
             self.message, self.error = "", False
 
     def _begin(self, kind: WorkKind, verdict: Verdict | None = None) -> None:
-        if self.pending or self.case.layout_only or self.state.status == BoardStatus.SOLVED:
+        if self.pending or self.layout_only or self.state.status == BoardStatus.SOLVED:
             return
         job = Job(kind, self.controller.prepare_reasoning())
         self.pending = job
@@ -172,6 +196,8 @@ class Preview:
             call = partial(self.controller.solve_one_step, **kwargs)
         elif kind == "verdict":
             call = partial(self.controller.submit_verdict, self.selected, verdict, **kwargs)
+        elif kind == "hint":
+            call = partial(self.controller.request_hint_evidence, **kwargs)
         else:
             call = partial(self.controller.request_hint, **kwargs)
 
@@ -190,8 +216,8 @@ class Preview:
         self.auto = False
 
     def _stop(self) -> None:
-        hint_waiting = self.hint_ready_at is not None
         self._cancel()
+        self._dismiss_hint()
         current = self.controller.get_public_state()
         if current.token != self.state.token:
             previously_known = {item.cell_id for item in self.state.known}
@@ -201,9 +227,6 @@ class Preview:
                     break
         if self.screen == "board":
             self.message, self.error = "Reasoning stopped.", False
-            if hint_waiting:
-                self.hint_message = "Hint stopped."
-                self.hint_ready_at = self.now
 
     def _show_reveal(self, state: PublicState, cell_id: str, clue_id: str) -> None:
         self.state = state
@@ -211,16 +234,19 @@ class Preview:
         self.selected = cell_id
         self._focus_clue(clue_id)
         self.backend = ReasoningStatus.READY
-        self.hint_cell = None
-        self.hint_message = ""
-        self.hint_ready_at = None
-        self.speech = None
+        self._dismiss_hint()
         if self.tutorial:
             self.guide_step = 3 if state.accepted_steps == 1 else 4
         if state.status == BoardStatus.SOLVED:
             self.auto = False
             self.screen = "closed"
             self.speech = Speech((self.case.thanks,), self.now)
+            if not self.demo and not self.layout_only:
+                self.completed_cases.add(state.board.puzzle_id)
+                try:
+                    write_completed(self.progress_path, self.completed_cases)
+                except OSError:
+                    self.speech.lines += ("Case completion could not be saved on this device.",)
 
     def _show_submission(self, result: SubmitResult) -> None:
         self.message = BLOCKED_SUBMISSIONS.get(result.status, result.message)
@@ -231,22 +257,61 @@ class Preview:
                 self.backend = ReasoningStatus.BACKEND_NOT_READY
             return
         self._show_reveal(result.state, result.event.known.cell_id, result.event.clue.id)
-        self.message = f"{result.event.known.cell_id} opened. New clue in the notebook."
+        self.message = f"{result.event.known.cell_id} opened. Read the clue on the card."
 
     def _show_reasoning(self, result: NextMoveResult, kind: WorkKind) -> None:
         self.backend = result.status
-        if kind == "hint":
-            self.hint_cell = None
-            if result.status == ReasoningStatus.READY:
-                self.hint_cell = result.move.cell_id
-                self.hint_message = (
-                    f"Try {result.move.cell_id} as {result.move.verdict.value.title()}."
-                )
-            else:
-                self.hint_message = REASONING_MESSAGES[result.status]
         if kind == "auto" and result.status != ReasoningStatus.READY:
             self.message, self.error = REASONING_MESSAGES[result.status], True
             self.auto = False
+
+    def _show_evidence(self, result: HintEvidence) -> None:
+        self.backend = result.status
+        if result.status != ReasoningStatus.READY:
+            self.hint_message = REASONING_MESSAGES[result.status]
+            return
+        self.hint_evidence = result
+        owners = self._evidence_owners(result)
+        if result.full_public_evidence:
+            self.hint_message = "Use the full set of open statements and verdicts."
+        elif len(owners) == 1:
+            extra = " and the highlighted verdicts" if result.known else ""
+            self.hint_message = f"Look at {owners[0]}'s statement{extra}."
+        elif owners:
+            self.hint_message = "Read the highlighted evidence together."
+        else:
+            self.hint_message = "Look at the highlighted open verdicts."
+
+    def _evidence_owners(self, evidence: HintEvidence) -> list[str]:
+        names = {cell.id: cell.name for cell in self.state.board.cells}
+        return [
+            names[known.cell_id]
+            for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True)
+            if clue.id in evidence.clue_ids
+        ]
+
+    def _show_next_step(self) -> None:
+        if self.hint_stage != 1 or not self.hint_evidence:
+            return
+        evidence = self.hint_evidence
+        if (
+            evidence.token != self.state.token
+            or evidence.token != self.controller.get_public_state().token
+        ):
+            self._dismiss_hint()
+            return
+        move = evidence.move
+        name = next(cell.name for cell in self.state.board.cells if cell.id == move.cell_id)
+        self.hint_cell = move.cell_id
+        self.hint_stage = 2
+        owners = self._evidence_owners(evidence)
+        subject = (
+            f"{owners[0]}'s statement"
+            if len(owners) == 1 and not evidence.known
+            else "The highlighted evidence"
+        )
+        self.hint_message = f"{subject} proves {name} is {move.verdict.value.lower()}."
+        self.speech.replace(self.hint_message, self.now)
 
     def tick(self, now: int) -> None:
         self.now = now
@@ -276,6 +341,9 @@ class Preview:
                 expected = submission.event.after if submission.event else job.work.state.token
                 if expected == submission.state.token == current.token:
                     self._show_submission(submission)
+            elif isinstance(response, HintEvidence):
+                if response.token == job.work.state.token == current.token:
+                    self._show_evidence(response)
             else:
                 reasoning = response.reasoning if isinstance(response, StepResult) else response
                 if reasoning.token == job.work.state.token == current.token:
@@ -284,6 +352,9 @@ class Preview:
         if self.hint_ready_at is not None and self.hint_message and now >= self.hint_ready_at:
             self.speech.replace(self.hint_message, now)
             self.hint_ready_at = None
+            if self.hint_evidence:
+                self.hint_stage = 1
+                self.tab, self.scroll = "evidence", 0
         if self.auto and self.pending is None and self.dialog is None and now >= self.next_step_at:
             self._begin("auto")
 
@@ -294,13 +365,15 @@ class Preview:
 
     def _show_hint(self) -> None:
         if (
-            self.pending
+            self.speech
+            or self.pending
             or self.auto
-            or self.case.layout_only
+            or self.layout_only
             or self.state.status == BoardStatus.SOLVED
         ):
             return
         self._close_action()
+        self.mark_palette = False
         self.hint_cell, self.hint_message = None, ""
         self.hint_ready_at = self.now + 480
         self.speech = Speech(("Checking the clues…",), self.now)
@@ -310,16 +383,18 @@ class Preview:
         if self.pending and self.pending.kind == "hint":
             self._cancel()
         self.speech, self.hint_ready_at = None, None
+        self.hint_evidence, self.hint_stage, self.hint_cell = None, 0, None
+        self.hint_message = ""
+        if self.tab == "evidence":
+            self.tab, self.scroll = "details", 0
 
     def _advance_speech(self) -> None:
         if self.speech and self.speech.advance(self.now):
             if self.screen != "board":
                 self._open_board()
-            elif self.hint_ready_at is None:
-                self._dismiss_hint()
 
     def _back_to_cases(self) -> None:
-        playable = self.screen in ("board", "closed") and not self.case.layout_only
+        playable = self.screen in ("board", "closed") and not self.layout_only
         if playable and (self.state.accepted_steps or self.pending or self.auto):
             self.dialog = "leave"
         else:
@@ -327,8 +402,11 @@ class Preview:
 
     def _leave(self) -> None:
         self._cancel()
+        self._dismiss_hint()
         self.action_card = self.dialog = self.speech = None
         self.hint_ready_at = None
+        self.marks.clear()
+        self.mark_palette = False
         self.message = ""
         self.screen = "cases"
 
@@ -336,13 +414,19 @@ class Preview:
         match action:
             case "play":
                 self.message = ""
-                self.screen = "cases"
+                self.screen = "areas"
             case "help":
                 self.screen = "help"
             case "title":
                 self.screen = "title"
             case "case":
                 self._load(value)
+            case "area":
+                self.area = AREAS[value]
+                self.message = ""
+                self.screen = "cases"
+            case "areas":
+                self.screen = "areas"
             case "board":
                 self._open_board()
             case "cases":
@@ -373,21 +457,35 @@ class Preview:
                 self._dismiss_action()
             case "hint":
                 self._show_hint()
+            case "next-hint":
+                self._show_next_step()
             case "dismiss-hint":
                 self._dismiss_hint()
             case "speech":
                 self._advance_speech()
             case "auto":
-                if not self.pending and self.backend != ReasoningStatus.BACKEND_NOT_READY:
+                if (
+                    not self.pending or self.pending.kind == "hint"
+                ) and self.backend != ReasoningStatus.BACKEND_NOT_READY:
                     self.dialog = "auto"
             case "start-auto":
                 self.dialog = None
                 self._close_action()
                 self._dismiss_hint()
+                self.mark_palette = False
                 self.auto = True
                 self._begin("auto")
             case "stop":
                 self._stop()
+            case "mark":
+                self._close_action()
+                self.mark_palette = not self.mark_palette
+            case "mark-color":
+                self.marks[self.selected] = value
+                self.mark_palette = False
+            case "clear-mark":
+                self.marks.pop(self.selected, None)
+                self.mark_palette = False
 
     def handle(self, event: pygame.event.Event, viewport: pygame.Rect) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -413,12 +511,15 @@ class Preview:
             if key == pygame.K_ESCAPE:
                 self.act("dismiss-dialog")
             return
-        if key == pygame.K_ESCAPE and self.screen == "board" and self.action_card:
+        if key == pygame.K_ESCAPE and self.screen == "board" and self.mark_palette:
+            self.mark_palette = False
+        elif key == pygame.K_ESCAPE and self.screen == "board" and self.action_card:
             self.act("cancel-verdict")
         elif key == pygame.K_ESCAPE and self.screen == "board" and self.speech:
             self._dismiss_hint()
         elif key == pygame.K_ESCAPE and self.screen != "title":
-            self.act("title" if self.screen in ("cases", "help") else "cases")
+            escape = {"areas": "title", "help": "title", "cases": "areas"}
+            self.act(escape.get(self.screen, "cases"))
         elif self.screen == "title" and key == pygame.K_RETURN:
             self.act("play")
         elif key in (pygame.K_RETURN, pygame.K_SPACE) and self.speech:

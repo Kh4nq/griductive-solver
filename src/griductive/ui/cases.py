@@ -6,17 +6,6 @@ from pathlib import Path
 from griductive.domain.models import BoardMetadata, Clue, ClueKind, Region, RegionKind
 
 PUZZLES = Path(__file__).resolve().parents[3] / "puzzles"
-# Riverside uses the same four samples to review the smaller card art.
-PORTRAIT_SAMPLES = {
-    "Alice": 0,
-    "Ben": 1,
-    "Clara": 2,
-    "David": 3,
-    "Ada": 0,
-    "Bao": 1,
-    "Cam": 2,
-    "Dara": 3,
-}
 
 
 @dataclass(frozen=True)
@@ -32,8 +21,15 @@ class Case:
     thanks: str
     layout_only: bool = False
 
+    @property
+    def id(self) -> str:
+        return self.puzzle.removesuffix(".json")
 
-CASES = (
+    def is_layout_preview(self, demo: bool) -> bool:
+        return self.layout_only or (demo and self.puzzle != "tutorial-3x3.json")
+
+
+AREAS = (
     Case(
         "Village Square",
         3,
@@ -51,7 +47,7 @@ CASES = (
     Case(
         "Night Market",
         4,
-        "regions-4x4.json",
+        "night-market-4x4.json",
         "market",
         "Canvas stalls and strings of oil lamps line the shuttered market lane.",
         "Linh",
@@ -61,7 +57,6 @@ CASES = (
             "I brought the register and marked where everyone stood.",
         ),
         "Thank you for helping me put the market register in order.",
-        layout_only=True,
     ),
     Case(
         "Riverside Pier",
@@ -81,6 +76,49 @@ CASES = (
 )
 
 
+def _case(area: Case, title: str, puzzle: str, description: str) -> Case:
+    return Case(
+        title,
+        area.size,
+        puzzle,
+        area.art,
+        description,
+        area.guide,
+        area.role,
+        (description, "Read the open statements to find your first lead."),
+        area.thanks,
+    )
+
+
+CASES = (
+    *AREAS,
+    _case(
+        AREAS[0],
+        "Watchmakers' Row",
+        "watchmakers-row-3x3.json",
+        "Compare two statements to see why a clockmaker's count matters.",
+    ),
+    _case(
+        AREAS[0],
+        "Orchard Gate",
+        "orchard-gate-3x3.json",
+        "Start with the neighbors of a card, then follow the row and column counts.",
+    ),
+    _case(
+        AREAS[1],
+        "Granary Crossing",
+        "granary-crossing-4x4.json",
+        "Three open statements link the watch at the granary to the people outside.",
+    ),
+    _case(
+        AREAS[1],
+        "Canal Watch",
+        "canal-watch-4x4.json",
+        "Combine a neighbor count and a matching pair at the canal.",
+    ),
+)
+
+
 def describe_region(region: Region) -> str:
     match region.kind:
         case RegionKind.ROW:
@@ -90,7 +128,11 @@ def describe_region(region: Region) -> str:
         case RegionKind.NEIGHBORS:
             return f"the cards around {region.center} (including diagonals)"
         case RegionKind.CELLS:
-            return ", ".join(region.cells)
+            return (
+                f"the listed cards ({', '.join(region.cells)})"
+                if region.cells
+                else "the empty group"
+            )
         case RegionKind.INTERSECTION:
             return "the overlap of " + " and ".join(map(describe_region, region.regions))
     raise ValueError("Unsupported region.")
@@ -118,4 +160,7 @@ def clue_text(clue: Clue, board: BoardMetadata) -> str:
                 ClueKind.AT_LEAST: "At least",
                 ClueKind.AT_MOST: "At most",
             }[clue.kind]
-            return f"{quantity} {clue.k} in {describe_region(clue.region)} are criminal."
+            region = describe_region(clue.region)
+            if clue.k == 1:
+                return f"{quantity} 1 person in {region} is criminal."
+            return f"{quantity} {clue.k} people in {region} are criminal."

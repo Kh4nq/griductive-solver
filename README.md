@@ -1,31 +1,27 @@
 # Griductive Solver
 
-A Python student project for grid deduction without guessing. A verdict must follow
-from the clues already visible. This repository supplies the leader's foundation;
-four student roles complete the reasoning backends and GUI.
+A Python game for grid deduction without guessing. The Last Lantern reveals a
+card only when its verdict follows from the open clues and known statuses.
 
 ## Quick start
 
-Use Python 3.11+ and uv. Run these commands from the repository root.
+Use the project's Python 3.11 environment and uv. Run from the repository root.
 
 ```sh
-uv sync --locked
+uv sync --locked --extra preview
 uv run griductive inspect puzzles/tutorial-3x3.json
 uv run griductive demo puzzles/tutorial-3x3.json
 uv run griductive gui-fixtures puzzles/tutorial-3x3.json
 uv run ruff check .
 uv run ruff format --check .
-uv run pytest -m "not handoff" -q
-uv run pytest -m handoff -q
+uv run --locked --extra preview pytest -q
 ```
 
-`inspect` shows public initial state. `demo` uses a labeled scripted development
-double and applies one Engine move. It does not run SAT. `gui-fixtures` supplies
-public response states for GUI work. The default Controller returns
-`BACKEND_NOT_READY` while the Logic Agent is pending. These commands run without a display.
+`inspect` shows the initial public state. The headless `demo` command applies one
+scripted development move and `gui-fixtures` supplies explicit development responses.
 See [CONTRIBUTING](CONTRIBUTING.md) for Windows/WSL and venv/pip setup.
 
-## The Last Lantern preview
+## Play The Last Lantern
 
 Run from the repository root with a desktop display.
 
@@ -34,10 +30,11 @@ uv run --locked --extra preview griductive play
 uv run --locked --extra preview griductive play --demo
 ```
 
-Demo mode plays the 3×3 Village Square tutorial through Case Closed with the scripted
-development double. In normal mode, Village Square opens and shows that reasoning is
-unavailable. Night Market (4×4) and Riverside Pier (5×5) are read-only layout previews.
-See the [preview guide](docs/ui-preview.md) for controls and checks.
+Normal mode connects Controller to the Engine, Logic Agent, CNF Encoder and DPLL.
+Choose Village Square (3×3) or Night Market (4×4), then load one of three
+playable cases in that area. Riverside Pier (5×5) is a read-only layout
+preview. Demo scripts Village Square verdicts for the tutorial.
+For a larger window add `--window 1600 900`. See the [preview guide](docs/ui-preview.md).
 
 ## How the system works
 
@@ -82,18 +79,18 @@ Run `uv run python examples/public_contracts.py` to inspect shared backend input
 
 ## Current status
 
-The Engine, Controller, CNF Encoder, semantic evaluator and DPLL are implemented.
-The Logic Agent and uniqueness checker are pending. The Pygame preview is available
-through the optional `preview` extra. Its Demo uses an explicit development double.
-See the [foundation inventory](docs/implementation-status.md) for earlier verification.
+The six playable cases pass schema, clue truth, primary-only uniqueness and
+progressive solve checks. The experiment set uses these same cases.
 
 ```sh
-uv run griductive benchmark puzzles/tutorial-3x3.json --output exports/baseline
-uv run griductive benchmark puzzles/tutorial-3x3.json --backend griductive.benchmark.backends:build_student_backend --output exports/wired
+uv run --locked griductive benchmark-suite --output exports/integration --seed 0 --timeout 30 --uniqueness-timeout 30
 ```
 
-Both currently record unavailable backends. The second is the real-backend wiring
-point after implementation. It does not use a development double.
-See [benchmark semantics](docs/benchmark.md), [puzzle format](docs/puzzle-format.md),
-[GitHub setup](docs/github-setup.md) and [contributor workflow](CONTRIBUTING.md).
-Report writing is deferred; only [future report responsibilities](report/README.md) exist.
+The suite exports JSON and CSV with initial and maximum CNF sizes, SAT counters,
+gameplay time and terminal states. It measures offline uniqueness separately.
+[Benchmark fields and cases](docs/benchmark.md)
+
+Report, video and final submission are pending. The checklist records the
+evidence, the explicit-stack DPLL interpretation question and the remaining
+work. [Assignment checklist](docs/assignment-checklist.md)
+[Integration status and AI assistance](docs/integration-status.md)

@@ -6,8 +6,6 @@ from pathlib import Path
 
 import pygame
 
-from griductive.ui.cases import PORTRAIT_SAMPLES
-
 SIZE = (1280, 720)
 INK = (16, 21, 31)
 PANEL = (24, 31, 43)
@@ -160,7 +158,7 @@ def shade(strength: int) -> pygame.Surface:
     return overlay
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=3)
 def atlas(name: str) -> pygame.Surface:
     return pygame.image.load(ART / f"{name}.png").convert_alpha()
 
@@ -182,21 +180,12 @@ def guide_cutout(key: str, height: int) -> pygame.Surface:
 
 
 @lru_cache(maxsize=96)
-def villager(name: str, size: int) -> pygame.Surface:
-    """Keep the portrait stable across verdicts. Use a monogram between art samples."""
-    sample = PORTRAIT_SAMPLES.get(name)
-    if sample is not None:
-        tile = atlas_tile("cast-samples", sample, 4)
-        side = tile.get_width() - 6
-        face = tile.subsurface((3, 12, side, side))
-        return pygame.transform.smoothscale(face, (size, size)).convert()
-
-    tile = pygame.Surface((size, size), pygame.SRCALPHA)
-    palette = ((62, 65, 87), (55, 75, 76), (84, 63, 73), (75, 66, 59), (59, 69, 91))
-    background = palette[sum(map(ord, name)) % len(palette)]
-    pygame.draw.rect(tile, background, tile.get_rect(), border_radius=5)
-    pygame.draw.rect(tile, LINE, tile.get_rect().inflate(-6, -6), 1, border_radius=4)
-    initials = "".join(part[0] for part in name.split()[:2])
-    mark = font(round(size * 0.48), serif=True).render(initials, True, PAPER)
-    tile.blit(mark, mark.get_rect(center=tile.get_rect().center))
-    return tile
+def villager(index: int, size: int) -> pygame.Surface:
+    """Crop each painted bust from the four-by-four atlas."""
+    atlas_image = atlas("cast-lantern")
+    width, height = atlas_image.get_size()
+    row, column = divmod(index % 16, 4)
+    left, right = width * column // 4 + 2, width * (column + 1) // 4 - 2
+    top, bottom = height * row // 4 + 2, height * (row + 1) // 4 - 2
+    face = atlas_image.subsurface((left, top, right - left, bottom - top))
+    return pygame.transform.smoothscale(face, (size, size)).convert()

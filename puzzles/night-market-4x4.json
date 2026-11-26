@@ -1,0 +1,272 @@
+{
+  "schema_version": "1.0",
+  "id": "night-market-4x4",
+  "title": "Night Market",
+  "size": 4,
+  "cards": [
+    {
+      "id": "A1",
+      "name": "Alice",
+      "occupation": "Teacher",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A1",
+        "kind": "EXACTLY",
+        "k": 2,
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "B1",
+            "C1",
+            "B2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1",
+      "name": "Ben",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B1",
+        "kind": "AT_MOST",
+        "k": 0,
+        "region": {
+          "kind": "INTERSECTION",
+          "regions": [
+            {
+              "kind": "ROW",
+              "row": 2
+            },
+            {
+              "kind": "CELLS",
+              "cells": [
+                "B2",
+                "C2",
+                "D3"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Clara",
+      "occupation": "Nurse",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C1",
+        "kind": "PARITY",
+        "parity": "EVEN",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "C1",
+            "D2"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D1",
+      "name": "David",
+      "occupation": "Artist",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D1",
+        "kind": "SAME",
+        "targets": [
+          "B1",
+          "C1"
+        ]
+      }
+    },
+    {
+      "id": "A2",
+      "name": "Emma",
+      "occupation": "Cook",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A2",
+        "kind": "AT_LEAST",
+        "k": 2,
+        "region": {
+          "kind": "COLUMN",
+          "column": "A"
+        }
+      }
+    },
+    {
+      "id": "B2",
+      "name": "Finn",
+      "occupation": "Driver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B2",
+        "kind": "EXACTLY",
+        "k": 5,
+        "region": {
+          "kind": "NEIGHBORS",
+          "center": "B2"
+        }
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Grace",
+      "occupation": "Farmer",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C2",
+        "kind": "AT_MOST",
+        "k": 0,
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A3",
+            "D3"
+          ]
+        }
+      }
+    },
+    {
+      "id": "D2",
+      "name": "Henry",
+      "occupation": "Pilot",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D2",
+        "kind": "FACT",
+        "targets": [
+          "A1"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "A3",
+      "name": "Iris",
+      "occupation": "Teacher",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A3",
+        "kind": "SAME",
+        "targets": [
+          "A2",
+          "A4"
+        ]
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Jack",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B3",
+        "kind": "EXACTLY",
+        "k": 2,
+        "region": {
+          "kind": "ROW",
+          "row": 4
+        }
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Kate",
+      "occupation": "Nurse",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C3",
+        "kind": "FACT",
+        "targets": [
+          "D1"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "D3",
+      "name": "Leo",
+      "occupation": "Artist",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D3",
+        "kind": "PARITY",
+        "parity": "EVEN",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "B3",
+            "D4"
+          ]
+        }
+      }
+    },
+    {
+      "id": "A4",
+      "name": "Maya",
+      "occupation": "Cook",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A4",
+        "kind": "AT_LEAST",
+        "k": 2,
+        "region": {
+          "kind": "COLUMN",
+          "column": "A"
+        }
+      }
+    },
+    {
+      "id": "B4",
+      "name": "Noah",
+      "occupation": "Driver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B4",
+        "kind": "SAME",
+        "targets": [
+          "B4",
+          "C4"
+        ]
+      }
+    },
+    {
+      "id": "C4",
+      "name": "Olivia",
+      "occupation": "Farmer",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C4",
+        "kind": "DIFFERENT",
+        "targets": [
+          "C4",
+          "D4"
+        ]
+      }
+    },
+    {
+      "id": "D4",
+      "name": "Paul",
+      "occupation": "Pilot",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D4",
+        "kind": "EXACTLY",
+        "k": 2,
+        "region": {
+          "kind": "ROW",
+          "row": 1
+        }
+      }
+    }
+  ],
+  "initial_reveals": [
+    "A1",
+    "D1"
+  ]
+}

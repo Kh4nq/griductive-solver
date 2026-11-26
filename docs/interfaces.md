@@ -171,6 +171,9 @@ Controller.cancel_pending_work(self) -> None
 Controller.request_hint(
     self, *, work: ReasoningWork | None = None, timeout_seconds: float | None = None
 ) -> NextMoveResult
+Controller.request_hint_evidence(
+    self, *, work: ReasoningWork | None = None, timeout_seconds: float = 5.0
+) -> HintEvidence
 Controller.solve_one_step(
     self, *, work: ReasoningWork | None = None, timeout_seconds: float | None = None
 ) -> StepResult
@@ -192,8 +195,9 @@ contract raises IntegrationError. A failed load leaves the current game unchange
 Calling state-dependent methods before Load raises ValueError.
 
 `StepResult(reasoning, submission=None)` applies at most one move. Controller
-re-verifies an automatic choice before acceptance. This costs extra SAT calls; the
-benchmark includes them. `TraceEntry(event, reasoning)` combines investigation and
+re-verifies an automatic choice before acceptance. The step budget is shared by
+investigation and re-verification. The benchmark counts both sets of SAT calls.
+`TraceEntry(event, reasoning)` combines investigation and
 verification queries for an accepted automatic step. Engine owns step counts;
 Controller records one event, not another counter increment.
 
@@ -202,6 +206,12 @@ the GUI thread, run the call in a worker and render on the GUI thread. Check the
 current token before displaying a worker result. Restart/Load invalidate old tokens
 even if a backend ignores cancellation. Auto Solve schedules another one-step call
 only after the previous result was handled. Stop cancels the prepared work.
+
+The evidence endpoint uses the Agent's optional explain_move method. Evidence
+reduction has a time budget and keeps any open verdict whose removal has not
+been proved safe. The fallback uses the full public set only after recorded
+queries establish consistency and rule out the opposite verdict. The two Hint
+stages share the same snapshot token and leave the snapshot unchanged.
 
 ## Runnable examples
 
@@ -213,7 +223,7 @@ uv run griductive gui-fixtures puzzles/tutorial-3x3.json
 
 In the tutorial initial snapshot, known is `(A1, INNOCENT)` and the sole clue is
 FACT B1 CRIMINAL. Expected real classification: B1 CRIMINAL and all other unresolved
-cells UNKNOWN. Expected next move: B1 CRIMINAL. The real backend is still pending.
+cells UNKNOWN. The default Controller returns B1 CRIMINAL as the first hint.
 
 The SAT example `CNF(2, ((1, 2), (-1, 2)))` has models with variable 2 true.
 Assumption `(-2,)` makes it UNSAT; assumption `(1,)` permits SAT. Running the same

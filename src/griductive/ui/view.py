@@ -6,7 +6,7 @@ import pygame
 
 from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, CellMetadata, Clue, Verdict
-from griductive.ui.cases import CASES, Case, clue_text
+from griductive.ui.cases import AREAS, CASES, Case, clue_text
 from griductive.ui.dialogue import Speech
 from griductive.ui.style import (
     AMBER,
@@ -31,10 +31,18 @@ from griductive.ui.style import (
 if TYPE_CHECKING:
     from griductive.ui.app import Preview
 
-BOARD = pygame.Rect(34, 107, 730, 510)
-NOTEBOOK = pygame.Rect(786, 107, 460, 510)
+BOARD = pygame.Rect(34, 107, 870, 510)
+NOTEBOOK = pygame.Rect(922, 107, 324, 510)
 COACH = (67, 53, 45)
-HINT = (86, 82, 134)
+HINT = (139, 107, 212)
+EVIDENCE = (133, 210, 204)
+MARK_COLORS = {
+    "Peach": (239, 162, 130),
+    "Gold": (235, 192, 111),
+    "Mint": (132, 205, 166),
+    "Sky": (131, 188, 224),
+    "Plum": (195, 153, 222),
+}
 DIALOGUE = (34, 30, 35)
 
 
@@ -54,6 +62,8 @@ class PreviewView(Canvas):
                 self._title(app)
             case "help":
                 self._help()
+            case "areas":
+                self._areas(app)
             case "cases":
                 self._cases(app)
             case "opening" | "closed":
@@ -102,27 +112,76 @@ class PreviewView(Canvas):
             y = 205 + index * 97
             self.text(heading, (104, y), 21, AMBER, bold=True)
             self.paragraph(body, pygame.Rect(104, y + 30, 576, 55), 18, TEXT)
+        self.text("Marks are your notes, not confirmed verdicts.", (104, 498), 16, MUTED)
         self.button((104, 535, 158, 45), "Back to Title", "title")
         self.button((274, 535, 182, 45), "Play", "play", primary=True)
 
-    def _cases(self, app: "Preview") -> None:
+    def _areas(self, app: "Preview") -> None:
+        self._scene("village")
+        self.dim(183)
+        self._frame()
         self.button((62, 36, 138, 39), "Back to Title", "title")
         self.pill("Demo mode" if app.demo else "Normal mode", 1083, 43)
-        self.text("Choose a Case", (62, 97), 52, PAPER, serif=True)
-        for index, case in enumerate(CASES):
+        self.text("Choose an Area", (62, 97), 52, PAPER, serif=True)
+        for index, area in enumerate(AREAS):
             x = 62 + index * 390
             rect = pygame.Rect(x, 193, 376, 418)
-            hovered = rect.collidepoint(self.mouse)
-            self.box(rect, PANEL, AMBER if hovered else LINE)
-            self.canvas.blit(cover(case.art, 372, 203, 0.88), (x + 2, 195))
-            self.pill(f"{case.size} × {case.size}", x + 19, 211, color=PAPER, fill=INK)
-            self.text(case.title, (x + 18, 414), 31, PAPER, serif=True)
-            self.paragraph(case.description, pygame.Rect(x + 19, 465, 336, 70), 18, MUTED)
+            self.box(rect, PANEL, AMBER if rect.collidepoint(self.mouse) else LINE)
+            self.canvas.blit(cover(area.art, 372, 203, 0.88), (x + 2, 195))
+            self.pill(f"{area.size} × {area.size}", x + 19, 211, color=PAPER, fill=INK)
+            self.text(area.title, (x + 18, 414), 31, PAPER, serif=True)
+            self.paragraph(area.description, pygame.Rect(x + 19, 465, 336, 70), 18, MUTED)
+            self.hits.append((rect, "area", index))
+            label = "Layout preview" if area.layout_only else "Choose case"
+            self.button((x + 18, 543, 340, 48), label, "area", index, primary=not area.layout_only)
+
+    def _cases(self, app: "Preview") -> None:
+        area = app.area
+        self._scene(area.art)
+        self.dim(169)
+        self._frame()
+        self.button((62, 36, 138, 39), "Back to Areas", "areas")
+        self.text(area.title, (62, 114), 47, PAPER, serif=True)
+        self.text(
+            "Choose a case" if not area.layout_only else "Read-only layout preview",
+            (66, 185),
+            20,
+            TEXT,
+        )
+        photo = pygame.Rect(62, 239, 438, 269)
+        self.canvas.blit(cover(area.art, *photo.size, 0.85), photo)
+        pygame.draw.rect(self.canvas, LINE, photo, 1)
+        options = [(index, case) for index, case in enumerate(CASES) if case.art == area.art]
+        for row, (index, case) in enumerate(options):
+            rect = pygame.Rect(549, 110 + row * 173, 669, 153)
+            self.box(rect, PANEL, AMBER if rect.collidepoint(self.mouse) else LINE)
+            self.text(case.title, (rect.x + 20, rect.y + 16), 31, PAPER, serif=True)
+            self.paragraph(
+                case.description, pygame.Rect(rect.x + 21, rect.y + 69, 410, 60), 17, MUTED
+            )
+            preview = case.is_layout_preview(app.demo)
+            status = (
+                "Preview"
+                if preview
+                else (
+                    "Demo"
+                    if app.demo
+                    else "Completed"
+                    if case.id in app.completed_cases
+                    else "Unsolved"
+                )
+            )
+            self.pill(f"{case.size} × {case.size}   ·   {status}", rect.x + 487, rect.y + 20)
             self.hits.append((rect, "case", index))
-            label = "View layout preview" if case.layout_only else "Open case"
-            self.button((x + 18, 543, 340, 48), label, "case", index, primary=not case.layout_only)
+            self.button(
+                (rect.right - 179, rect.bottom - 51, 157, 36),
+                "View layout" if preview else "Load case",
+                "case",
+                index,
+                primary=not preview,
+            )
         if app.message:
-            self.paragraph(app.message, pygame.Rect(62, 632, 1150, 60), 18, RED)
+            self.paragraph(app.message, pygame.Rect(62, 645, 1140, 50), 17, RED)
 
     def _story(self, app: "Preview") -> None:
         case = app.case
@@ -132,7 +191,7 @@ class PreviewView(Canvas):
         self.dim(64)
         self._frame()
         self.button((51, 32, 147, 40), "Back to Cases", "cases")
-        mode = "Layout preview" if case.layout_only else "Demo mode" if app.demo else "Normal mode"
+        mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else "Normal mode"
         self.box((51, 105, 418, 148), INK, LINE, radius=9)
         self.pill(mode, 73, 123)
         self.text("Case Closed" if closed else case.title, (71, 151), 45, PAPER, serif=True)
@@ -164,13 +223,18 @@ class PreviewView(Canvas):
         self.button((34, 34, 142, 40), "Back to Cases", "cases")
         self.box((192, 23, 329, 67), INK, LINE, radius=8)
         self.text(case.title, (207, 25), 34, PAPER, serif=True)
-        mode = "Layout preview" if case.layout_only else "Demo mode" if app.demo else "Normal mode"
+        mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else "Normal mode"
         self.text(f"{state.board.size} × {state.board.size}  ·  {mode}", (209, 65), 15, MUTED)
         if app.tutorial:
             label = "Skip tutorial" if app.guide_visible else "Tutorial"
             self.button((593, 34, 136, 40), label, "guide")
-        if not case.layout_only:
-            self.button((741, 34, 76, 40), "Hint", "hint", enabled=not (busy or app.auto or solved))
+        if not app.layout_only:
+            self.button(
+                (741, 34, 76, 40),
+                "Hint",
+                "hint",
+                enabled=not (busy or app.auto or solved or app.speech),
+            )
             self._reasoning_controls(app, busy, solved)
         self.button((1142, 34, 104, 40), "Restart", "restart")
         self._cards(app)
@@ -180,6 +244,8 @@ class PreviewView(Canvas):
             self._card_coach(self.card_rects["B1"])
         if app.action_card:
             self._card_actions(app)
+        if app.mark_palette:
+            self._mark_palette()
         if app.speech:
             self._hint_dialogue(app)
 
@@ -207,111 +273,188 @@ class PreviewView(Canvas):
             (830, 34, 118, 40),
             "Auto Solve",
             "auto",
-            enabled=not (busy or app.auto or solved or unavailable),
+            enabled=not (
+                app.auto or solved or unavailable or (busy and app.pending.kind != "hint")
+            ),
         )
         self.button((959, 34, 79, 40), "Stop", "stop", enabled=busy or app.auto)
 
     def _cards(self, app: "Preview") -> None:
         state = app.state
         self.box(BOARD)
-        self.text("Villagers", (51, 117), 25, PAPER, serif=True)
-        self.text("Amber pins mark clue references", (356, 120), 15, MUTED)
-        progress = f"{len(state.known)} / {len(state.board.cells)} open"
-        self.text(progress, (632, 119), 17, TEXT, bold=True)
+        self.text("Villagers", (51, 116), 25, PAPER, serif=True)
+        self.text("Select a card to read or decide", (185, 124), 15, MUTED)
+        self.text(
+            f"{len(state.known)} / {len(state.board.cells)} open", (770, 122), 17, TEXT, bold=True
+        )
         revealed = {
             known.cell_id: (known.verdict, clue)
             for known, clue in zip(state.known, state.revealed_clues, strict=True)
         }
         self.card_rects.clear()
-        width = (698 - (state.board.size - 1) * 10) / state.board.size
-        height = (430 - (state.board.size - 1) * 10) / state.board.size
+        size = state.board.size
+        width = (838 - (size - 1) * 9) / size
+        height = (431 - (size - 1) * 9) / size
+        offset = {"watchmakers-row-3x3": 5, "orchard-gate-3x3": 9}.get(state.board.puzzle_id, 0)
         for index, cell in enumerate(state.board.cells):
-            row, column = divmod(index, state.board.size)
+            row, column = divmod(index, size)
             rect = pygame.Rect(
-                round(50 + column * (width + 10)),
-                round(168 + row * (height + 10)),
+                round(50 + column * (width + 9)),
+                round(168 + row * (height + 9)),
                 round(width),
                 round(height),
             )
             self.card_rects[cell.id] = rect
             self.hits.append((rect, "card", cell.id))
-            self._card(app, cell, rect, *revealed.get(cell.id, (None, None)))
+            self._card(app, cell, rect, index + offset, *revealed.get(cell.id, (None, None)))
 
     def _card(
         self,
         app: "Preview",
         cell: CellMetadata,
         rect: pygame.Rect,
+        portrait: int,
         verdict: Verdict | None,
         clue: Clue | None,
     ) -> None:
         x, y = rect.topleft
         selected = cell.id == app.selected
         referenced = cell.id in app.references
-        fill = {
-            Verdict.INNOCENT: (34, 55, 54),
-            Verdict.CRIMINAL: (65, 44, 50),
-            None: (34, 44, 57),
-        }[verdict]
-        if selected or rect.collidepoint(self.mouse):
-            fill = tuple(channel + 7 for channel in fill)
-        self.box(rect, fill, LINE, radius=7)
-        self.text(cell.id, (x + 13, y + 4), 14, PAPER if selected else MUTED, bold=True)
+        owner = clue is not None and clue.id == app.active_clue
+        hint = app.hint_evidence if app.hint_stage else None
+        supporting_clue = hint and clue and clue.id in hint.clue_ids
+        supporting_verdict = hint and any(item.cell_id == cell.id for item in hint.known)
+        fill = {Verdict.INNOCENT: (36, 57, 55), Verdict.CRIMINAL: (66, 47, 52), None: (34, 44, 57)}[
+            verdict
+        ]
+        if rect.collidepoint(self.mouse):
+            fill = tuple(channel + 6 for channel in fill)
+        self.box(rect, fill, LINE, radius=9)
+        if owner or supporting_clue or supporting_verdict:
+            self.box(
+                rect.inflate(-12, -12).clip(pygame.Rect(x + 6, y + 6, rect.width - 12, 17)),
+                (43, 81, 85),
+                None,
+                radius=4,
+            )
 
-        if rect.height > 120:
-            portrait, art_top, text_top, name_size = 69, 35, 35, 23
-        elif rect.height > 95:
-            portrait, art_top, text_top, name_size = 52, 35, 35, 18
-        else:
-            portrait, art_top, text_top, name_size = 41, 29, 26, 17
-        avatar = (x + 10, y + art_top)
-        self.canvas.blit(villager(cell.name, portrait), avatar)
-        pygame.draw.rect(self.canvas, LINE, (*avatar, portrait, portrait), 1, border_radius=4)
-        compact = rect.height <= 95
-        tx, ty = x + portrait + (14 if compact else 18), y + text_top
-        name = cell.name.split(maxsplit=1)[0] if compact else cell.name
-        self.text(name, (tx, ty), name_size, TEXT, bold=True, max_width=rect.right - tx - 6)
-        status_y = ty + name_size + 4
-        self._verdict_icon((tx + 4, status_y + 9), verdict)
-        color = {Verdict.INNOCENT: GREEN, Verdict.CRIMINAL: RED, None: MUTED}[verdict]
-        self.text(
-            verdict.value.title() if verdict else "Closed",
-            (tx + 13, status_y),
-            14,
-            color,
-            bold=True,
-        )
-
+        self.text(cell.id, (x + 10, y + 4), 14, PAPER, bold=True)
+        if selected:
+            self.text("Selected", (x + 38, y + 4), 13, PAPER, bold=True)
         if clue:
-            marker = pygame.Rect(rect.right - 49, y + 4, 26, 23)
-            self.box(marker, (52, 63, 78), LINE, radius=5)
-            self._speech_icon(marker.x + 6, marker.y + 5, PAPER)
-            self.hits.append((marker, "clue-marker", clue.id))
-            if rect.height > 120:
-                self.text(
-                    clue_text(clue, app.state.board),
-                    (tx, y + 91),
-                    15,
-                    PAPER,
-                    max_width=rect.right - tx - 9,
+            marker = pygame.Rect(rect.right - 59, y + 3, 23, 19)
+            self._speech_icon(
+                marker.x + 4, marker.y + 3, EVIDENCE if owner or supporting_clue else PAPER
+            )
+            self.hits.append((rect, "clue-marker", clue.id))
+
+        if verdict:
+            compact = rect.height < 90
+            side = 26 if compact else 32
+            self.canvas.blit(villager(portrait, side), (x + 11, y + 25))
+            tx = x + side + 17
+            self.text(
+                cell.name,
+                (tx, y + 24),
+                15 if compact else 17,
+                PAPER,
+                bold=True,
+                max_width=rect.right - tx - 82,
+            )
+            self.text(
+                cell.occupation,
+                (tx, y + 40),
+                13 if compact else 14,
+                MUTED,
+                max_width=rect.right - tx - 9,
+            )
+            status_x = rect.right - (73 if compact else 84)
+            color = GREEN if verdict == Verdict.INNOCENT else RED
+            self._verdict_icon((status_x, y + 35), verdict)
+            self.text(
+                verdict.value.title(),
+                (status_x + 9, y + 26),
+                13 if compact else 15,
+                color,
+                bold=True,
+            )
+            if supporting_verdict:
+                pygame.draw.line(
+                    self.canvas, EVIDENCE, (status_x - 5, y + 43), (rect.right - 10, y + 43), 2
                 )
+            self._card_clue(rect, clue_text(clue, app.state.board), bool(supporting_clue or owner))
+        else:
+            compact = rect.height < 90
+            side = 38 if compact else 56 if rect.height < 120 else 73
+            top = y + 26
+            self.canvas.blit(villager(portrait, side), (x + 12, top))
+            tx = x + side + 21
+            self.text(
+                cell.name,
+                (tx, top - 1),
+                17 if compact else 21,
+                PAPER,
+                bold=True,
+                max_width=rect.right - tx - 7,
+            )
+            self.text(
+                cell.occupation,
+                (tx, top + (16 if compact else 25)),
+                13 if compact else 16,
+                MUTED,
+                max_width=rect.right - tx - 7,
+            )
+            lock_y = min(top + (29 if compact else 48), rect.bottom - 18)
+            self._verdict_icon((tx + 5, lock_y + 8), None)
+            self.text("Closed", (tx + 15, lock_y), 13, MUTED, bold=True)
+
         if referenced:
-            pygame.draw.rect(self.canvas, AMBER, rect, 2, border_radius=7)
+            pygame.draw.rect(self.canvas, AMBER, rect.inflate(-8, -8), 2, border_radius=6)
             px, py = rect.right - 13, y + 11
             pygame.draw.circle(self.canvas, AMBER, (px, py), 4)
             pygame.draw.line(self.canvas, AMBER, (px, py + 2), (px, py + 8), 2)
         if selected:
-            pygame.draw.lines(
-                self.canvas, PAPER, False, [(x + 5, y + 15), (x + 5, y + 5), (x + 14, y + 5)], 2
+            pygame.draw.rect(self.canvas, PAPER, rect, 3, border_radius=9)
+        if mark := app.marks.get(cell.id):
+            self._pencil(rect.right - 31, y + 11, MARK_COLORS[mark])
+        if cell.id == app.hint_cell:
+            marker = pygame.Rect(rect.right - 107, y + 4, 59, 18)
+            self.box(marker, (75, 53, 115), HINT, radius=4)
+            self._bulb(marker.x + 9, marker.centery, PAPER)
+            self.text("Hint", (marker.x + 19, marker.y + 1), 13, PAPER, bold=True)
+            pygame.draw.line(
+                self.canvas, HINT, (x + 10, rect.bottom - 8), (rect.right - 10, rect.bottom - 8), 3
             )
-        if cell.id == app.hint_cell and app.hint_ready_at is None:
-            mx = x + (rect.width - 54) // 2 - 4
-            pointer = mx + 22
-            pygame.draw.polygon(
-                self.canvas, HINT, [(pointer - 6, y + 20), (pointer + 6, y + 20), (pointer, y + 29)]
+
+    def _card_clue(self, rect: pygame.Rect, clue: str, focused: bool) -> None:
+        text_size = 17 if rect.height >= 120 else 16 if rect.height >= 90 else 14
+        face = font(text_size)
+        line_height = text_size + 2
+        y = rect.y + 56
+        width = rect.width - 24
+        lines = wrap(clue, face, width)
+        capacity = max(1, (rect.bottom - y - 5) // line_height)
+        if rect.height < 90 or len(lines) > capacity:
+            lines = [*lines[: capacity - 1], "Read full clue  ›"]
+        if focused:
+            self.box(
+                (rect.x + 7, y, rect.width - 14, rect.bottom - y - 3),
+                (35, 75, 77),
+                None,
+                radius=4,
             )
-            self.box((mx, y + 4, 44, 19), HINT, None, radius=4)
-            self.center("Hint", (pointer, y + 13), 13, PAPER, bold=True)
+        for index, line in enumerate(lines):
+            color = EVIDENCE if line == "Read full clue  ›" else PAPER
+            self.text(line, (rect.x + 12, y + index * line_height), text_size, color)
+
+    def _pencil(self, x: int, y: int, color) -> None:
+        pygame.draw.circle(self.canvas, color, (x, y), 8)
+        pygame.draw.line(self.canvas, INK, (x - 3, y + 3), (x + 3, y - 3), 3)
+        pygame.draw.circle(self.canvas, INK, (x - 4, y + 4), 1)
+
+    def _bulb(self, x: int, y: int, color) -> None:
+        pygame.draw.circle(self.canvas, color, (x, y - 2), 4, 1)
+        pygame.draw.line(self.canvas, color, (x - 2, y + 3), (x + 2, y + 3), 2)
 
     def _speech_icon(self, x: int, y: int, color) -> None:
         pygame.draw.rect(self.canvas, color, (x, y, 14, 10), 1, border_radius=3)
@@ -360,128 +503,174 @@ class PreviewView(Canvas):
     def _notebook(self, app: "Preview") -> None:
         panel = NOTEBOOK.copy()
         if app.speech:
-            panel.height = 319
+            panel.height = 385
         self.box(panel)
-        self.text("Case notebook", (804, 117), 25, PAPER, serif=True)
-        self.button((1042, 118, 83, 34), "Clues", "tab", "clues", primary=app.tab == "clues")
-        self.button((1134, 118, 96, 34), "History", "tab", "history", primary=app.tab == "history")
-        self.record_area = pygame.Rect(803, 169, 426, panel.bottom - 198)
+        tabs = [("Details", "details"), ("Clues", "clues"), ("History", "history")]
+        if app.hint_stage:
+            tabs.append(("Evidence", "evidence"))
+        width = (panel.width - 29) // len(tabs)
+        for index, (label, tab) in enumerate(tabs):
+            self.button(
+                (panel.x + 10 + index * (width + 3), panel.y + 12, width, 34),
+                label,
+                "tab",
+                tab,
+                primary=app.tab == tab,
+            )
+        self.record_area = pygame.Rect(
+            panel.x + 11, panel.y + 61, panel.width - 22, panel.height - 89
+        )
         self._records(app)
         if self.scroll_limit:
-            self.text("Scroll to read more", (804, panel.bottom - 24), 14, MUTED)
+            self.text("Scroll for more", (panel.x + 14, panel.bottom - 24), 14, MUTED)
 
     def _records(self, app: "Preview") -> None:
         state = app.state
         names = {cell.id: cell.name for cell in state.board.cells}
-        is_clues = app.tab == "clues"
-        if is_clues:
-            records = [
-                (clue, f"{known.cell_id}  {names[known.cell_id]}", "")
-                for known, clue in zip(state.known, state.revealed_clues, strict=True)
-            ]
-        else:
-            records = []
+        records = []
+        if app.tab == "history":
             for entry in app.controller.get_trace():
                 event = entry.event
                 if event.after.session != state.token.session or event.step > state.accepted_steps:
                     continue
-                known = event.known
-                heading = f"{event.step:02d}  {known.cell_id}  {known.verdict.value.title()}"
-                queries = (
-                    f" · {len(entry.reasoning.queries)} SAT queries" if entry.reasoning else ""
+                title = (
+                    f"{event.step:02d}   {event.known.cell_id}  {event.known.verdict.value.title()}"
                 )
-                records.append((event.clue, heading, queries))
+                count = len(entry.reasoning.queries) if entry.reasoning else 0
+                records.append(
+                    (
+                        None,
+                        title,
+                        f"{clue_text(event.clue, state.board)}\n{count} reasoning queries",
+                        False,
+                    )
+                )
+        else:
+            evidence = app.hint_evidence if app.hint_stage else None
+            for known, clue in zip(state.known, state.revealed_clues, strict=True):
+                highlighted = evidence is not None and clue.id in evidence.clue_ids
+                if app.tab == "details" and clue.id != app.active_clue:
+                    continue
+                if app.tab == "evidence" and not highlighted:
+                    continue
+                records.append(
+                    (
+                        clue.id,
+                        f"{known.cell_id}  {names[known.cell_id]}",
+                        clue_text(clue, state.board),
+                        highlighted,
+                    )
+                )
+            if app.tab == "evidence" and evidence:
+                for known in evidence.known:
+                    records.append(
+                        (
+                            None,
+                            f"{known.cell_id}  {names[known.cell_id]}",
+                            f"Open verdict · {known.verdict.value.title()}",
+                            True,
+                        )
+                    )
 
         area = self.record_area
         face = font(18)
-        line_height = face.get_linesize() + 3
-        offset = 0
+        line_height = face.get_linesize() + 4
         rows = []
-        coach_id, coach = self._clue_coach(app)
-        for clue, heading, detail in records:
-            lines = wrap(clue_text(clue, state.board), face, area.width - 39)
-            height = 46 + len(lines) * line_height
-            prompt = coach if is_clues and clue.id == coach_id else ""
-            prompt_height = 34 if prompt else 0
-            rows.append((clue.id, heading, detail, lines, offset, height, prompt))
-            if app.focus_record and clue.id == app.active_clue:
-                if not (
-                    app.scroll <= offset
-                    and offset + height + prompt_height <= app.scroll + area.height
-                ):
-                    app.scroll = offset
-            offset += height + prompt_height + 8
+        offset = 0
+        for clue_id, heading, text, evidence in records:
+            lines = wrap(text, face, area.width - 37)
+            height = 49 + len(lines) * line_height
+            if app.focus_record and clue_id and clue_id == app.active_clue:
+                app.scroll = offset
+            rows.append((clue_id, heading, lines, offset, height, evidence))
+            offset += height + 8
         app.focus_record = False
         self.scroll_limit = max(0, offset - 8 - area.height)
         app.scroll = max(0, min(self.scroll_limit, app.scroll))
-        if not rows:
-            self.text(
-                "No clues are open yet." if is_clues else "No verdicts recorded yet.",
-                (area.x, area.y + 8),
-                17,
-                MUTED,
-            )
 
         self.canvas.set_clip(area)
-        for clue_id, heading, detail, lines, top, height, prompt in rows:
-            y = area.y + top - app.scroll
-            if prompt:
-                self._notebook_coach(area.x, y, area.width - 10, prompt)
-                y += 34
-            rect = pygame.Rect(area.x, y, area.width - 10, height)
+        if not rows:
+            self._notebook_empty(app, area)
+        for clue_id, heading, lines, top, height, evidence in rows:
+            rect = pygame.Rect(area.x, area.y + top - app.scroll, area.width - 8, height)
             if not rect.colliderect(area):
                 continue
-            focused = is_clues and clue_id == app.active_clue
-            self.box(rect, (55, 49, 48) if focused else CARD, PAPER if focused else LINE)
-            width = self.text(
-                heading, (rect.x + 13, rect.y + 8), 17, AMBER if focused else PAPER, bold=True
+            focused = clue_id is not None and clue_id == app.active_clue
+            accent = EVIDENCE if evidence else PAPER
+            self.box(
+                rect, (37, 69, 72) if evidence else CARD, accent if focused or evidence else LINE
             )
-            self.text(detail, (rect.x + 13 + width, rect.y + 10), 15, MUTED)
+            self.text(heading, (rect.x + 12, rect.y + 9), 17, accent, bold=True)
             for index, line in enumerate(lines):
-                self.text(line, (rect.x + 13, rect.y + 36 + index * line_height), 18, TEXT)
-            if is_clues:
+                self.text(line, (rect.x + 12, rect.y + 38 + index * line_height), 18, TEXT)
+            if clue_id is not None:
                 self.hits.append((rect.clip(area), "clue", clue_id))
         self.canvas.set_clip(None)
         if self.scroll_limit:
             thumb = max(28, area.height**2 // (area.height + self.scroll_limit))
             thumb_y = area.y + (area.height - thumb) * app.scroll // self.scroll_limit
-            self.box((area.right - 5, area.y, 5, area.height), INK, None, radius=2)
-            self.box((area.right - 5, thumb_y, 5, thumb), MUTED, None, radius=2)
+            self.box((area.right - 4, area.y, 4, area.height), INK, None, radius=2)
+            self.box((area.right - 4, thumb_y, 4, thumb), MUTED, None, radius=2)
 
-    @staticmethod
-    def _clue_coach(app: "Preview") -> tuple[str | None, str]:
-        if app.guide_visible:
-            if app.guide_step == 0:
-                return "clue-A1", "Click A1 · Alice’s clue."
-            if app.guide_step == 3:
-                return "clue-B1", "Click B1 · Ben’s new clue."
-            if app.guide_step == 4 and app.active_clue:
-                return app.active_clue, "Read this clue, then click a card it names."
-        return None, ""
-
-    def _notebook_coach(self, x: int, y: int, width: int, prompt: str) -> None:
-        self.box((x, y, width, 27), COACH, None, radius=5)
-        pygame.draw.polygon(
-            self.canvas, COACH, [(x + 18, y + 25), (x + 30, y + 25), (x + 24, y + 34)]
-        )
-        self.text(prompt, (x + 12, y + 3), 16, PAPER, bold=True)
+    def _notebook_empty(self, app: "Preview", area: pygame.Rect) -> None:
+        if app.tab == "history":
+            self.text("No verdicts recorded yet.", (area.x + 4, area.y + 8), 17, MUTED)
+            return
+        if app.tab != "details":
+            self.text("No clues are open yet.", (area.x + 4, area.y + 8), 17, MUTED)
+            return
+        x, y = area.x + 4, area.y + 8
+        prompt = "Select an open card to read its full statement."
+        if app.guide_visible and app.guide_step == 0:
+            prompt = "Start with Alice's open card at A1."
+        self.paragraph(prompt, pygame.Rect(x, y, area.width - 14, 65), 18, PAPER)
+        y += 78
+        self.text("Board symbols", (x, y), 19, PAPER, bold=True)
+        for index, (text, color) in enumerate(
+            (
+                ("Light frame · Selected card", PAPER),
+                ("Speech bubble · Open clue", EVIDENCE),
+                ("Amber pin · Clue reference", AMBER),
+                ("Violet bulb · Hint target", (197, 167, 249)),
+                ("Pencil · Your mark", MARK_COLORS["Sky"]),
+            )
+        ):
+            self.text(text, (x, y + 34 + index * 25), 15, color)
 
     def _selected_details(self, app: "Preview") -> None:
-        self.box((34, 631, 730, 60))
+        self.box((34, 631, 870, 60))
         if app.selected:
             cell = next(cell for cell in app.state.board.cells if cell.id == app.selected)
-            self.text(f"{cell.id}  ·  {cell.name}", (51, 636), 19, PAPER, bold=True, max_width=366)
-            self.text(cell.occupation, (51, 661), 16, MUTED, max_width=366)
+            self.text(f"{cell.id}  ·  {cell.name}", (51, 636), 19, PAPER, bold=True, max_width=300)
+            self.text(cell.occupation, (51, 661), 16, MUTED, max_width=300)
         else:
             self.text("Select a villager", (51, 648), 17, MUTED)
         if app.message and not app.action_card:
             self.paragraph(
                 app.message,
-                pygame.Rect(432, 640, 313, 45),
+                pygame.Rect(380, 640, 378, 45),
                 16,
                 RED if app.error else MUTED,
                 spacing=1,
             )
+        if not app.layout_only:
+            self.button((793, 642, 94, 36), "Mark", "mark", enabled=bool(app.selected))
+            if app.selected in app.marks:
+                self._pencil(808, 659, MARK_COLORS[app.marks[app.selected]])
+
+    def _mark_palette(self) -> None:
+        rect = pygame.Rect(518, 507, 379, 116)
+        self.box(rect, INK, (117, 121, 130), radius=9)
+        self.hits.append((rect, "panel", None))
+        self.text("Marks are your notes, not confirmed verdicts.", (531, 521), 15, PAPER)
+        for index, (name, color) in enumerate(MARK_COLORS.items()):
+            x = 532 + index * 49
+            button = pygame.Rect(x, 557, 43, 48)
+            self.box(button, CARD, PAPER if button.collidepoint(self.mouse) else LINE, radius=5)
+            self._pencil(button.centerx, button.y + 14, color)
+            self.center(name, (button.centerx, button.y + 35), 11, PAPER, bold=True)
+            self.hits.append((button, "mark-color", name))
+        self.button((788, 563, 94, 36), "Clear mark", "clear-mark")
 
     def _card_actions(self, app: "Preview") -> None:
         target = self.card_rects[app.action_card]
@@ -575,16 +764,14 @@ class PreviewView(Canvas):
 
     def _hint_dialogue(self, app: "Preview") -> None:
         speech = app.speech
-        cutout = guide_cutout(app.case.art, 238)
-        self.canvas.blit(cutout, (786 - speech.slide(app.now, 26), 454))
-        bubble = pygame.Rect(958, 477, 288, 190)
-        self._speech_bubble(app.case, speech, bubble, app.now, size=18)
+        cutout = guide_cutout(app.case.art, 147)
+        self.canvas.blit(cutout, (918 - speech.slide(app.now, 9), 546))
+        bubble = pygame.Rect(1000, 501, 246, 190)
+        self._speech_bubble(app.case, speech, bubble, app.now, size=17)
         self.hits.append((bubble, "speech", None))
-        complete = speech.count(app.now) == len(speech.line)
-        if app.hint_ready_at is not None and complete:
-            self.button((978, 618, 103, 34), "Close", "dismiss-hint")
-        else:
-            self.button((978, 618, 103, 34), "Done" if complete else "Show line", "speech")
+        if app.hint_stage == 1:
+            self.button((1012, 648, 139, 34), "Show next step", "next-hint", primary=True)
+        self.button((1160, 648, 72, 34), "Close", "dismiss-hint")
 
     def _confirmation(self, kind: str) -> None:
         self.dim(176)

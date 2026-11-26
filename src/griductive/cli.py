@@ -8,7 +8,12 @@ from pathlib import Path
 
 from griductive.application.controller import Controller
 from griductive.benchmark.runner import export_results, run_benchmark
-from griductive.development.doubles import ScriptedPublicAgent, tutorial_script
+from griductive.benchmark.suite import run_suite
+from griductive.development.doubles import (
+    ScriptedPublicAgent,
+    TutorialPreviewAgent,
+    tutorial_script,
+)
 from griductive.development.gui_fixtures import public_scenarios
 
 
@@ -20,6 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     play = commands.add_parser("play", help="Open The Last Lantern Pygame preview.")
     play.add_argument("--demo", action="store_true", help="Use the scripted 3x3 tutorial.")
     play.add_argument("--window", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
+    suite = commands.add_parser("benchmark-suite", help="Run real gameplay and offline validation.")
+    suite.add_argument("--output", type=Path, default=Path("exports/integration"))
+    suite.add_argument("--timeout", type=float, default=30.0)
+    suite.add_argument("--uniqueness-timeout", type=float, default=30.0)
+    suite.add_argument("--seed", type=int, default=0)
     for name, help_text in (
         ("inspect", "Show only the public initial state."),
         ("demo", "Run a labeled tutorial development double; no SAT reasoning."),
@@ -43,7 +53,7 @@ def main(argv: list[str] | None = None) -> int:
 
             if args.window and min(args.window) < 1:
                 raise ValueError("Window dimensions must be positive.")
-            agent = ScriptedPublicAgent(tutorial_script()) if args.demo else None
+            agent = TutorialPreviewAgent() if args.demo else None
             controller = Controller(agent)
             if not args.demo and args.window is None:
                 launch(controller)
@@ -51,7 +61,26 @@ def main(argv: list[str] | None = None) -> int:
                 window_size = tuple(args.window) if args.window else None
                 launch_preview(controller, demo=args.demo, window_size=window_size)
             return 0
-        if args.command == "inspect":
+        if args.command == "benchmark-suite":
+            records = run_suite(
+                args.output,
+                timeout_seconds=args.timeout,
+                uniqueness_timeout_seconds=args.uniqueness_timeout,
+                seed=args.seed,
+            )
+            value = {
+                "output": str(args.output),
+                "cases": [
+                    {
+                        "puzzle": record["puzzle"],
+                        "group": record["suite_group"],
+                        "terminal_state": record["terminal_state"],
+                        "offline_uniqueness": record["offline_uniqueness"],
+                    }
+                    for record in records
+                ],
+            }
+        elif args.command == "inspect":
             value = asdict(Controller().load_puzzle(args.puzzle))
         elif args.command == "demo":
             controller = Controller(ScriptedPublicAgent(tutorial_script()))

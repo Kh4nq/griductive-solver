@@ -28,7 +28,7 @@ def public_scenarios(puzzle_path: str | Path) -> dict:
     blocked = Controller(ScriptedPublicAgent(status=ReasoningStatus.INCONSISTENT))
     blocked.load_puzzle(puzzle_path)
     scenarios["inconsistent"] = asdict(blocked.submit_verdict("B1", Verdict.CRIMINAL))
-    ordinary = Controller()
-    ordinary.load_puzzle(puzzle_path)
-    scenarios["backend_not_ready"] = asdict(ordinary.submit_verdict("B1", Verdict.CRIMINAL))
+    unavailable = Controller(ScriptedPublicAgent(status=ReasoningStatus.BACKEND_NOT_READY))
+    unavailable.load_puzzle(puzzle_path)
+    scenarios["backend_not_ready"] = asdict(unavailable.submit_verdict("B1", Verdict.CRIMINAL))
     return scenarios

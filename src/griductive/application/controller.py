@@ -1,18 +1,22 @@
 """Toolkit-neutral GUI entry point. Workers receive a snapshot and a cancel check."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Event, RLock
+from time import perf_counter
 
 from griductive.domain.contracts import (
     LogicAgent,
+    Move,
     NextMoveResult,
     ReasoningStatus,
     ReasoningTrace,
+    SATQuery,
 )
 from griductive.domain.models import (
     BoardStatus,
     IntegrationError,
+    KnownVerdict,
     PublicState,
     StateToken,
     Verdict,
@@ -20,6 +24,7 @@ from griductive.domain.models import (
 from griductive.domain.regions import referenced_cells
 from griductive.game.engine import GameEngine, RevealEvent, SubmitResult, SubmitStatus
 from griductive.game.puzzle import load_puzzle
+from griductive.sat.models import SATOutcome
 
 
 @dataclass(frozen=True)
@@ -45,12 +50,36 @@ class StepResult:
     submission: SubmitResult | None = None
 
 
+@dataclass(frozen=True)
+class HintEvidence:
+    token: StateToken
+    status: ReasoningStatus
+    move: Move | None = None
+    clue_ids: tuple[str, ...] = ()
+    known: tuple[KnownVerdict, ...] = ()
+    full_public_evidence: bool = False
+
+
+def _proves_move(queries: tuple[SATQuery, ...], negated: int) -> bool:
+    return bool(
+        queries
+        and queries[0].assumptions == ()
+        and queries[0].result.outcome == SATOutcome.SAT
+        and any(
+            query.assumptions == (negated,) and query.result.outcome == SATOutcome.UNSAT
+            for query in queries[1:]
+        )
+    )
+
+
 class Controller:
     def __init__(self, agent: LogicAgent | None = None):
         if agent is None:
             from griductive.agent.service import StudentLogicAgent
+            from griductive.logic.encoder import StudentEncoder
+            from griductive.sat.solver import StudentDPLL
 
-            agent = StudentLogicAgent()
+            agent = StudentLogicAgent(StudentEncoder(), StudentDPLL())
         self._agent = agent
         self._engine: GameEngine | None = None
         self._lock = RLock()
@@ -182,16 +211,26 @@ class Controller:
         self, *, work: ReasoningWork | None = None, timeout_seconds: float | None = None
     ) -> StepResult:
         """Investigate and apply at most one move. Schedule the next step in the GUI."""
+        started = perf_counter()
         work = work or self.prepare_reasoning()
         result = self.request_hint(work=work, timeout_seconds=timeout_seconds)
         if result.status != ReasoningStatus.READY:
             return StepResult(result)
+        remaining = (
+            None
+            if timeout_seconds is None
+            else max(0.0, timeout_seconds - (perf_counter() - started))
+        )
+        if remaining == 0:
+            return StepResult(
+                NextMoveResult(result.token, ReasoningStatus.TIMEOUT, trace=result.trace)
+            )
         submission = self.submit_verdict(
             result.move.cell_id,
             result.move.verdict,
             expected=result.token,
             work=work,
-            timeout_seconds=timeout_seconds,
+            timeout_seconds=remaining,
         )
         # Keep investigation and re-verification queries, but attach the reveal only once.
         if submission.event and result.trace:
@@ -206,3 +245,75 @@ class Controller:
                     for entry in self._trace
                 )
         return StepResult(result, submission)
+
+    def request_hint_evidence(
+        self, *, work: ReasoningWork | None = None, timeout_seconds: float = 5.0
+    ) -> HintEvidence:
+        """Prove a hint and shrink its evidence within a shared, bounded budget."""
+        work = work or self.prepare_reasoning()
+        deadline = perf_counter() + timeout_seconds
+        next_move = self.request_hint(work=work, timeout_seconds=timeout_seconds)
+        state = work.state
+        if next_move.status != ReasoningStatus.READY:
+            return HintEvidence(state.token, next_move.status)
+        explain = getattr(self._agent, "explain_move", None)
+        if explain is None:
+            return HintEvidence(state.token, ReasoningStatus.BACKEND_NOT_READY)
+
+        move = next_move.move
+        explanation = explain(
+            state,
+            move,
+            timeout_seconds=max(0.0, min(1.5, deadline - perf_counter())),
+            cancelled=work.cancelled,
+        )
+        if explanation.token != state.token:
+            raise IntegrationError("Hint evidence has the wrong state token.")
+        full = False
+        known = state.known
+        if explanation.status == ReasoningStatus.READY:
+            clue_ids = explanation.supporting_clue_ids
+            public_clues = {clue.id: clue for clue in state.revealed_clues}
+            if (
+                explanation.move != move
+                or len(set(clue_ids)) != len(clue_ids)
+                or not set(clue_ids) <= public_clues.keys()
+            ):
+                raise IntegrationError("Hint evidence must reference distinct revealed clues.")
+            reduced = replace(state, revealed_clues=tuple(public_clues[key] for key in clue_ids))
+            # Keeping a verdict is safe when the reduced knowledge cannot be checked in time.
+            prune_deadline = min(deadline, perf_counter() + 0.5)
+            for verdict in state.known:
+                remaining = prune_deadline - perf_counter()
+                if remaining <= 0 or work.cancelled():
+                    break
+                candidate = tuple(item for item in known if item != verdict)
+                trial = explain(
+                    replace(reduced, known=candidate),
+                    move,
+                    timeout_seconds=remaining,
+                    cancelled=work.cancelled,
+                )
+                if trial.status == ReasoningStatus.READY and trial.move == move:
+                    known = candidate
+                elif trial.status == ReasoningStatus.TIMEOUT:
+                    break
+        elif explanation.status == ReasoningStatus.TIMEOUT:
+            variable = dict(state.board.primary_variables)[move.cell_id]
+            negated = -variable if move.verdict == Verdict.CRIMINAL else variable
+            original_queries = next_move.trace.queries if next_move.trace else ()
+            if not (
+                _proves_move(original_queries, negated)
+                or _proves_move(explanation.queries[:2], negated)
+            ):
+                return HintEvidence(state.token, ReasoningStatus.TIMEOUT)
+            # The full public proof succeeded, but the smaller evidence set did not finish.
+            full = True
+            clue_ids = tuple(clue.id for clue in state.revealed_clues)
+        else:
+            return HintEvidence(state.token, explanation.status)
+        if state.token != self.get_public_state().token:
+            return HintEvidence(state.token, ReasoningStatus.STALE)
+        if work.cancelled():
+            return HintEvidence(state.token, ReasoningStatus.CANCELLED)
+        return HintEvidence(state.token, ReasoningStatus.READY, move, clue_ids, known, full)

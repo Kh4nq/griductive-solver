@@ -5,7 +5,8 @@ import json
 import platform
 import sys
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from math import isfinite
 from pathlib import Path
 from time import perf_counter
 
@@ -54,6 +55,7 @@ class QueryRecorder:
 class BenchmarkBackend:
     encoder: Encoder
     agent: LogicAgent
+    configuration: dict[str, str | bool] = field(default_factory=dict)
 
 
 BackendFactory = Callable[[QueryRecorder, int], BenchmarkBackend]
@@ -71,13 +73,16 @@ def run_benchmark(
     Factory must wire recorder.wrap(solver) into its Agent. Exceptions become ERROR
     records with type/message, never UNKNOWN. Timeouts are cooperative; see docs.
     """
-    if timeout_seconds <= 0:
-        raise ValueError("Timeout must be positive.")
+    if not isfinite(timeout_seconds) or timeout_seconds <= 0:
+        raise ValueError("Timeout must be positive and finite.")
     started = perf_counter()
     recorder = QueryRecorder()
     record = {
         "schema_version": "1.0",
         "puzzle": str(puzzle_path),
+        "puzzle_id": None,
+        "board_size": None,
+        "initial_revealed": None,
         "seed": seed,
         "config": {
             "timeout_seconds": timeout_seconds,
@@ -85,7 +90,10 @@ def run_benchmark(
         },
         "environment": {
             "python": sys.version.split()[0],
+            "python_implementation": platform.python_implementation(),
             "platform": platform.platform(),
+            "machine": platform.machine(),
+            "processor": platform.processor(),
             "package_version": __version__,
         },
         "terminal_state": "BACKEND_NOT_READY",
@@ -99,16 +107,24 @@ def run_benchmark(
         "solver_runtime_seconds": None,
         "runtime_seconds": None,
         "cnf_steps": [],
+        "initial_cnf": None,
         "final_cnf": None,
         "peak_cnf": None,
         "offline_uniqueness": "NOT_RUN",
         "metrics_available": False,
+        "deduction_trace": [],
     }
     controller = None
+    backend = None
     try:
         backend = backend_factory(recorder, seed) if backend_factory else None
+        if backend:
+            record["config"]["backend"] = backend.configuration
         controller = Controller(backend.agent if backend else None)
         state = controller.load_puzzle(puzzle_path)
+        record["puzzle_id"] = state.board.puzzle_id
+        record["board_size"] = state.board.size
+        record["initial_revealed"] = len(state.known)
         if backend:
             while True:
                 if perf_counter() - started >= timeout_seconds:
@@ -127,6 +143,8 @@ def run_benchmark(
                 if size["auxiliary_variables"] < 0:
                     raise ValueError("CNF variable count is smaller than the primary count.")
                 record["cnf_steps"].append(size)
+                if state.token.revision == 0:
+                    record["initial_cnf"] = size
                 record["final_cnf"] = size
                 if state.status == BoardStatus.SOLVED:
                     record["terminal_state"] = "SOLVED"
@@ -140,11 +158,6 @@ def run_benchmark(
                     record["terminal_state"] = step.submission.status.value
                     break
                 state = controller.get_public_state()
-            if record["cnf_steps"]:
-                record["peak_cnf"] = {
-                    name: max(row[name] for row in record["cnf_steps"])
-                    for name in ("primary_variables", "auxiliary_variables", "clauses")
-                }
             if any(item.outcome == SATOutcome.BACKEND_NOT_READY for item in recorder.results):
                 record["terminal_state"] = "BACKEND_NOT_READY"
             elif (
@@ -161,6 +174,7 @@ def run_benchmark(
         record["error"] = {"type": type(error).__name__, "message": str(error)}
     finally:
         if controller is not None:
+            record["deduction_trace"] = [asdict(entry) for entry in controller.get_trace()]
             try:
                 record["accepted_steps"] = controller.get_public_state().accepted_steps
             except ValueError:
@@ -171,7 +185,7 @@ def run_benchmark(
                 name: max(row[name] for row in record["cnf_steps"])
                 for name in ("primary_variables", "auxiliary_variables", "clauses")
             }
-        if backend_factory and (recorder.attempted_calls or record["metrics_available"]):
+        if recorder.attempted_calls or (backend and backend.configuration):
             record["sat_calls"] = recorder.attempted_calls
             record["completed_sat_calls"] = len(recorder.results)
             if record["metrics_available"]:
@@ -189,16 +203,7 @@ def export_results(record: dict, output_dir: str | Path) -> tuple[Path, Path, Pa
         output / name for name in ("result.json", "summary.csv", "cnf-steps.csv")
     )
     json_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    # Nested config, environment, errors and CNF fields remain readable JSON in CSV cells.
-    summary = {
-        key: json.dumps(value) if isinstance(value, (dict, list)) else value
-        for key, value in record.items()
-        if key != "cnf_steps"
-    }
-    with csv_path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=list(summary))
-        writer.writeheader()
-        writer.writerow(summary)
+    write_summary([summary_record(record)], csv_path)
     with steps_path.open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(
             stream, fieldnames=["revision", "primary_variables", "auxiliary_variables", "clauses"]
@@ -206,3 +211,27 @@ def export_results(record: dict, output_dir: str | Path) -> tuple[Path, Path, Pa
         writer.writeheader()
         writer.writerows(record["cnf_steps"])
     return json_path, csv_path, steps_path
+
+
+def summary_record(record: dict) -> dict:
+    summary = {
+        key: value for key, value in record.items() if key not in ("cnf_steps", "deduction_trace")
+    }
+    for scope in ("initial", "final", "peak"):
+        counts = record[f"{scope}_cnf"] or {}
+        for name in ("primary_variables", "auxiliary_variables", "clauses"):
+            summary[f"{scope}_{name}"] = counts.get(name)
+    return summary
+
+
+def write_summary(rows: list[dict], path: Path) -> None:
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {
+                    key: json.dumps(value) if isinstance(value, (dict, list)) else value
+                    for key, value in row.items()
+                }
+            )

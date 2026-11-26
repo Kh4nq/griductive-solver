@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "id": "unique-stuck-3x3",
+  "title": "Unique But Stuck",
+  "size": 3,
+  "cards": [
+    {
+      "id": "A1",
+      "name": "Alice",
+      "occupation": "Teacher",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A1",
+        "kind": "FACT",
+        "targets": [
+          "A1"
+        ],
+        "status": "INNOCENT"
+      }
+    },
+    {
+      "id": "B1",
+      "name": "Ben",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B1",
+        "kind": "FACT",
+        "targets": [
+          "C1"
+        ],
+        "status": "INNOCENT",
+        "text": "Clara is innocent."
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Clara",
+      "occupation": "Nurse",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C1",
+        "kind": "FACT",
+        "targets": [
+          "A2"
+        ],
+        "status": "CRIMINAL",
+        "text": "David is criminal."
+      }
+    },
+    {
+      "id": "A2",
+      "name": "David",
+      "occupation": "Artist",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A2",
+        "kind": "FACT",
+        "targets": [
+          "B2"
+        ],
+        "status": "INNOCENT",
+        "text": "Emma is innocent."
+      }
+    },
+    {
+      "id": "B2",
+      "name": "Emma",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B2",
+        "kind": "FACT",
+        "targets": [
+          "C2"
+        ],
+        "status": "CRIMINAL",
+        "text": "Finn is criminal."
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Finn",
+      "occupation": "Driver",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C2",
+        "kind": "FACT",
+        "targets": [
+          "A3"
+        ],
+        "status": "INNOCENT",
+        "text": "Grace is innocent."
+      }
+    },
+    {
+      "id": "A3",
+      "name": "Grace",
+      "occupation": "Farmer",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A3",
+        "kind": "FACT",
+        "targets": [
+          "B3"
+        ],
+        "status": "CRIMINAL",
+        "text": "Henry is criminal."
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Henry",
+      "occupation": "Pilot",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B3",
+        "kind": "FACT",
+        "targets": [
+          "C3"
+        ],
+        "status": "INNOCENT",
+        "text": "Iris is innocent."
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Iris",
+      "occupation": "Teacher",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C3",
+        "kind": "FACT",
+        "targets": [
+          "B1"
+        ],
+        "status": "CRIMINAL"
+      }
+    }
+  ],
+  "initial_reveals": [
+    "A1"
+  ]
+}

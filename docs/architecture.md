@@ -1,7 +1,7 @@
 # Architecture notes
 
-These notes describe the implemented foundation and the contracts for pending
-student modules. [Implementation status](implementation-status.md) separates them.
+These notes describe the integrated gameplay flow. See
+[integration status](integration-status.md) for verification and remaining work.
 
 ## Data and state flow
 
@@ -66,11 +66,9 @@ contracts, not a process-killing job framework.
 
 ## Independent work and integration
 
-LOGIC starts with public snapshots and resolved regions. SAT starts with CNF only.
-AGENT starts with abstract backends and public fixtures. GUI starts with Controller
-and development responses. Only explicit demo/test wiring uses ScriptedPublicAgent;
-ordinary wiring reports BACKEND_NOT_READY.
+Controller constructs the real Agent with StudentEncoder and StudentDPLL by
+default. The benchmark injects the same Agent with a metered solver. Demo and
+fixture tests can inject ScriptedPublicAgent explicitly.
 
-The first real integration checkpoint is one forced B1 verdict through the complete
-reasoning path, then one accepted reveal in the GUI. Full no-guess play, offline
-uniqueness and experiments remain pending. See [handoff](handoff.md).
+The production suite verifies complete public solves and separately checks
+truth and full-clue uniqueness. [Benchmark guide](benchmark.md)

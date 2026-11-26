@@ -146,9 +146,25 @@ def test_auto_step_and_default_backend(puzzle_path):
     assert controller.solve_one_step().reasoning.status == ReasoningStatus.SOLVED
     ordinary = Controller()
     initial = ordinary.load_puzzle(puzzle_path)
-    assert ordinary.request_hint().status == ReasoningStatus.BACKEND_NOT_READY
-    assert ordinary.submit_verdict("B1", Verdict.CRIMINAL).status == SubmitStatus.BACKEND_NOT_READY
+    hint = ordinary.request_hint()
+    assert hint.status == ReasoningStatus.READY
+    assert hint.move == Move("B1", Verdict.CRIMINAL)
+    assert len(hint.trace.queries) == 17
     assert ordinary.get_public_state() == initial
+    assert ordinary.submit_verdict("B1", Verdict.CRIMINAL).status == SubmitStatus.ACCEPTED
+
+
+def test_auto_step_shares_deadline_with_verdict(puzzle_path, monkeypatch):
+    from griductive.application import controller as controller_module
+
+    times = iter((0.0, 1.0))
+    monkeypatch.setattr(controller_module, "perf_counter", lambda: next(times))
+    controller = demo(puzzle_path)
+    state = controller.get_public_state()
+    result = controller.solve_one_step(timeout_seconds=0.5)
+    assert result.reasoning.status == ReasoningStatus.TIMEOUT
+    assert result.submission is None
+    assert controller.get_public_state() == state
 
 
 @pytest.mark.parametrize("action", ["restart", "load"])

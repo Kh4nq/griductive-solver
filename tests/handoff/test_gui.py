@@ -1,22 +1,28 @@
 """Drive the real Pygame launcher with pointer and keyboard events."""
 
+import json
 import os
 from pathlib import Path
 from threading import Event
 
 import pytest
 
+from griductive.agent.service import StudentLogicAgent
 from griductive.application.controller import Controller
 from griductive.cli import main
-from griductive.development.doubles import ScriptedPublicAgent, tutorial_script
+from griductive.development.doubles import tutorial_script
 from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, Verdict
+from griductive.logic.encoder import StudentEncoder
+from griductive.sat.models import SATOutcome, SATResult
+from griductive.sat.solver import StudentDPLL
 
 pytestmark = pytest.mark.handoff
 
 
 @pytest.fixture
-def pygame_session(monkeypatch):
+def pygame_session(monkeypatch, tmp_path):
+    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
     monkeypatch.setenv("PYGAME_HIDE_SUPPORT_PROMPT", "1")
     monkeypatch.setenv("SDL_VIDEODRIVER", os.environ.get("SDL_VIDEODRIVER", "dummy"))
     pygame = pytest.importorskip("pygame", reason="Install the preview extra to run GUI tests.")
@@ -89,6 +95,16 @@ class Session:
             self.pygame.MOUSEBUTTONDOWN, button=1, pos=self.position(rect)
         )
 
+    def select_case(self, index):
+        from griductive.ui.cases import AREAS, CASES
+
+        area = next(i for i, item in enumerate(AREAS) if item.art == CASES[index].art)
+        if self.app.screen == "cases" and self.app.area != AREAS[area]:
+            yield self.click("areas")
+        if self.app.screen == "areas":
+            yield self.click("area", area)
+        yield self.click("case", index)
+
     def key(self, name):
         key = self.pygame.key.key_code(name)
         return self.pygame.event.Event(self.pygame.KEYDOWN, key=key)
@@ -117,7 +133,6 @@ class Session:
 def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, size):
     def route(session):
         from griductive.ui.style import AMBER, GREEN, PAPER
-        from griductive.ui.view import HINT
 
         app = session.app
         assert app.demo and session.display.get_size() == size
@@ -125,8 +140,8 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert app.screen == "help"
         yield session.click("title")
         yield session.click("play")
-        assert app.screen == "cases"
-        yield session.click("case", 0)
+        assert app.screen == "areas"
+        yield from session.select_case(0)
         assert app.screen == "opening" and app.case.guide == "Mai"
         first_line = app.speech.line
         yield session.click("speech")
@@ -138,13 +153,11 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert initial.board.size == 3 and app.guide_step == 0 and app.speech is None
         assert tuple(clue.id for clue in initial.revealed_clues) == ("clue-A1",)
 
-        yield session.click("clue", "clue-A1")
+        yield session.click("clue-marker", "clue-A1")
         assert app.selected == "A1" and app.references == ("B1",) and app.guide_step == 1
         yield session.click("card", "B1")
         assert app.active_clue == "clue-A1" and app.guide_step == 2 and app.action_card == "B1"
         rect = session.target("card", "B1")
-        portrait_pixel = (rect.x + 30, rect.y + 55)
-        portrait_before = app.view.canvas.get_at(portrait_pixel)
         panel = session.target("panel")
         assert not panel.colliderect(rect) and app.view.canvas.get_rect().contains(panel)
         assert session.target("verdict", Verdict.CRIMINAL)
@@ -153,19 +166,18 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         yield session.click("hint")
         assert app.speech.line == "Checking the clues…"
         yield from session.wait_until(lambda: app.hint_ready_at is None)
-        assert app.hint_cell == "B1" and app.hint_message == "Try B1 as Criminal."
+        assert app.hint_cell is None and app.hint_stage == 1
+        assert app.hint_evidence.clue_ids == ("clue-A1",)
         assert session.state == initial and app.controller.get_trace() == ()
         assert not session.target("speech").colliderect(rect)
         yield session.key("space")
         assert app.speech.count(app.now) == len(app.hint_message)
+        yield session.click("next-hint")
+        assert app.hint_cell == "B1" and app.hint_stage == 2
+        assert session.state == initial and app.controller.get_trace() == ()
         canvas = app.view.canvas
-        assert canvas.get_at((rect.right - 13, rect.y + 11))[:3] == AMBER
-        assert canvas.get_at((rect.x + 5, rect.y + 5))[:3] == PAPER
-        assert canvas.get_at((rect.centerx - 25, rect.y + 7))[:3] == HINT
-        if size == (1280, 720):
-            session.capture("hint-with-mai")
         yield session.key("escape")
-        assert app.speech is None and app.screen == "board" and app.hint_cell == "B1"
+        assert app.speech is None and app.screen == "board" and app.hint_cell is None
         yield session.click("card", "B1")
         yield session.click("verdict", Verdict.INNOCENT)
         yield from session.wait_until(lambda: app.pending is None)
@@ -188,7 +200,6 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert app.selected == "B1" and app.active_clue == "clue-B1"
         assert app.references == ("C1",) and app.guide_step == 3 and app.hint_cell is None
         assert app.action_card is None and session.target("clue", "clue-B1")
-        assert canvas.get_at(portrait_pixel) == portrait_before
         assert [clue.text for clue in session.state.revealed_clues] == [
             "Ben is criminal.",
             "Clara is innocent.",
@@ -200,8 +211,10 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert app.active_clue == "clue-A1" and app.references == ("B1",)
         yield session.click("clue-marker", "clue-B1")
         assert app.selected == "B1" and app.references == ("C1",) and app.guide_step == 4
+        yield session.click("tab", "clues")
         yield session.click("clue", "clue-A1")
         assert app.selected == "A1" and app.references == ("B1",)
+        yield session.click("tab", "clues")
         yield session.click("clue", "clue-B1")
         assert app.selected == "B1" and not app.guide_visible and app.speech is None
         if size == (1280, 720):
@@ -257,18 +270,18 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         yield session.click("cases")
         yield session.click("leave")
 
-        yield session.click("case", 1)
+        yield from session.select_case(1)
         assert app.screen == "opening" and app.case.guide == "Linh"
         yield session.click("board")
         assert session.state.board.size == 4
-        assert session.state.board.puzzle_id == "regions-4x4"
+        assert session.state.board.puzzle_id == "night-market-4x4"
         assert sum(name == "card" for _, name, _ in app.view.hits) == 16
         assert session.target("hint") is None and session.target("auto") is None
-        yield session.click("clue", "clue-A1")
-        assert app.references == ("B1",)
+        yield session.click("clue-marker", "clue-A1")
+        assert app.references == ("B1", "C1", "B2")
         yield session.click("cases")
 
-        yield session.click("case", 2)
+        yield from session.select_case(2)
         assert app.screen == "opening" and app.case.guide == "An"
         yield session.click("board")
         assert session.state.board.size == 5 and len(session.state.known) == 10
@@ -279,23 +292,25 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert app.references == ("A1", "B1", "C1", "D1", "E1")
         rect = session.target("card", "A1")
         assert canvas.get_at((rect.right - 13, rect.y + 11))[:3] == AMBER
-        assert canvas.get_at((rect.x + 5, rect.y + 5))[:3] == PAPER
+        assert canvas.get_at((rect.centerx, rect.y + 1))[:3] == PAPER
         assert session.target("clue-marker", "clue-A1")
         assert GREEN in {
             canvas.get_at((x, y))[:3]
-            for x in range(rect.x + 56, rect.x + 70)
-            for y in range(rect.y + 47, rect.y + 64)
+            for x in range(rect.right - 80, rect.right - 65)
+            for y in range(rect.y + 29, rect.y + 42)
         }
         if size == (1280, 720):
             session.capture("compact-riverside")
+        yield session.click("tab", "clues")
         yield session.wheel(-2)
         assert 0 < app.scroll < app.view.scroll_limit
         yield session.click("card", "D5")
         assert app.active_clue == "clue-D5" and session.target("clue", "clue-D5")
-        yield session.key("page up")
-        assert app.scroll < app.view.scroll_limit
+        yield session.click("tab", "clues")
         yield session.key("page down")
-        assert session.target("clue", "clue-D5")
+        assert app.scroll > 0
+        yield session.key("page up")
+        assert app.scroll == 0
 
     def start():
         assert main(["play", "--demo", "--window", *map(str, size)]) == 0
@@ -303,41 +318,178 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
     pygame_session(route, start)
 
 
-def test_normal_launcher_reports_unavailable_backend(pygame_session):
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900)])
+def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, size):
     def route(session):
         app = session.app
-        assert not app.demo
+        assert not app.demo and session.display.get_size() == size
         yield session.key("return")
-        yield session.click("case", 0)
+        yield session.click("area", 0)
+        if size[0] == 1280:
+            session.capture("01-case-selection")
+        yield from session.select_case(0)
         yield session.click("board")
         yield from session.wait_until(lambda: app.pending is None)
         initial = session.state
-        assert app.backend == ReasoningStatus.BACKEND_NOT_READY
-        assert not session.target("auto")
+        assert app.backend == ReasoningStatus.READY and session.target("auto")
+        if size[0] == 1280:
+            session.capture("02-initial-village")
+        yield session.click("clue-marker", "clue-A1")
+        assert app.references == ("B1",)
         yield session.click("hint")
         assert app.speech.line == "Checking the clues…"
         yield from session.wait_until(lambda: app.hint_ready_at is None)
-        assert app.hint_cell is None and "unavailable" in app.hint_message
-        assert app.speech.line == app.hint_message
-        yield session.key("escape")
+        assert app.hint_cell is None and app.hint_stage == 1
+        assert app.hint_evidence.clue_ids == ("clue-A1",)
+        assert app.hint_evidence.known == ()
+        assert app.speech.line == "Look at Alice's statement."
+        assert session.state == initial and app.controller.get_trace() == ()
+        yield session.click("next-hint")
+        assert app.hint_cell == "B1" and app.hint_stage == 2
+        assert session.state == initial
+        yield session.click("dismiss-hint")
+        assert app.hint_stage == 0 and app.hint_cell is None
+
+        yield session.click("card", "C1")
+        yield session.click("verdict", Verdict.INNOCENT)
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.state == initial and app.message == "Neither verdict is forced."
+        yield session.click("cancel-verdict")
+        yield session.click("card", "B1")
+        yield session.click("verdict", Verdict.INNOCENT)
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.state == initial and app.message == "The opposite verdict is forced."
         yield session.click("card", "B1")
         yield session.click("verdict", Verdict.CRIMINAL)
         yield from session.wait_until(lambda: app.pending is None)
-        assert session.state == initial and app.error and "unavailable" in app.message
+        assert session.state.accepted_steps == 1 and app.active_clue == "clue-B1"
+        assert len(session.state.known) == len(initial.known) + 1
+        assert app.references == ("C1",)
+        assert len(app.controller.get_trace()[0].reasoning.queries) == 17
+        if size[0] == 1280:
+            session.capture("03-open-card")
+        played = session.state
+        yield session.click("card", "C1")
+        yield session.click("mark")
+        yield session.click("mark-color", "Sky")
+        assert session.state == played and app.marks == {"C1": "Sky"}
+        if size[0] == 1280:
+            session.capture("07-marked-card")
+        yield session.click("clue-marker", "clue-B1")
+        assert app.selected == "B1" and app.references == ("C1",)
+        if size[0] == 1280:
+            session.capture("04-selected-clue")
+        yield session.click("hint")
+        yield from session.wait_until(lambda: app.hint_stage == 1)
+        assert app.hint_cell is None and app.hint_evidence.clue_ids == ("clue-B1",)
+        assert session.state == played and app.marks == {"C1": "Sky"}
+        yield session.key("space")
+        if size[0] == 1280:
+            session.capture("05-hint-evidence")
+        yield session.click("next-hint")
+        yield session.key("space")
+        assert app.hint_cell == "C1" and app.hint_stage == 2
+        assert app.selected == "B1" and app.references == ("C1",)
+        assert session.state == played and app.marks == {"C1": "Sky"}
+        if size[0] == 1280:
+            session.capture("06-hint-next-step")
+        yield session.click("dismiss-hint")
+        assert app.hint_evidence is None and app.marks == {"C1": "Sky"}
+
+        yield session.click("auto")
+        yield session.click("start-auto")
+        for step in range(2, 9):
+            yield from session.wait_until(lambda step=step: session.state.accepted_steps == step)
+        assert session.state.status == BoardStatus.SOLVED and app.screen == "closed"
+        assert len(app.controller.get_trace()) == 8 and not app.auto
+        assert app.completed_cases == {"tutorial-3x3"}
+        assert json.loads(app.progress_path.read_text(encoding="utf-8")) == {
+            "completed": ["tutorial-3x3"]
+        }
+        assert app.marks == {"C1": "Sky"}
+        yield session.click("cases")
+        yield session.click("leave")
+
+        yield from session.select_case(1)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        initial_market = session.state
+        assert initial_market.board.puzzle_id == "night-market-4x4" and not app.marks
+        assert app.backend == ReasoningStatus.READY and session.target("hint")
+        yield session.click("clue-marker", "clue-A1")
+        assert app.references == ("B1", "C1", "B2")
+        yield session.click("card", "B1")
+        yield session.click("verdict", Verdict.CRIMINAL)
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.state.accepted_steps == 1
+        assert app.active_clue == "clue-B1" and app.references == ("B2", "C2")
+        session.capture(f"08-night-market-{size[0]}")
+        yield session.click("mark")
+        yield session.click("mark-color", "Mint")
+        assert app.marks == {"B1": "Mint"}
+        yield session.click("mark")
+        yield session.click("clear-mark")
+        assert not app.marks
+        yield session.click("mark")
+        yield session.click("mark-color", "Gold")
+        assert app.marks == {"B1": "Gold"}
+        yield session.click("restart")
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.state.known == initial_market.known and not app.marks
+        assert session.state.token.session != initial_market.token.session
+        yield session.click("cases")
+        yield from session.select_case(2)
+        yield session.click("board")
+        assert app.layout_only and session.state.board.size == 5
+        assert not session.target("hint") and not session.target("auto")
 
     def start():
-        assert main(["play"]) == 0
+        args = [] if size == (1280, 720) else ["--window", *map(str, size)]
+        assert main(["play", *args]) == 0
 
     pygame_session(route, start)
 
 
+@pytest.mark.parametrize(
+    ("outcome", "message"),
+    [
+        (SATOutcome.TIMEOUT, "Reasoning timed out."),
+        (None, "Reasoning failed. Try again."),
+    ],
+)
+def test_hint_reports_timeout_and_error_without_reveal(pygame_session, outcome, message):
+    from griductive.ui.contract import launch
+
+    class InterruptedSolver(StudentDPLL):
+        def solve(self, cnf, **kwargs):
+            if outcome is None:
+                raise RuntimeError("Solver failed")
+            return SATResult(outcome)
+
+    controller = Controller(StudentLogicAgent(StudentEncoder(), InterruptedSolver()))
+
+    def route(session):
+        app = session.app
+        yield session.click("play")
+        yield from session.select_case(0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        initial = session.state
+        yield session.click("hint")
+        yield from session.wait_until(lambda: app.hint_ready_at is None)
+        assert app.hint_cell is None and app.speech.line == message
+        assert session.state == initial and controller.get_trace() == ()
+
+    pygame_session(route, lambda: launch(controller))
+
+
 @pytest.mark.parametrize("interrupt", ["stop", "restart", "load"])
 def test_auto_step_and_interruption_through_launcher(pygame_session, interrupt):
-    from griductive.ui.contract import launch_preview
+    from griductive.ui.contract import launch
 
     entered, release, returned = Event(), Event(), Event()
 
-    class SlowAfterFirstMove(ScriptedPublicAgent):
+    class SlowAfterFirstMove(StudentLogicAgent):
         def choose_next(self, state, **kwargs):
             if state.accepted_steps != 1:
                 return super().choose_next(state, **kwargs)
@@ -348,13 +500,14 @@ def test_auto_step_and_interruption_through_launcher(pygame_session, interrupt):
             returned.set()
             return result
 
-    controller = Controller(SlowAfterFirstMove(tutorial_script()))
+    controller = Controller(SlowAfterFirstMove(StudentEncoder(), StudentDPLL()))
 
     def route(session):
         app = session.app
         yield session.click("play")
-        yield session.click("case", 0)
+        yield from session.select_case(0)
         yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
         yield session.click("auto")
         yield session.click("start-auto")
         yield from session.wait_until(lambda: session.state.accepted_steps == 1)
@@ -369,18 +522,108 @@ def test_auto_step_and_interruption_through_launcher(pygame_session, interrupt):
             assert session.state == before and app.auto and app.pending
             yield session.key("escape")
             yield session.click("leave")
-            yield session.click("case", 1)
+            yield from session.select_case(1)
             yield session.click("board")
         else:
             yield session.click(interrupt)
         expected = session.state
         release.set()
         yield from session.wait_until(returned.is_set)
-        yield None
+        yield from session.wait_until(lambda: app.pending is None)
         assert not app.auto and app.pending is None
         assert session.state == expected == controller.get_public_state()
         assert expected.accepted_steps == (1 if interrupt == "stop" else 0)
         assert len(controller.get_trace()) == expected.accepted_steps
         assert app.active_clue == ("clue-B1" if interrupt == "stop" else None)
 
-    pygame_session(route, lambda: launch_preview(controller, demo=True))
+    pygame_session(route, lambda: launch(controller))
+
+
+def test_all_production_cases_load_from_their_areas(pygame_session):
+    from griductive.benchmark.suite import PRODUCTION_CASES
+    from griductive.ui.cases import CASES
+
+    files = {Path(path).name for path in PRODUCTION_CASES}
+    assert {case.puzzle for case in CASES if not case.layout_only} == files
+
+    def route(session):
+        yield session.click("play")
+        for index, case in enumerate(CASES):
+            if case.layout_only:
+                continue
+            yield from session.select_case(index)
+            assert session.app.screen == "opening"
+            assert session.state.board.puzzle_id == case.id
+            assert session.state.board.size == case.size
+            yield session.click("board")
+            yield from session.wait_until(lambda: session.app.pending is None)
+            assert not session.app.layout_only and session.target("hint")
+            yield session.click("cases")
+            assert session.app.screen == "cases"
+            assert session.app.area.art == case.art
+
+    pygame_session(route, lambda: main(["play"]))
+
+
+@pytest.mark.parametrize("interrupt", ["close", "restart", "leave", "load", "auto"])
+def test_inflight_hint_cannot_restore_obsolete_overlays(pygame_session, interrupt):
+    from griductive.ui.contract import launch
+
+    entered, release, returned = Event(), Event(), Event()
+
+    class SlowProofAgent(StudentLogicAgent):
+        def explain_move(self, state, move, **options):
+            entered.set()
+            assert release.wait(4.0)
+            result = super().explain_move(state, move)
+            returned.set()
+            return result
+
+    def route(session):
+        app = session.app
+        yield session.click("play")
+        yield from session.select_case(0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        initial = session.state
+        yield session.click("hint")
+        yield from session.wait_until(entered.is_set)
+        job = app.pending
+        assert job.kind == "hint"
+        yield session.key("h")
+        assert app.pending is job
+        if interrupt == "close":
+            yield session.click("dismiss-hint")
+        elif interrupt == "restart":
+            yield session.click("restart")
+        elif interrupt == "auto":
+            yield session.click("auto")
+            yield session.click("start-auto")
+        else:
+            yield session.click("cases")
+            yield session.click("leave")
+            assert app.screen == "cases"
+            if interrupt == "load":
+                yield from session.select_case(1)
+                yield session.click("board")
+        assert job.work.cancelled()
+        release.set()
+        yield from session.wait_until(returned.is_set)
+        assert app.hint_evidence is None and app.hint_cell is None and app.hint_stage == 0
+        if interrupt == "close":
+            assert session.state == initial
+        elif interrupt == "restart":
+            assert session.state.token.session != initial.token.session
+            assert session.state.known == initial.known
+        elif interrupt == "load":
+            assert session.state.board.puzzle_id == "night-market-4x4"
+        elif interrupt == "auto":
+            yield from session.wait_until(lambda: session.state.accepted_steps >= 1)
+            yield session.click("stop")
+            assert app.hint_evidence is None and app.hint_stage == 0
+
+    controller = Controller(SlowProofAgent(StudentEncoder(), StudentDPLL()))
+    try:
+        pygame_session(route, lambda: launch(controller))
+    finally:
+        release.set()

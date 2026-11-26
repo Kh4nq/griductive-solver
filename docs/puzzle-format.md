@@ -97,18 +97,23 @@ Leader implements region resolution and GUI reference metadata. LOGIC implements
 the clue's Boolean meaning and CNF over those resolved cells. Highlighting a
 reference must never reveal that referenced card's own clue.
 
-## Fixture status
+## Puzzle sets
 
-- `puzzles/tutorial-3x3.json`: a simple FACT chain for teaching and integration. It
-  passes structural/schema checks. Its scripted demo is not solver verification.
-- `puzzles/regions-4x4.json`: all core types and both extensions, including an empty
-  region. It passes structural/schema checks. Uniqueness and full reveal solvability
-  are not claimed.
-- `tests/fixtures/ambiguous.json`: only A1 is constrained by all clues. Future Agent
-  checks must leave other cells UNKNOWN and report multiple full-board solutions.
-- `tests/fixtures/inconsistent.json`: public FACT B1 CRIMINAL conflicts with initially
-  known B1 INNOCENT. Loader accepts the structure; future Agent must return INCONSISTENT.
-- `tests/fixtures/invalid-duplicates.json`: duplicate explicit references; loader rejects it.
+The production cases are the tutorial, Watchmakers' Row and Orchard Gate (3×3),
+and Night Market, Granary Crossing and Canal Watch (4×4). The tutorial has a
+FACT chain. The newer cases generate display statements from structured clues
+and cover the required regions and both extensions. The [benchmark suite](benchmark.md)
+lists the exact inputs. Production tests verify the schema, direct clue truth,
+primary-only uniqueness and the progressive solve independently.
 
-Real semantic, uniqueness and no-guess reveal checks remain in `tests/handoff/` until
-the student backends exist. Do not rename structural success as semantic validation.
+- `puzzles/regions-4x4.json` is the original logic region fixture. It has multiple
+  full-clue solutions and stalls after two moves. Night Market uses its own file.
+- `puzzles/riverside-preview-5x5.json` is a read-only layout preview. It has multiple
+  solutions and stalls in the offline benchmark's gameplay run.
+- `tests/fixtures/ambiguous.json` leaves unresolved verdicts UNKNOWN and has multiple
+  full-clue solutions.
+- `tests/fixtures/inconsistent.json` starts with a clue that conflicts with the
+  known verdict on B1. The public KB is inconsistent.
+- `tests/fixtures/unique-stuck-3x3.json` has one full-clue solution. The initial
+  public clue forces no unopened card.
+- `tests/fixtures/invalid-duplicates.json` is rejected for duplicate reference cells.

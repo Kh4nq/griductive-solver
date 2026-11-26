@@ -91,3 +91,18 @@ def tutorial_script() -> tuple[tuple[str, Move], ...]:
         ("clue-A3", Move("B3", Verdict.CRIMINAL)),
         ("clue-B3", Move("C3", Verdict.INNOCENT)),
     )
+
+
+class TutorialPreviewAgent(ScriptedPublicAgent):
+    """Play scripted tutorial moves and independently prove any displayed hint."""
+
+    def __init__(self):
+        from griductive.agent.service import StudentLogicAgent
+        from griductive.logic.encoder import StudentEncoder
+        from griductive.sat.solver import StudentDPLL
+
+        super().__init__(tutorial_script())
+        self._proof_agent = StudentLogicAgent(StudentEncoder(), StudentDPLL())
+
+    def explain_move(self, state: PublicState, move: Move, **options):
+        return self._proof_agent.explain_move(state, move, **options)
