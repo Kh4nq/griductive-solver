@@ -21,6 +21,7 @@ from griductive.domain.models import (
     StateToken,
     Verdict,
 )
+from griductive.game.engine import SubmitStatus
 from griductive.logic.encoder import StudentEncoder
 from griductive.sat.models import CNF, SATOutcome, SATResult
 from griductive.sat.solver import StudentDPLL
@@ -277,6 +278,60 @@ def test_blocked_reasoning_returns_no_move(clauses, options, status):
     assert result.status == status
     assert result.move is None
     assert result.trace is not None
+
+
+@pytest.mark.parametrize(
+    ("cell_id", "verdict", "status"),
+    [
+        ("C1", Verdict.CRIMINAL, SubmitStatus.NOT_PROVABLE),
+        # The stored answer for C1 is INNOCENT. A correct guess is still rejected.
+        ("C1", Verdict.INNOCENT, SubmitStatus.NOT_PROVABLE),
+        ("B1", Verdict.INNOCENT, SubmitStatus.CONTRADICTED),
+    ],
+)
+def test_controller_rejects_unforced_verdicts_without_revealing(cell_id, verdict, status):
+    controller = Controller(real_agent())
+    before = controller.load_puzzle(ROOT / "puzzles/tutorial-3x3.json")
+    result = controller.submit_verdict(cell_id, verdict)
+    assert result.status == status
+    assert result.event is None
+    assert controller.get_public_state() == before
+
+
+def test_hint_names_the_forced_cell_without_revealing_it():
+    controller = Controller(real_agent())
+    before = controller.load_puzzle(ROOT / "puzzles/tutorial-3x3.json")
+    hint = controller.request_hint()
+    assert hint.status == ReasoningStatus.READY
+    assert hint.move == Move("B1", Verdict.CRIMINAL)
+    assert controller.get_public_state() == before
+    assert controller.get_trace() == ()
+
+
+def test_reveal_loop_solves_the_tutorial_with_a_complete_trace():
+    controller = Controller(real_agent())
+    controller.load_puzzle(ROOT / "puzzles/tutorial-3x3.json")
+    cells = ("B1", "C1", "A2", "B2", "C2", "A3", "B3", "C3")
+    for _ in cells:
+        assert controller.solve_one_step().submission.status == SubmitStatus.ACCEPTED
+    assert controller.get_public_state().status == BoardStatus.SOLVED
+
+    trace = controller.get_trace()
+    verdicts = (Verdict.CRIMINAL, Verdict.INNOCENT) * 4
+    assert [(entry.event.known.cell_id, entry.event.known.verdict) for entry in trace] == list(
+        zip(cells, verdicts, strict=True)
+    )
+    for step, entry in enumerate(trace, 1):
+        unresolved = len(cells) - step + 1
+        assert entry.event.step == entry.reasoning.step == step
+        assert len(entry.reasoning.active_clue_ids) == step
+        assert entry.event.clue.id not in entry.reasoning.active_clue_ids
+        # The Agent's investigation plus the Engine's own re-verification.
+        assert len(entry.reasoning.queries) == 2 * (1 + 2 * unresolved)
+
+    finished = controller.solve_one_step()
+    assert finished.reasoning.status == ReasoningStatus.SOLVED
+    assert finished.submission is None
 
 
 def test_agent_package_imports_only_public_reasoning_modules():
