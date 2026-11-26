@@ -19,13 +19,15 @@ from griductive.domain.contracts import (
 from griductive.domain.models import (
     BackendNotReady,
     BoardMetadata,
+    BoardStatus,
     Classification,
     Clue,
     IntegrationError,
     PublicState,
+    StateToken,
     Verdict,
 )
-from griductive.sat.models import SATOutcome
+from griductive.sat.models import CNF, SATOutcome, SATResult
 
 
 def _trace(state: PublicState, queries: list[SATQuery] | None = None) -> ReasoningTrace:
@@ -51,6 +53,11 @@ def _classify_cell(runner: _QueryRunner, cell_id: str, variable: int) -> CellCla
     if can_be_innocent:
         return CellClassification(cell_id, Classification.INNOCENT)
     raise IntegrationError(f"Both polarities of {cell_id} are UNSAT although the KB is SAT.")
+
+
+def _primary_values(result: SATResult, variables: tuple[int, ...]) -> tuple[bool, ...]:
+    """Project a complete SAT model onto the primary variables."""
+    return tuple(result.assignment[variable - 1] for variable in variables)
 
 
 class StudentLogicAgent:
@@ -142,10 +149,49 @@ class StudentUniquenessChecker:
         timeout_seconds: float | None = None,
         cancelled: CancelCheck | None = None,
     ) -> UniquenessResult:
-        """TODO(AGENT): offline check for zero, one or multiple primary assignments.
+        """Offline: report zero, one or multiple primary assignments for the full clue set.
 
-        Build an all-clues PublicState locally with no known solution labels, or coordinate
-        an encoding helper with LOGIC. Block only primary values after the first model.
-        This service must never be injected into the playing Controller.
+        Solve the formula, block the first primary assignment, then solve again. Auxiliary
+        values are never blocked, so they cannot count as a second board solution. The
+        second SATQuery has empty assumptions although its formula holds the blocking
+        clause. The input carries no known verdicts or solution labels. This service sees
+        unrevealed clues: never use it for playing hints.
         """
-        return UniquenessResult(UniquenessStatus.BACKEND_NOT_READY)
+        if self.encoder is None or self.solver is None:
+            return UniquenessResult(UniquenessStatus.BACKEND_NOT_READY)
+        state = PublicState(
+            board_metadata,
+            StateToken("offline-uniqueness", 0),
+            known=(),
+            revealed_clues=tuple(full_clues),
+            status=BoardStatus.ACTIVE,
+            accepted_steps=0,
+        )
+        try:
+            encoded = self.encoder.encode_public_state(state)
+        except BackendNotReady:
+            return UniquenessResult(UniquenessStatus.BACKEND_NOT_READY)
+        _check_encoding(encoded, state)
+        runner = _QueryRunner(self.solver, encoded.cnf, timeout_seconds, cancelled)
+        variables = tuple(variable for _, variable in encoded.primary_variables)
+        try:
+            first = runner.ask(())
+            if first.outcome == SATOutcome.UNSAT:
+                return UniquenessResult(UniquenessStatus.ZERO, queries=tuple(runner.queries))
+            witness = _primary_values(first, variables)
+            # At least one primary variable must differ from the first assignment.
+            blocking = tuple(
+                -variable if value else variable
+                for variable, value in zip(variables, witness, strict=True)
+            )
+            blocked = CNF(encoded.cnf.variable_count, (*encoded.cnf.clauses, blocking))
+            second = runner.ask_cnf(blocked, ())
+        except _Stop as stop:
+            status = UniquenessStatus(stop.status.value)
+            return UniquenessResult(status, queries=tuple(runner.queries))
+        if second.outcome == SATOutcome.UNSAT:
+            return UniquenessResult(UniquenessStatus.ONE, (witness,), tuple(runner.queries))
+        other = _primary_values(second, variables)
+        if other == witness:
+            raise IntegrationError("Solver repeated the blocked primary assignment.")
+        return UniquenessResult(UniquenessStatus.MULTIPLE, (witness, other), tuple(runner.queries))
