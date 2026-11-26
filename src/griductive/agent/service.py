@@ -7,6 +7,7 @@ from griductive.domain.contracts import (
     ClassificationBatch,
     EncodedKB,
     Encoder,
+    Move,
     NextMoveResult,
     ReasoningStatus,
     ReasoningTrace,
@@ -22,6 +23,7 @@ from griductive.domain.models import (
     Clue,
     IntegrationError,
     PublicState,
+    Verdict,
 )
 from griductive.sat.models import SATOutcome
 
@@ -107,11 +109,24 @@ class StudentLogicAgent:
         timeout_seconds: float | None = None,
         cancelled: CancelCheck | None = None,
     ) -> NextMoveResult:
-        """TODO(AGENT): classify all, choose the first forced cell, or stop without guessing.
+        """Return the first forced cell in row-major order, or stop without guessing.
 
-        A hint returns a Move and public evidence. It never reveals a card itself.
+        Every unresolved cell is classified before choosing. A hint is a Move plus public
+        evidence; it never reveals a card.
         """
-        return NextMoveResult(state.token, ReasoningStatus.BACKEND_NOT_READY)
+        if self.encoder is None or self.solver is None:
+            return NextMoveResult(state.token, ReasoningStatus.BACKEND_NOT_READY)
+        known = {item.cell_id for item in state.known}
+        if all(cell_id in known for cell_id in state.board.cell_ids):
+            return NextMoveResult(state.token, ReasoningStatus.SOLVED)
+        batch = self.classify_all(state, timeout_seconds=timeout_seconds, cancelled=cancelled)
+        if batch.status != ReasoningStatus.READY:
+            return NextMoveResult(state.token, batch.status, trace=batch.trace)
+        for cell in batch.cells:
+            if cell.classification != Classification.UNKNOWN:
+                move = Move(cell.cell_id, Verdict(cell.classification.value))
+                return NextMoveResult(state.token, ReasoningStatus.READY, move, batch.trace)
+        return NextMoveResult(state.token, ReasoningStatus.NO_FORCED_MOVE, trace=batch.trace)
 
 
 class StudentUniquenessChecker:
