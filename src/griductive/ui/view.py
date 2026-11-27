@@ -134,8 +134,9 @@ class PreviewView(Canvas):
             self.text(area.title, (x + 18, 414), 31, PAPER, serif=True)
             self.paragraph(area.description, pygame.Rect(x + 19, 465, 336, 70), 18, MUTED)
             self.hits.append((rect, "area", index))
-            label = "Layout preview" if area.layout_only else "Choose case"
-            self.button((x + 18, 543, 340, 48), label, "area", index, primary=not area.layout_only)
+            preview = area.is_layout_preview(app.demo)
+            label = "Layout preview" if preview else "Choose case"
+            self.button((x + 18, 543, 340, 48), label, "area", index, primary=not preview)
 
     def _cases(self, app: "Preview") -> None:
         area = app.area
@@ -144,7 +145,7 @@ class PreviewView(Canvas):
         self.button((62, 36, 138, 39), "Back to Areas", "areas")
         self.text(area.title, (62, 114), 47, PAPER, serif=True)
         self.text(
-            "Choose a case" if not area.layout_only else "Read-only layout preview",
+            "Read-only layout preview" if area.is_layout_preview(app.demo) else "Choose a case",
             (66, 185),
             20,
             TEXT,
@@ -530,7 +531,12 @@ class PreviewView(Canvas):
         if app.speech:
             panel.height = 385
         self.box(panel)
-        tabs = [("Details", "details"), ("Clues", "clues"), ("History", "history")]
+        tabs = [
+            ("Details", "details"),
+            ("Clues", "clues"),
+            ("History", "history"),
+            ("Stats", "stats"),
+        ]
         if app.hint_stage:
             tabs.append(("Evidence", "evidence"))
         width = (panel.width - 29) // len(tabs)
@@ -553,7 +559,9 @@ class PreviewView(Canvas):
         state = app.state
         names = {cell.id: cell.name for cell in state.board.cells}
         records = []
-        if app.tab == "history":
+        if app.tab == "stats":
+            records = self._stats_records(app)
+        elif app.tab == "history":
             for entry in app.trace:
                 event = entry.event
                 if event.after.session != state.token.session or event.step > state.accepted_steps:
@@ -598,8 +606,9 @@ class PreviewView(Canvas):
                     )
 
         area = self.record_area
-        face = font(18)
-        line_height = face.get_linesize() + 4
+        text_size = 17 if app.tab == "stats" else 18
+        face = font(text_size)
+        line_height = face.get_linesize() + (0 if app.tab == "stats" else 4)
         rows = []
         offset = 0
         for clue_id, heading, text, evidence in records:
@@ -627,7 +636,7 @@ class PreviewView(Canvas):
             )
             self.text(heading, (rect.x + 12, rect.y + 9), 17, accent, bold=True)
             for index, line in enumerate(lines):
-                self.text(line, (rect.x + 12, rect.y + 38 + index * line_height), 18, TEXT)
+                self.text(line, (rect.x + 12, rect.y + 38 + index * line_height), text_size, TEXT)
             if clue_id is not None:
                 self.hits.append((rect.clip(area), "clue", clue_id))
         self.canvas.set_clip(None)
@@ -636,6 +645,53 @@ class PreviewView(Canvas):
             thumb_y = area.y + (area.height - thumb) * app.scroll // self.scroll_limit
             self.box((area.right - 4, area.y, 4, area.height), INK, None, radius=2)
             self.box((area.right - 4, thumb_y, 4, thumb), MUTED, None, radius=2)
+
+    def _stats_records(self, app: "Preview") -> list[tuple]:
+        knowledge = app.knowledge
+        counts = (
+            f"Primary variables: {knowledge.primary_variables}\n"
+            f"Auxiliary variables: {knowledge.auxiliary_variables}\n"
+            f"CNF clauses: {knowledge.clauses}"
+            if knowledge
+            else "Primary variables: Unavailable\nAuxiliary variables: Unavailable\n"
+            "CNF clauses: Unavailable"
+        )
+        counts += f"\nActive revealed clues: {len(app.state.revealed_clues)}"
+        run = app.auto_stats
+        if run is None:
+            auto = "Start Auto Solve to measure a run."
+        else:
+
+            def measured(value, partial=False, *, available=True):
+                if not available or (partial and not value):
+                    return "Unavailable"
+                number = f"{value:.4f} s" if isinstance(value, float) else str(value)
+                return f"{number} (partial)" if partial else number
+
+            labels = (
+                ("SAT calls", run.sat_calls),
+                ("Decisions", run.decisions),
+                ("Unit propagations", run.propagations),
+                ("Backtracks", run.backtracks),
+                ("SAT runtime", run.sat_seconds),
+            )
+            auto = "\n".join(
+                [
+                    f"Solver: {run.solver or 'Unavailable'}",
+                    f"Status: {run.status}",
+                    f"Progress: {run.accepted} / {run.remaining_at_start} deductions",
+                    f"Accepted deduction steps: {run.accepted}",
+                    *(
+                        f"{label}: {measured(value, run.partial_sat, available=bool(run.solver))}"
+                        for label, value in labels
+                    ),
+                    f"Reasoning runtime: {measured(run.reasoning_seconds, run.partial_reasoning)}",
+                ]
+            )
+        return [
+            (None, "Current Knowledge Base", counts, False),
+            (None, "Auto Solve Statistics", auto, False),
+        ]
 
     def _notebook_empty(self, app: "Preview", area: pygame.Rect) -> None:
         if app.tab == "history":

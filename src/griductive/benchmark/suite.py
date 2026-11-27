@@ -22,6 +22,7 @@ PRODUCTION_CASES = (
     "puzzles/night-market-4x4.json",
     "puzzles/granary-crossing-4x4.json",
     "puzzles/canal-watch-4x4.json",
+    "puzzles/riverside-pier-5x5.json",
 )
 DIAGNOSTIC_CASES = (
     "tests/fixtures/ambiguous.json",

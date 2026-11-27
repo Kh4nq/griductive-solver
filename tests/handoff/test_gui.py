@@ -440,8 +440,9 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
         yield session.click("cases")
         yield from session.select_case(2)
         yield session.click("board")
-        assert app.layout_only and session.state.board.size == 5
-        assert not session.target("hint") and not session.target("auto")
+        assert not app.layout_only and session.state.board.size == 5
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.target("hint") and session.target("auto")
 
     def start():
         args = [] if size == (1280, 720) else ["--window", *map(str, size)]
@@ -582,6 +583,13 @@ def test_auto_step_and_interruption_through_launcher(pygame_session, interrupt):
         assert expected.accepted_steps == (1 if interrupt == "stop" else 0)
         assert len(controller.get_trace()) == expected.accepted_steps
         assert app.active_clue == ("clue-B1" if interrupt == "stop" else None)
+        if interrupt == "stop":
+            yield from session.wait_until(lambda: app.stopped_auto is None)
+            assert app.auto_stats.status == "Stopped" and app.auto_stats.accepted == 1
+            verified = len(controller.get_trace()[0].reasoning.queries)
+            assert app.auto_stats.sat_calls > verified
+        else:
+            assert app.auto_stats is None and app.stopped_auto is None
 
     pygame_session(route, lambda: launch(controller))
 
@@ -674,3 +682,123 @@ def test_inflight_hint_cannot_restore_obsolete_overlays(pygame_session, interrup
         pygame_session(route, lambda: launch(controller))
     finally:
         release.set()
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900)])
+def test_riverside_live_stats_exact_through_completion(pygame_session, size, monkeypatch):
+    from griductive.ui import app as frontend
+
+    monkeypatch.setattr(frontend, "AUTO_STEP_DELAY_MS", 100)
+
+    def route(session):
+        app = session.app
+        yield session.click("play")
+        yield from session.select_case(2)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        assert session.display.get_size() == size
+        initial = session.state
+        assert app.knowledge == app.controller.knowledge_counts(initial)
+        assert app.knowledge.primary_variables == 25 and app.knowledge.active_clues == 3
+        yield session.click("card", "A1")
+        assert app.references == ("A1", "B1", "C1", "D1", "E1")
+        session.capture(f"riverside-board-{size[0]}")
+        yield session.click("hint")
+        yield from session.wait_until(lambda: app.hint_stage == 1)
+        assert app.hint_cell is None and session.state == initial
+        yield session.click("next-hint")
+        assert app.hint_cell == "B1" and session.state == initial
+        yield session.click("dismiss-hint")
+        yield session.click("card", "B1")
+        yield session.key("i")
+        yield from session.wait_until(lambda: app.pending is None)
+        assert app.error and session.state == initial
+        yield session.key("c")
+        yield from session.wait_until(lambda: session.state.accepted_steps == 1)
+        assert app.auto_stats is None and app.knowledge.active_clues == 4
+        yield session.click("auto")
+        yield session.click("start-auto")
+        assert app.tab == "stats"
+        yield from session.wait_until(lambda: app.auto_stats.accepted >= 1)
+        session.capture(f"riverside-stats-running-{size[0]}")
+        yield session.click("tab", "history")
+        yield from session.wait_until(lambda: app.auto_stats.accepted >= 2)
+        assert app.tab == "history"
+        yield session.click("tab", "stats")
+        while app.auto:
+            revision = app.state.token.revision
+            yield from session.wait_until(
+                lambda revision=revision: not app.auto or app.state.token.revision > revision
+            )
+        assert app.screen == "closed" and app.auto_stats.status == "Solved"
+        assert "riverside-pier-5x5" in app.completed_cases
+        yield session.key("space")
+        yield session.click("speech")
+        assert app.tab == "stats" and app.knowledge.active_clues == 25
+        session.capture(f"riverside-stats-solved-{size[0]}")
+        run = app.auto_stats
+        queries = [query for entry in app.trace[1:] for query in entry.reasoning.queries]
+        assert run.accepted == run.remaining_at_start == 21
+        assert not run.partial_sat and not run.partial_reasoning
+        assert run.sat_calls == len(queries)
+        for field in ("decisions", "propagations", "backtracks"):
+            assert getattr(run, field) == sum(
+                getattr(query.result.stats, field) for query in queries
+            )
+        assert run.sat_seconds == pytest.approx(
+            sum(query.result.stats.runtime_seconds for query in queries)
+        )
+        assert run.reasoning_seconds >= run.sat_seconds > 0
+        yield session.click("restart")
+        assert app.auto_stats is None and app.knowledge == app.controller.knowledge_counts(initial)
+
+    pygame_session(route, lambda: main(["play", "--window", *map(str, size)]))
+
+
+def test_stats_keep_terminal_verification_queries(pygame_session):
+    from griductive.sat.models import SolverStats
+    from griductive.ui.contract import launch
+
+    class TimeoutOnVerification(StudentLogicAgent):
+        def classify_all(self, state, **kwargs):
+            result = super().classify_all(state, **kwargs)
+            if not self.in_verification:
+                return result
+            from dataclasses import replace
+
+            query = result.trace.queries[0]
+            timeout = SATResult(SATOutcome.TIMEOUT, stats=SolverStats(2, 3, 1, 0.002))
+            trace = replace(result.trace, queries=(replace(query, result=timeout),))
+            return replace(result, trace=trace, cells=(), status=ReasoningStatus.TIMEOUT)
+
+        in_verification = True
+
+        def choose_next(self, state, **kwargs):
+            self.in_verification = False
+            try:
+                return super().choose_next(state, **kwargs)
+            finally:
+                self.in_verification = True
+
+    encoder = StudentEncoder()
+    controller = Controller(
+        TimeoutOnVerification(encoder, StudentDPLL()), encoder=encoder, solver_name="Recursive DPLL"
+    )
+
+    def route(session):
+        app = session.app
+        yield session.click("play")
+        yield from session.select_case(0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        before = session.state
+        yield session.click("auto")
+        yield session.click("start-auto")
+        yield from session.wait_until(lambda: not app.auto)
+        assert app.auto_stats.status == "Timeout" and app.auto_stats.accepted == 0
+        assert app.auto_stats.sat_calls == 18  # 17 investigation queries, one terminal recheck
+        assert app.auto_stats.decisions == 2 and app.auto_stats.backtracks == 1
+        assert session.state == before and not app.trace
+        assert not app.auto_stats.partial_sat and not app.auto_stats.partial_reasoning
+
+    pygame_session(route, lambda: launch(controller))

@@ -14,7 +14,7 @@ is 1280×720. The preview scales to the window while keeping the widescreen layo
 | --- | --- | --- |
 | Village Square | 3×3 | Village Square, Watchmakers' Row, Orchard Gate |
 | Night Market | 4×4 | Night Market, Granary Crossing, Canal Watch |
-| Riverside Pier | 5×5 | Read-only layout preview |
+| Riverside Pier | 5×5 | Riverside Pier |
 
 Choose an area, then a case. The case menu shows each case's completion status.
 Normal-mode completion is saved by puzzle ID in `.local/last-lantern-progress.json`.
@@ -44,12 +44,18 @@ completes the animated line.
 Select a card and click **Mark**. Choose one of five named colors or clear the
 mark. A pencil badge stays visible on closed and open cards. Marks are your
 notes, not confirmed verdicts. They clear on Restart or leaving the current case.
-**Auto Solve** asks for confirmation. **Stop** cancels playback.
+**Auto Solve** asks for confirmation and opens **Stats**. The current knowledge
+base shows the current revision's variables, clauses and active clues. The
+run totals start at zero on the current board and include both investigation
+and verdict rechecks. Returning to another tab keeps the run active. Stop
+cancels pending work and preserves the recorded totals. Completion and blocked
+outcomes also preserve them. Restart, Load and starting a new run clear the old
+totals. The reasoning timer excludes rendering, animation and playback delays.
 
 Normal mode uses the real Controller, Logic Agent, CNF Encoder and DPLL.
 Demo scripts Village Square verdicts and uses the real solver to verify hints.
-The other Demo cases offer read-only layouts. Riverside Pier has 25 cards and
-10 initial reveals in both modes.
+Normal Riverside Pier opens three cards. Its Demo layout opens ten example cards
+for inspection. Demo's scripted Auto Solve has no measured SAT work.
 
 ## Local checks
 
@@ -69,7 +75,7 @@ The scenes and guide portraits were created with the built-in ImageGen tool.
 The supplied `Lanternlit Village by the River.png` informed the palette and
 title composition. Pygame draws the title, buttons and status icons. The
 new `cast-lantern.png` atlas uses sixteen painted portraits of the same style.
-Opening a card shows a smaller crop of the same portrait. The 25-card preview
+Opening a card shows a smaller crop of the same portrait. The 25-card board
 reuses some portraits.
 The images live in [the art folder](../src/griductive/ui/art/).
 

@@ -6,6 +6,7 @@ from threading import Event, RLock
 from time import perf_counter
 
 from griductive.domain.contracts import (
+    Encoder,
     LogicAgent,
     Move,
     NextMoveResult,
@@ -48,6 +49,15 @@ class TraceEntry:
 class StepResult:
     reasoning: NextMoveResult
     submission: SubmitResult | None = None
+    runtime_seconds: float | None = None
+
+
+@dataclass(frozen=True)
+class KnowledgeCounts:
+    primary_variables: int
+    auxiliary_variables: int
+    clauses: int
+    active_clues: int
 
 
 @dataclass(frozen=True)
@@ -73,13 +83,23 @@ def _proves_move(queries: tuple[SATQuery, ...], negated: int) -> bool:
 
 
 class Controller:
-    def __init__(self, agent: LogicAgent | None = None):
+    def __init__(
+        self,
+        agent: LogicAgent | None = None,
+        *,
+        encoder: Encoder | None = None,
+        solver_name: str | None = None,
+    ):
         if agent is None:
             from griductive.agent.service import StudentLogicAgent
             from griductive.logic.encoder import StudentEncoder
             from griductive.sat.solver import StudentDPLL
 
-            agent = StudentLogicAgent(StudentEncoder(), StudentDPLL())
+            encoder = encoder if encoder is not None else StudentEncoder()
+            agent = StudentLogicAgent(encoder, StudentDPLL())
+            solver_name = "Recursive DPLL"
+        self.solver_name = solver_name
+        self._encoder = encoder
         self._agent = agent
         self._engine: GameEngine | None = None
         self._lock = RLock()
@@ -115,6 +135,19 @@ class Controller:
             self.cancel_pending_work()
             self._trace = ()
             return self._require_engine().restart()
+
+    def knowledge_counts(self, state: PublicState) -> KnowledgeCounts | None:
+        """Measure a public snapshot. Call once per board revision, outside the render loop."""
+        if self._encoder is None:
+            return None
+        encoded = self._encoder.encode_public_state(state)
+        primary = len(encoded.primary_variables)
+        return KnowledgeCounts(
+            primary,
+            encoded.cnf.variable_count - primary,
+            len(encoded.cnf.clauses),
+            len(encoded.active_clue_ids),
+        )
 
     def get_trace(self) -> tuple[TraceEntry, ...]:
         with self._lock:
@@ -185,8 +218,6 @@ class Controller:
         )
         if work.state.token != self.get_public_state().token:
             return NextMoveResult(work.state.token, ReasoningStatus.STALE)
-        if work.cancelled():
-            return NextMoveResult(work.state.token, ReasoningStatus.CANCELLED)
         if result.token != work.state.token:
             raise IntegrationError("Hint has the wrong state token.")
         if result.status == ReasoningStatus.READY:
@@ -205,6 +236,8 @@ class Controller:
             or result.trace.step != work.state.accepted_steps + 1
         ):
             raise IntegrationError("Hint trace context must match public state.")
+        if work.cancelled():
+            return NextMoveResult(work.state.token, ReasoningStatus.CANCELLED, trace=result.trace)
         return result
 
     def solve_one_step(
@@ -214,16 +247,14 @@ class Controller:
         started = perf_counter()
         work = work or self.prepare_reasoning()
         result = self.request_hint(work=work, timeout_seconds=timeout_seconds)
+        elapsed = perf_counter() - started
         if result.status != ReasoningStatus.READY:
-            return StepResult(result)
-        remaining = (
-            None
-            if timeout_seconds is None
-            else max(0.0, timeout_seconds - (perf_counter() - started))
-        )
+            return StepResult(result, runtime_seconds=elapsed)
+        remaining = None if timeout_seconds is None else max(0.0, timeout_seconds - elapsed)
         if remaining == 0:
             return StepResult(
-                NextMoveResult(result.token, ReasoningStatus.TIMEOUT, trace=result.trace)
+                NextMoveResult(result.token, ReasoningStatus.TIMEOUT, trace=result.trace),
+                runtime_seconds=elapsed,
             )
         submission = self.submit_verdict(
             result.move.cell_id,
@@ -244,7 +275,7 @@ class Controller:
                     TraceEntry(entry.event, combined) if entry.event == submission.event else entry
                     for entry in self._trace
                 )
-        return StepResult(result, submission)
+        return StepResult(result, submission, perf_counter() - started)
 
     def request_hint_evidence(
         self, *, work: ReasoningWork | None = None, timeout_seconds: float = 5.0

@@ -23,6 +23,7 @@ from griductive.game.engine import SubmitResult, SubmitStatus
 from griductive.ui.cases import AREAS, CASES, PUZZLES, Case
 from griductive.ui.dialogue import SLIDE_MS, Speech
 from griductive.ui.progress import read_completed, write_completed
+from griductive.ui.stats import AutoSolveStats
 from griductive.ui.style import SIZE, font
 from griductive.ui.view import FLIP_MS, PreviewView
 
@@ -33,15 +34,18 @@ REASONING_MESSAGES = {
     ReasoningStatus.NO_FORCED_MOVE: "No verdict follows from the visible clues.",
     ReasoningStatus.INCONSISTENT: "The visible clues conflict.",
     ReasoningStatus.TIMEOUT: "Reasoning timed out.",
+    ReasoningStatus.RECURSION_LIMIT: "Reasoning reached the solver depth limit.",
     ReasoningStatus.CANCELLED: "Reasoning stopped.",
     ReasoningStatus.STALE: "The board changed. Try again.",
     ReasoningStatus.SOLVED: "Every card is open.",
 }
 ACTIVE_FPS, IDLE_FPS = 60, 30
+AUTO_STEP_DELAY_MS = 480
 BLOCKED_SUBMISSIONS = {
     SubmitStatus.BACKEND_NOT_READY: REASONING_MESSAGES[ReasoningStatus.BACKEND_NOT_READY],
     SubmitStatus.INCONSISTENT: REASONING_MESSAGES[ReasoningStatus.INCONSISTENT],
     SubmitStatus.TIMEOUT: REASONING_MESSAGES[ReasoningStatus.TIMEOUT],
+    SubmitStatus.RECURSION_LIMIT: REASONING_MESSAGES[ReasoningStatus.RECURSION_LIMIT],
 }
 
 
@@ -94,6 +98,9 @@ class Preview:
         self.completed: SimpleQueue[tuple[Job, Response | Exception]] = SimpleQueue()
         self.auto = False
         self.next_step_at = 0
+        self.knowledge = None
+        self.auto_stats = None
+        self.stopped_auto: Job | None = None
 
     @property
     def tutorial(self) -> bool:
@@ -124,7 +131,8 @@ class Preview:
     def _load(self, index: int) -> None:
         case = CASES[index]
         try:
-            state = self.controller.load_puzzle(PUZZLES / case.puzzle)
+            filename = case.demo_puzzle if self.demo and case.demo_puzzle else case.puzzle
+            state = self.controller.load_puzzle(PUZZLES / filename)
         except (OSError, ValueError) as error:
             self.message = f"Could not open {case.title}. {error}"
             self.error = True
@@ -137,6 +145,8 @@ class Preview:
 
     def _reset_board(self, state: PublicState) -> None:
         self.state = state
+        self.knowledge = self.controller.knowledge_counts(state) if not self.demo else None
+        self.auto_stats = self.stopped_auto = None
         self.trace = self.controller.get_trace()
         self.flip = None
         self.pending = None
@@ -245,6 +255,9 @@ class Preview:
         self.auto = False
 
     def _stop(self) -> None:
+        if self.auto:
+            self.auto_stats.status = "Stopped"
+            self.stopped_auto = self.pending
         self._cancel()
         self._dismiss_hint()
         current = self.controller.get_public_state()
@@ -252,19 +265,27 @@ class Preview:
             previously_known = {item.cell_id for item in self.state.known}
             for known, clue in zip(current.known, current.revealed_clues, strict=True):
                 if known.cell_id not in previously_known:
-                    self._show_reveal(current, known.cell_id, clue.id)
+                    self._show_reveal(
+                        current, known.cell_id, clue.id, keep_tab=self.stopped_auto is not None
+                    )
                     break
         if self.screen == "board":
             self.message, self.error = "Reasoning stopped.", False
 
-    def _show_reveal(self, state: PublicState, cell_id: str, clue_id: str) -> None:
+    def _show_reveal(
+        self, state: PublicState, cell_id: str, clue_id: str, *, keep_tab: bool = False
+    ) -> None:
         self.state = state
+        self.knowledge = self.controller.knowledge_counts(state) if not self.demo else None
         # Read the trace once per reveal; the History tab draws from this copy.
         self.trace = self.controller.get_trace()
         self.flip = (cell_id, self.now)
         self._close_action()
         self.selected = cell_id
+        tab, scroll = self.tab, self.scroll
         self._focus_clue(clue_id)
+        if keep_tab:
+            self.tab, self.scroll, self.focus_record = tab, scroll, False
         self.backend = ReasoningStatus.READY
         self._dismiss_hint()
         if self.tutorial:
@@ -280,7 +301,7 @@ class Preview:
                 except OSError:
                     self.speech.lines += ("Case completion could not be saved on this device.",)
 
-    def _show_submission(self, result: SubmitResult) -> None:
+    def _show_submission(self, result: SubmitResult, *, keep_tab: bool = False) -> None:
         self.message = BLOCKED_SUBMISSIONS.get(result.status, result.message)
         self.error = result.status != SubmitStatus.ACCEPTED
         if self.error:
@@ -288,7 +309,9 @@ class Preview:
             if result.status == SubmitStatus.BACKEND_NOT_READY:
                 self.backend = ReasoningStatus.BACKEND_NOT_READY
             return
-        self._show_reveal(result.state, result.event.known.cell_id, result.event.clue.id)
+        self._show_reveal(
+            result.state, result.event.known.cell_id, result.event.clue.id, keep_tab=keep_tab
+        )
         self.message = f"{result.event.known.cell_id} opened. Read the clue on the card."
 
     def _show_reasoning(self, result: NextMoveResult, kind: WorkKind) -> None:
@@ -354,6 +377,13 @@ class Preview:
                 job, response = self.completed.get_nowait()
             except Empty:
                 break
+            if job is self.stopped_auto:
+                self.stopped_auto = None
+                current = self.controller.get_public_state()
+                if current.token.session == job.work.state.token.session:
+                    self.auto_stats.record(response)
+                    self.auto_stats.status = "Stopped"
+                continue
             if job is not self.pending:
                 continue
             self.pending = None
@@ -365,6 +395,8 @@ class Preview:
                     self.message = "Reasoning failed. Try again."
                     self.error = True
                     self.auto = False
+                    if job.kind == "auto":
+                        self.auto_stats.record(response)
                     if job.kind == "hint":
                         self.hint_message = self.message
                 continue
@@ -372,15 +404,19 @@ class Preview:
             if isinstance(submission, SubmitResult):
                 expected = submission.event.after if submission.event else job.work.state.token
                 if expected == submission.state.token == current.token:
-                    self._show_submission(submission)
+                    if job.kind == "auto":
+                        self.auto_stats.record(response)
+                    self._show_submission(submission, keep_tab=job.kind == "auto")
             elif isinstance(response, HintEvidence):
                 if response.token == job.work.state.token == current.token:
                     self._show_evidence(response)
             else:
                 reasoning = response.reasoning if isinstance(response, StepResult) else response
                 if reasoning.token == job.work.state.token == current.token:
+                    if job.kind == "auto":
+                        self.auto_stats.record(response)
                     self._show_reasoning(reasoning, job.kind)
-            self.next_step_at = now + 480
+            self.next_step_at = now + AUTO_STEP_DELAY_MS
         if self.hint_ready_at is not None and self.hint_message and now >= self.hint_ready_at:
             self.speech.replace(self.hint_message, now)
             self.hint_ready_at = None
@@ -435,6 +471,7 @@ class Preview:
     def _leave(self) -> None:
         self._cancel()
         self.trace = ()
+        self.knowledge = self.auto_stats = self.stopped_auto = None
         self.flip = None
         self._dismiss_hint()
         self.action_card = self.dialog = self.speech = None
@@ -507,6 +544,12 @@ class Preview:
                 self._close_action()
                 self._dismiss_hint()
                 self.mark_palette = False
+                self.stopped_auto = None
+                self.auto_stats = AutoSolveStats(
+                    self.controller.solver_name,
+                    len(self.state.board.cells) - len(self.state.known),
+                )
+                self.tab, self.scroll, self.focus_record = "stats", 0, False
                 self.auto = True
                 self._begin("auto")
             case "stop":

@@ -21,10 +21,10 @@ Positive Ci means Criminal; negative Ci means Innocent.
 | Card verdict | `Verdict`: CRIMINAL, INNOCENT |
 | Board progress | `BoardStatus`: ACTIVE, SOLVED |
 | Logical cell result | `Classification`: CRIMINAL, INNOCENT, UNKNOWN |
-| SAT result | `SATOutcome`: SAT, UNSAT, TIMEOUT, CANCELLED, BACKEND_NOT_READY |
-| Reasoning control | `ReasoningStatus`: READY, NO_FORCED_MOVE, INCONSISTENT, BACKEND_NOT_READY, TIMEOUT, CANCELLED, STALE, SOLVED |
-| Verdict response | `SubmitStatus`: ACCEPTED, NOT_PROVABLE, CONTRADICTED, INCONSISTENT, BACKEND_NOT_READY, INVALID_INPUT, ALREADY_REVEALED, STALE, CANCELLED, TIMEOUT, INVALID_PUZZLE |
-| Offline uniqueness | `UniquenessStatus`: ZERO, ONE, MULTIPLE, BACKEND_NOT_READY, TIMEOUT, CANCELLED |
+| SAT result | `SATOutcome`: SAT, UNSAT, TIMEOUT, RECURSION_LIMIT, CANCELLED, BACKEND_NOT_READY |
+| Reasoning control | `ReasoningStatus`: READY, NO_FORCED_MOVE, INCONSISTENT, BACKEND_NOT_READY, TIMEOUT, RECURSION_LIMIT, CANCELLED, STALE, SOLVED |
+| Verdict response | `SubmitStatus`: ACCEPTED, NOT_PROVABLE, CONTRADICTED, INCONSISTENT, BACKEND_NOT_READY, INVALID_INPUT, ALREADY_REVEALED, STALE, CANCELLED, TIMEOUT, RECURSION_LIMIT, INVALID_PUZZLE |
+| Offline uniqueness | `UniquenessStatus`: ZERO, ONE, MULTIPLE, BACKEND_NOT_READY, TIMEOUT, RECURSION_LIMIT, CANCELLED |
 
 Do not use UNKNOWN for a backend failure, timeout or inconsistent formula. Unexpected
 backend errors raise exceptions. Benchmark captures them as ERROR records with type/message.
@@ -246,3 +246,13 @@ assert controller.get_public_state().accepted_steps == 1
 This replays declared public responses. It does not derive a logical proof. GUI
 fixtures include initial, accepted, not-provable, contradicted, inconsistent,
 backend-not-ready and solved states. No private field exists in those responses.
+
+## Measurement values
+
+`Controller.knowledge_counts(state)` returns public KB sizes for that snapshot if
+an encoder is configured. The GUI caches the values per board revision.
+`StepResult.runtime_seconds` measures Controller investigation and re-verification
+through the one-step return. The investigation and submission each carry a trace
+when available. The accepted History trace already combines them, so callers
+count either the two step traces or the combined History entry.
+`RECURSION_LIMIT` preserves available work without accepting or disproving a verdict.

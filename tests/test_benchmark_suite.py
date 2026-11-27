@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_suite_exports_all_cases_with_separate_metrics(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(ROOT)
     assert main(["benchmark-suite", "--output", str(tmp_path)]) == 0
-    assert len(json.loads(capsys.readouterr().out)["cases"]) == 12
+    assert len(json.loads(capsys.readouterr().out)["cases"]) == 13
     rows = json.loads((tmp_path / "suite.json").read_text(encoding="utf-8"))
     with (tmp_path / "suite.csv").open(encoding="utf-8", newline="") as stream:
         csv_rows = list(csv.DictReader(stream))

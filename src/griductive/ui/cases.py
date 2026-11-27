@@ -20,6 +20,7 @@ class Case:
     opening: tuple[str, ...]
     thanks: str
     layout_only: bool = False
+    demo_puzzle: str | None = None
 
     @property
     def id(self) -> str:
@@ -61,7 +62,7 @@ AREAS = (
     Case(
         "Riverside Pier",
         5,
-        "riverside-preview-5x5.json",
+        "riverside-pier-5x5.json",
         "pier",
         "A moored ferry waits under a single lantern on the foggy river.",
         "An",
@@ -71,7 +72,7 @@ AREAS = (
             "I've recorded what the people on the pier had to say.",
         ),
         "Thank you for piecing together what happened on my pier.",
-        layout_only=True,
+        demo_puzzle="riverside-preview-5x5.json",
     ),
 )
 
