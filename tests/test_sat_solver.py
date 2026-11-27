@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from griductive.benchmark.runner import QueryRecorder
+from griductive.benchmark.variants.iterative_dpll import IterativeDPLL
 from griductive.sat import solver as solver_module
 from griductive.sat.models import CNF, SATOutcome, validate_sat_result
 from griductive.sat.solver import StudentDPLL
@@ -17,9 +18,9 @@ BRANCHING_FORMULAS = (
 )
 
 
-def solve_checked(cnf, *, assumptions=(), **options):
+def solve_checked(cnf, *, assumptions=(), solver_type=StudentDPLL, **options):
     """Validate every public result, including its model and assumptions."""
-    result = StudentDPLL().solve(cnf, assumptions=assumptions, **options)
+    result = solver_type().solve(cnf, assumptions=assumptions, **options)
     validate_sat_result(cnf, result, assumptions)
     return result
 
@@ -133,14 +134,19 @@ def test_deep_decision_chain_uses_no_python_recursion():
     decisions = 1_050
     # Independent pairs force one decision per pair with the current branch order.
     clauses = tuple((-variable, variable + 1) for variable in range(1, 2 * decisions, 2))
-    result = solve_checked(CNF(2 * decisions, clauses))
+    cnf = CNF(2 * decisions, clauses)
+    interrupted = solve_checked(cnf)
+    assert interrupted.outcome == SATOutcome.RECURSION_LIMIT
+    assert interrupted.assignment is None
+    result = solve_checked(cnf, solver_type=IterativeDPLL)
     assert result.outcome == SATOutcome.SAT
     assert result.assignment == (False,) * (2 * decisions)
     assert counters(result) == (decisions, 0, 0)
 
 
-def test_assumptions_on_unused_variables_and_repeated_calls_are_isolated():
-    solver = StudentDPLL()
+@pytest.mark.parametrize("solver_type", [StudentDPLL, IterativeDPLL])
+def test_assumptions_on_unused_variables_and_repeated_calls_are_isolated(solver_type):
+    solver = solver_type()
     cnf = CNF(3, ((1,),))
     expected = [((), (True, False, False)), ((3,), (True, False, True)), ((-1,), None)]
     for assumptions, assignment in (*expected, *reversed(expected)):
@@ -195,7 +201,7 @@ def test_zero_timeout_returns_no_model(monkeypatch, cnf):
     assert counters(result) == (0, 0, 0)
 
 
-def count_cancellation_checks(cnf):
+def count_cancellation_checks(cnf, solver_type=StudentDPLL):
     """Measure public cancellation checkpoints for prefix-interruption tests."""
     checks = 0
 
@@ -204,14 +210,15 @@ def count_cancellation_checks(cnf):
         checks += 1
         return False
 
-    result = solve_checked(cnf, cancelled=track)
+    result = solve_checked(cnf, cancelled=track, solver_type=solver_type)
     return result, checks
 
 
+@pytest.mark.parametrize("solver_type", [StudentDPLL, IterativeDPLL])
 @pytest.mark.parametrize("fraction", [0, 0.25, 0.5, 0.75, 1])
 @pytest.mark.parametrize("cnf", BRANCHING_FORMULAS, ids=["sat", "unsat"])
-def test_cancellation_discards_partial_work_and_preserves_later_calls(cnf, fraction):
-    baseline, checkpoints = count_cancellation_checks(cnf)
+def test_cancellation_discards_partial_work_and_preserves_later_calls(cnf, fraction, solver_type):
+    baseline, checkpoints = count_cancellation_checks(cnf, solver_type)
     cutoff = max(1, int(checkpoints * fraction))
     checks = 0
 
@@ -220,7 +227,7 @@ def test_cancellation_discards_partial_work_and_preserves_later_calls(cnf, fract
         checks += 1
         return checks >= cutoff
 
-    solver = StudentDPLL()
+    solver = solver_type()
     result = solver.solve(cnf, cancelled=cancelled)
     validate_sat_result(cnf, result)
     assert result.outcome == SATOutcome.CANCELLED
@@ -230,14 +237,17 @@ def test_cancellation_discards_partial_work_and_preserves_later_calls(cnf, fract
     assert counters(solver.solve(cnf)) == counters(baseline)
 
 
+@pytest.mark.parametrize("solver_type", [StudentDPLL, IterativeDPLL])
 @pytest.mark.parametrize("fraction", [0.25, 0.5, 0.75, 1])
 @pytest.mark.parametrize("cnf", BRANCHING_FORMULAS, ids=["sat", "unsat"])
-def test_deadlines_interrupt_work_without_sleeping(monkeypatch, cnf, fraction):
-    baseline, checkpoints = count_cancellation_checks(cnf)
+def test_deadlines_interrupt_work_without_sleeping(monkeypatch, cnf, fraction, solver_type):
+    baseline, checkpoints = count_cancellation_checks(cnf, solver_type)
     cutoff = max(1, int(checkpoints * fraction))
     clock = FakeClock()
     monkeypatch.setattr(solver_module, "perf_counter", clock)
-    result = solve_checked(cnf, timeout_seconds=cutoff, cancelled=clock.advance)
+    result = solve_checked(
+        cnf, timeout_seconds=cutoff, cancelled=clock.advance, solver_type=solver_type
+    )
     assert result.outcome == SATOutcome.TIMEOUT
     assert result.assignment is None
     assert result.stats.runtime_seconds == cutoff
@@ -297,6 +307,12 @@ def test_all_two_variable_formulas_match_exhaustive_models():
             result = solve_checked(cnf, assumptions=assumptions)
             assert result.outcome == (
                 SATOutcome.SAT if has_model(cnf, assumptions) else SATOutcome.UNSAT
+            )
+            iterative = solve_checked(cnf, assumptions=assumptions, solver_type=IterativeDPLL)
+            assert (iterative.outcome, iterative.assignment, counters(iterative)) == (
+                result.outcome,
+                result.assignment,
+                counters(result),
             )
 
 

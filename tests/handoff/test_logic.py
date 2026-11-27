@@ -6,6 +6,10 @@ from dataclasses import replace
 import pytest
 
 from griductive.application.controller import Controller
+from griductive.benchmark.variants.combinatorial_encoder import (
+    CombinatorialEncoder,
+    EncodingLimitExceeded,
+)
 from griductive.domain.models import BackendNotReady, Clue, ClueKind, Region, RegionKind, Verdict
 from griductive.game.puzzle import parse_clue
 from griductive.logic.encoder import StudentEncoder
@@ -178,12 +182,13 @@ CASES = [
 
 
 @pytest.mark.parametrize(("data", "expected"), CASES)
-def test_semantics_and_existential_cnf(puzzle_path, data, expected):
+@pytest.mark.parametrize("encoder_type", [StudentEncoder, CombinatorialEncoder])
+def test_semantics_and_existential_cnf(puzzle_path, data, expected, encoder_type):
     state = Controller().load_puzzle(puzzle_path)
     clue = parse_clue({"id": "test-clue", **data}, state.board)
     state = replace(state, known=(), revealed_clues=(clue,))
     try:
-        encoded = StudentEncoder().encode_public_state(state)
+        encoded = encoder_type().encode_public_state(state)
         evaluator = StudentSemanticEvaluator()
         evaluator.evaluate(clue, dict.fromkeys(state.board.cell_ids, False), state.board)
     except BackendNotReady:
@@ -293,3 +298,20 @@ def test_invalid_assignments_rejected(puzzle_path):
     non_bool_none["A1"] = None  # type: ignore[assignment]
     with pytest.raises(ValueError):
         evaluator.evaluate(clue, non_bool_none, state.board)
+
+
+def test_combinatorial_clause_limit_is_an_explicit_failure(puzzle_path):
+    state = Controller().load_puzzle(puzzle_path)
+    clue = parse_clue(
+        {
+            "id": "limit",
+            "kind": "EXACTLY",
+            "k": 4,
+            "region": {"kind": "CELLS", "cells": list(state.board.cell_ids)},
+        },
+        state.board,
+    )
+    with pytest.raises(EncodingLimitExceeded):
+        CombinatorialEncoder(clause_limit=20).encode_public_state(
+            replace(state, revealed_clues=(clue,))
+        )

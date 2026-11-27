@@ -7,6 +7,7 @@ from griductive.sat.models import CNF, SATOutcome, SATResult
 
 _INTERRUPTIONS = {
     SATOutcome.TIMEOUT: ReasoningStatus.TIMEOUT,
+    SATOutcome.RECURSION_LIMIT: ReasoningStatus.RECURSION_LIMIT,
     SATOutcome.CANCELLED: ReasoningStatus.CANCELLED,
     SATOutcome.BACKEND_NOT_READY: ReasoningStatus.BACKEND_NOT_READY,
 }

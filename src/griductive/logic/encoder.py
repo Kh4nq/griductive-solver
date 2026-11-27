@@ -9,6 +9,8 @@ Encodings:
 - Auxiliary variable IDs are allocated strictly above N*N (len(board.cells)).
 """
 
+from collections.abc import Callable
+
 from griductive.domain.contracts import EncodedKB
 from griductive.domain.models import Clue, ClueKind, Parity, PublicState, Verdict
 from griductive.domain.regions import resolve_region
@@ -57,8 +59,11 @@ def _encode_at_most(
     clauses.append((-lits[n - 1], -s[n - 2][k - 1]))
 
 
+_AtMost = Callable[[list[int], int, _VarAllocator, list[tuple[int, ...]]], None]
+
+
 def _encode_at_least(
-    lits: list[int], k: int, alloc: _VarAllocator, clauses: list[tuple[int, ...]]
+    lits: list[int], k: int, alloc: _VarAllocator, clauses: list[tuple[int, ...]], at_most: _AtMost
 ) -> None:
     n = len(lits)
     if k <= 0:
@@ -70,7 +75,7 @@ def _encode_at_least(
     if k == 1:
         clauses.append(tuple(lits))
         return
-    _encode_at_most([-lit for lit in lits], n - k, alloc, clauses)
+    at_most([-lit for lit in lits], n - k, alloc, clauses)
 
 
 def _encode_xor_equiv(out: int, a: int, b: int, clauses: list[tuple[int, ...]]) -> None:
@@ -123,6 +128,7 @@ def _encode_clue(
     state: PublicState,
     alloc: _VarAllocator,
     clauses: list[tuple[int, ...]],
+    at_most: _AtMost,
 ) -> None:
     kind = clue.kind
     if kind == ClueKind.FACT:
@@ -153,12 +159,12 @@ def _encode_clue(
         if type(clue.k) is not int or not (0 <= clue.k <= len(lits)):
             raise ValueError(f"{kind} clue k must be an int in 0..{len(lits)}.")
         if kind == ClueKind.EXACTLY:
-            _encode_at_most(lits, clue.k, alloc, clauses)
-            _encode_at_least(lits, clue.k, alloc, clauses)
+            at_most(lits, clue.k, alloc, clauses)
+            _encode_at_least(lits, clue.k, alloc, clauses, at_most)
         elif kind == ClueKind.AT_LEAST:
-            _encode_at_least(lits, clue.k, alloc, clauses)
+            _encode_at_least(lits, clue.k, alloc, clauses, at_most)
         else:
-            _encode_at_most(lits, clue.k, alloc, clauses)
+            at_most(lits, clue.k, alloc, clauses)
     elif kind == ClueKind.PARITY:
         if clue.region is None or clue.parity not in (Parity.EVEN, Parity.ODD):
             raise ValueError("PARITY clue requires a region and EVEN/ODD parity.")
@@ -169,6 +175,8 @@ def _encode_clue(
 
 
 class StudentEncoder:
+    _at_most = staticmethod(_encode_at_most)
+
     def encode_public_state(self, state: PublicState) -> EncodedKB:
         """Encode active clues and known units; keep auxiliary IDs above N*N."""
         primary = state.board.primary_variables
@@ -186,7 +194,7 @@ class StudentEncoder:
             clauses.append((v,) if known.verdict == Verdict.CRIMINAL else (-v,))
 
         for clue in state.revealed_clues:
-            _encode_clue(clue, var_of, state, alloc, clauses)
+            _encode_clue(clue, var_of, state, alloc, clauses, self._at_most)
 
         return EncodedKB(
             cnf=CNF(variable_count=alloc.max_var, clauses=tuple(clauses)),

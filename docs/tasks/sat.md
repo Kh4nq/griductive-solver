@@ -79,3 +79,13 @@ Pure-literal elimination is optional; document separate accounting before adding
 Own DPLL pseudocode, variable/branch choice, unit propagation, conflicts, backtracking,
 assumptions, model completion, counter conventions and validation results. Keep notes
 about real behavior and limits; do not invent speedups or write the report now.
+
+## Finalization
+
+Production `StudentDPLL` restores the recursive search authored by Lamnguyen-code
+in `1cc7390`. The benchmark-only `IterativeDPLL` follows the explicit stack
+introduced in `489d211` and merged in `5875f3b`. Both reuse preparation,
+propagation, model completion, interruption and counters. False runs before True
+and the smallest unresolved variable branches first. Exceeding Python's call
+depth returns `RECURSION_LIMIT`; that solve keeps its available counters and
+returns no model. The runtime recursion limit is unchanged.

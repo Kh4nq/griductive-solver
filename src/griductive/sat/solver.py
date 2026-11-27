@@ -113,30 +113,23 @@ class _Search:
 
     def search(self, clauses: _Clauses, assignment: _Assignment) -> _Assignment | None:
         """Try False before True, counting each attempted and failed branch."""
-        stack: list[tuple[_Clauses, _Assignment, int, bool]] = []
-        while True:
-            reduced = self._propagate(clauses, assignment)
-            if reduced is not None:
-                if not reduced:
-                    return assignment
-                variable = self._choose_variable(reduced)
-                clauses, value = reduced, False
-            else:
-                while stack:
-                    self.check_interruption()
-                    clauses, assignment, variable, tried_true = stack.pop()
-                    self.backtracks += 1
-                    if not tried_true:
-                        value = True
-                        break
-                else:
-                    return None
-
+        clauses = self._propagate(clauses, assignment)
+        if clauses is None:
+            return None
+        if not clauses:
+            return assignment
+        variable = self._choose_variable(clauses)
+        for value in (False, True):
             self.check_interruption()
             self.decisions += 1
-            stack.append((clauses, assignment, variable, value))
-            assignment = assignment.copy()
-            assignment[variable] = value
+            branch = assignment.copy()
+            branch[variable] = value
+            result = self.search(clauses, branch)
+            if result is not None:
+                return result
+            self.check_interruption()
+            self.backtracks += 1
+        return None
 
     def complete_model(self, variable_count: int, assignment: _Assignment) -> tuple[bool, ...]:
         """Fill only unassigned declared variables, including unused ones, with False."""
@@ -159,6 +152,8 @@ class _Search:
 class StudentDPLL:
     """Solve immutable CNFs using a fresh search for every call."""
 
+    search_type = _Search
+
     def solve(
         self,
         cnf: CNF,
@@ -168,7 +163,7 @@ class StudentDPLL:
         cancelled: CancelCheck | None = None,
     ) -> SATResult:
         """Return one complete model, UNSAT, or interruption without a partial model."""
-        search = _Search(timeout_seconds, cancelled)
+        search = self.search_type(timeout_seconds, cancelled)
         try:
             clauses = search.prepare(cnf, assumptions)
             assignment = search.search(clauses, {})
@@ -179,4 +174,6 @@ class StudentDPLL:
             outcome = SATOutcome.UNSAT if model is None else SATOutcome.SAT
         except _Interrupted as interruption:
             outcome, model = interruption.outcome, None
+        except RecursionError:
+            outcome, model = SATOutcome.RECURSION_LIMIT, None
         return SATResult(outcome, model, search.statistics())

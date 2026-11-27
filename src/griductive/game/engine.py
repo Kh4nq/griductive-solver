@@ -36,6 +36,7 @@ class SubmitStatus(StrEnum):
     STALE = "STALE"
     CANCELLED = "CANCELLED"
     TIMEOUT = "TIMEOUT"
+    RECURSION_LIMIT = "RECURSION_LIMIT"
     INVALID_PUZZLE = "INVALID_PUZZLE"
 
 
@@ -139,14 +140,17 @@ class GameEngine:
         with self._lock:
             if expected != self.get_public_state().token:
                 return self._result(SubmitStatus.STALE, "The board changed during reasoning.")
-            if cancelled and cancelled():
-                return self._result(SubmitStatus.CANCELLED, "The request was cancelled.")
             validate_batch(batch, state)
+            if cancelled and cancelled():
+                return self._result(
+                    SubmitStatus.CANCELLED, "The request was cancelled.", trace=batch.trace
+                )
             if batch.status != ReasoningStatus.READY:
                 statuses = {
                     ReasoningStatus.INCONSISTENT: SubmitStatus.INCONSISTENT,
                     ReasoningStatus.BACKEND_NOT_READY: SubmitStatus.BACKEND_NOT_READY,
                     ReasoningStatus.TIMEOUT: SubmitStatus.TIMEOUT,
+                    ReasoningStatus.RECURSION_LIMIT: SubmitStatus.RECURSION_LIMIT,
                     ReasoningStatus.CANCELLED: SubmitStatus.CANCELLED,
                     ReasoningStatus.STALE: SubmitStatus.STALE,
                 }
@@ -173,6 +177,7 @@ class GameEngine:
                 return self._result(
                     SubmitStatus.INVALID_PUZZLE,
                     "The puzzle or backend is invalid. No card was revealed.",
+                    trace=batch.trace,
                 )
             self._revealed.add(cell_id)
             self._revision += 1

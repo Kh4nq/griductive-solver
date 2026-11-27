@@ -86,3 +86,12 @@ that test oracle as a second solver. Use the leader's resolver rather than dupli
 Own propositional mapping, clue semantics, at least one binary and one counting
 derivation, extension definitions, encoding choices, variable/clause growth and
 semantic validation evidence. Record actual examples now; write the report later.
+
+## Finalization
+
+Production retains the Sinz Sequential Counter. The benchmark-only
+`CombinatorialEncoder` substitutes clauses over forbidden subsets, with
+complemented literals for lower bounds. Both share clue validation, mapping,
+region resolution, parity and known-verdict units. The baseline refuses a KB
+over 50,000 clauses. Exhaustive tests compare the independent evaluator with
+existential CNF truth for both encodings.
