@@ -735,6 +735,7 @@ def test_riverside_live_stats_exact_through_completion(pygame_session, size, mon
         yield session.key("space")
         yield session.click("speech")
         assert app.tab == "stats" and app.knowledge.active_clues == 25
+        yield from session.wait_until(lambda: not app.animating)
         session.capture(f"riverside-stats-solved-{size[0]}")
         run = app.auto_stats
         queries = [query for entry in app.trace[1:] for query in entry.reasoning.queries]

@@ -7,8 +7,6 @@ from dataclasses import asdict
 from pathlib import Path
 
 from griductive.application.controller import Controller
-from griductive.benchmark.runner import export_results, run_benchmark
-from griductive.benchmark.suite import run_suite
 from griductive.development.doubles import (
     ScriptedPublicAgent,
     TutorialPreviewAgent,
@@ -62,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
                 launch_preview(controller, demo=args.demo, window_size=window_size)
             return 0
         if args.command == "benchmark-suite":
+            from griductive.benchmark.suite import run_suite
+
             records = run_suite(
                 args.output,
                 timeout_seconds=args.timeout,
@@ -99,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
 
             value = {"label": "PRIVATE DEBUG DATA", "puzzle": asdict(load_puzzle(args.puzzle))}
         else:
+            from griductive.benchmark.runner import export_results, run_benchmark
+
             factory = None
             if args.backend:
                 module, separator, function = args.backend.partition(":")

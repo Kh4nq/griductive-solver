@@ -383,6 +383,10 @@ class Preview:
                 if current.token.session == job.work.state.token.session:
                     self.auto_stats.record(response)
                     self.auto_stats.status = "Stopped"
+                    if isinstance(response, StepResult) and (
+                        response.submission and response.submission.event
+                    ):
+                        self.trace = self.controller.get_trace()
                 continue
             if job is not self.pending:
                 continue
