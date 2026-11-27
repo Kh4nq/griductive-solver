@@ -61,6 +61,9 @@ and independent truth validation.
 
 ## Evidence
 
+The measured [finalization results](../experiments/results/README.md) include
+all 195 timing runs and 39 allocation runs on the frozen corpus.
+
 The runner writes `environment.json`, `raw-runs.jsonl`, `summary.csv`,
 `summary.json`, `validation.json`, `diagnostics.json` and
 `traces/deductions.jsonl.gz`. `environment.json` records the source commit,

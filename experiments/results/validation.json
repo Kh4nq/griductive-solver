@@ -1,0 +1,210 @@
+[
+  {
+    "id": "tutorial-3x3",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.00021979998564347625,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 8,
+    "decisions": 0,
+    "backtracks": 0
+  },
+  {
+    "id": "watchmakers-row-3x3",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.0005976000102236867,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 7,
+    "decisions": 46,
+    "backtracks": 22
+  },
+  {
+    "id": "orchard-gate-3x3",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.0013247000169940293,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 7,
+    "decisions": 12,
+    "backtracks": 0
+  },
+  {
+    "id": "night-market-4x4",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.015029100002720952,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 14,
+    "decisions": 170,
+    "backtracks": 50
+  },
+  {
+    "id": "granary-crossing-4x4",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.007082000025548041,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 13,
+    "decisions": 308,
+    "backtracks": 0
+  },
+  {
+    "id": "canal-watch-4x4",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.007300800003577024,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 14,
+    "decisions": 470,
+    "backtracks": 50
+  },
+  {
+    "id": "riverside-pier-5x5",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.04519199999049306,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 22,
+    "decisions": 164,
+    "backtracks": 86
+  },
+  {
+    "id": "counting-3x3",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.0032374000002164394,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 5,
+    "decisions": 0,
+    "backtracks": 0
+  },
+  {
+    "id": "branching-3x3",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.0007519999926444143,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 7,
+    "decisions": 44,
+    "backtracks": 22
+  },
+  {
+    "id": "counting-4x4",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.018074799998430535,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 11,
+    "decisions": 0,
+    "backtracks": 0
+  },
+  {
+    "id": "branching-4x4",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.01673469998058863,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 14,
+    "decisions": 100,
+    "backtracks": 50
+  },
+  {
+    "id": "counting-5x5",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.09060860000317916,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 19,
+    "decisions": 0,
+    "backtracks": 0
+  },
+  {
+    "id": "branching-5x5",
+    "offline": {
+      "timeout_seconds": 30.0,
+      "false_clue_ids": [],
+      "status": "ONE",
+      "unique_solution_matches_labels": true,
+      "uniqueness_sat_calls": 2,
+      "uniqueness_runtime_seconds": 0.04898660001344979,
+      "error": null
+    },
+    "terminal_state": "SOLVED",
+    "accepted_steps": 23,
+    "decisions": 172,
+    "backtracks": 86
+  }
+]

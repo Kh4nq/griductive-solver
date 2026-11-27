@@ -1,0 +1,3902 @@
+[
+  {
+    "case": "tutorial-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 1,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 317274,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.009449200006201863,
+      "iqr": 0.007675000000745058
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.005311899934895337,
+      "iqr": 0.0027138997975271195
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0002985000319313258,
+      "iqr": 0.00021340002422221005
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.00020439998479560018,
+      "iqr": 0.00017949994071386755
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 144,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 824,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 8,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 2
+    },
+    "final_cnf": {
+      "revision": 8,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    }
+  },
+  {
+    "case": "tutorial-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 1,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 317331,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.00995950002106838,
+      "iqr": 0.0008061000262387097
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.005440300126792863,
+      "iqr": 0.00040350030758418143
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.00030679997871629894,
+      "iqr": 6.14999735262245e-05
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.00020880004740320146,
+      "iqr": 1.7199956346303225e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 144,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 824,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 8,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0337594700178063,
+      "iqr": 0.5633230982929954
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 2
+    },
+    "final_cnf": {
+      "revision": 8,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    }
+  },
+  {
+    "case": "tutorial-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 1,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 317212,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.012767999985953793,
+      "iqr": 0.003707800031406805
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.006320800079265609,
+      "iqr": 0.0008534000080544502
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0004196000227238983,
+      "iqr": 0.00010259999544359744
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.00031319999834522605,
+      "iqr": 0.0001282999583054334
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 144,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 824,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 8,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.143397090283962,
+      "iqr": 0.8766680513400295
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 2
+    },
+    "final_cnf": {
+      "revision": 8,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 18
+    }
+  },
+  {
+    "case": "watchmakers-row-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 300673,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.019915199984097853,
+      "iqr": 0.0019099999917671084
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.012702499749138951,
+      "iqr": 0.000639299803879112
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0012888000055681914,
+      "iqr": 0.0002629000518936664
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0007640999683644623,
+      "iqr": 3.1300034606829286e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 92,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 46,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1156,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 2,
+      "clauses": 10
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 31
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 31
+    }
+  },
+  {
+    "case": "watchmakers-row-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 300556,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.04174159999820404,
+      "iqr": 0.01910399997723289
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.02090959990164265,
+      "iqr": 0.004668000095989555
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.002556399966124445,
+      "iqr": 0.0029805000231135637
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0015852999931667,
+      "iqr": 0.0010489999840501696
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 92,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 46,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1156,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.875554683984261,
+      "iqr": 0.6671232055005807
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 2,
+      "clauses": 10
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 31
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 31
+    }
+  },
+  {
+    "case": "watchmakers-row-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 285157,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.015188499994110316,
+      "iqr": 0.0005037000228185207
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.009781599859707057,
+      "iqr": 0.00029449991416186094
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0010869000398088247,
+      "iqr": 3.6799960071220994e-05
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0006926000060047954,
+      "iqr": 3.460003063082695e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 92,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 46,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 884,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.762658673085795,
+      "iqr": 0.0837842482937513
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 8
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 27
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 27
+    }
+  },
+  {
+    "case": "orchard-gate-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 314542,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.029712899995502084,
+      "iqr": 0.00018300002557225525
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.022148300282424316,
+      "iqr": 0.00027390013565309346
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0017529000178910792,
+      "iqr": 0.00012909999350085855
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0010679999832063913,
+      "iqr": 9.740001405589283e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 96,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 12,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1526,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 15
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 9,
+      "clauses": 43
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 9,
+      "clauses": 43
+    }
+  },
+  {
+    "case": "orchard-gate-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 314484,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.030647400009911507,
+      "iqr": 0.0012444000167306513
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.022819799778517336,
+      "iqr": 0.0008094001677818596
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.001668699987931177,
+      "iqr": 0.00010030009434558451
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0010822000331245363,
+      "iqr": 1.4400051441043615e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 96,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 12,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1526,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0234383082579905,
+      "iqr": 0.03359389191602147
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 4,
+      "clauses": 15
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 9,
+      "clauses": 43
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 9,
+      "clauses": 43
+    }
+  },
+  {
+    "case": "orchard-gate-3x3",
+    "group": "production",
+    "design": "production",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 303618,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.02190719998907298,
+      "iqr": 0.000822600006358698
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.015021300030639395,
+      "iqr": 0.0006029998767189682
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0015583000204060227,
+      "iqr": 1.0001531336456537e-06
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0009849000489339232,
+      "iqr": 1.5400000847876072e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 96,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 940,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.758862312716495,
+      "iqr": 0.03151420942589733
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 14
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 1,
+      "clauses": 38
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 1,
+      "clauses": 38
+    }
+  },
+  {
+    "case": "night-market-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1231588,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.5238938000111375,
+      "iqr": 0.3046046999807004
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.4701001000939868,
+      "iqr": 0.2927804996143095
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.008730300061870366,
+      "iqr": 0.001454099954571575
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.005586000042967498,
+      "iqr": 0.0006007999181747437
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 354,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 170,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 22638,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 2,
+      "clauses": 10
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 94,
+      "clauses": 236
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 94,
+      "clauses": 236
+    }
+  },
+  {
+    "case": "night-market-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1231593,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.4699666999804322,
+      "iqr": 0.06995640002423897
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.4226642004796304,
+      "iqr": 0.06739920031395741
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.008250099926954135,
+      "iqr": 0.0003817000542767346
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0048865999560803175,
+      "iqr": 0.00013139995280653238
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 354,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 170,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 22638,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.9408312442669937,
+      "iqr": 0.14948833302191677
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 2,
+      "clauses": 10
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 94,
+      "clauses": 236
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 94,
+      "clauses": 236
+    }
+  },
+  {
+    "case": "night-market-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 945154,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.3111993999918923,
+      "iqr": 0.010560100025031716
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.2760647998948116,
+      "iqr": 0.009826400055317208
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.007461399974999949,
+      "iqr": 0.0007257999386638403
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004086699977051467,
+      "iqr": 0.00025020010070875287
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 354,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 170,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 4770,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.2032183604780991,
+      "iqr": 0.03524133730660339
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 8
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 160
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 160
+    }
+  },
+  {
+    "case": "granary-crossing-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 3,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1049430,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.5978450000111479,
+      "iqr": 0.013983999990159646
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.5595023998466786,
+      "iqr": 0.01290210074512288
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.007419300032779574,
+      "iqr": 0.0007739999564364552
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0046048000222072005,
+      "iqr": 0.0005097999528516084
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 332,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 308,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 14164,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 13,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 12,
+      "clauses": 33
+    },
+    "final_cnf": {
+      "revision": 13,
+      "primary_variables": 16,
+      "auxiliary_variables": 51,
+      "clauses": 150
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 51,
+      "clauses": 150
+    }
+  },
+  {
+    "case": "granary-crossing-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 3,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1049618,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.6115822999854572,
+      "iqr": 0.06768559999181889
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.5708348000771366,
+      "iqr": 0.05649870014167391
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.007865200022934005,
+      "iqr": 0.0009343999845441431
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004544099967461079,
+      "iqr": 0.00015640014316886663
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 332,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 308,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 14164,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 13,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0170505733074522,
+      "iqr": 0.009252675670047505
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 12,
+      "clauses": 33
+    },
+    "final_cnf": {
+      "revision": 13,
+      "primary_variables": 16,
+      "auxiliary_variables": 51,
+      "clauses": 150
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 51,
+      "clauses": 150
+    }
+  },
+  {
+    "case": "granary-crossing-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 3,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 845283,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.16037639998830855,
+      "iqr": 0.00863629998639226
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.1355892001884058,
+      "iqr": 0.007843299768865108
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.006599699991056696,
+      "iqr": 0.0008055999351199716
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0034306000161450356,
+      "iqr": 0.0003205999964848161
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 390,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 332,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 256,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 4552,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 13,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.2703966160865088,
+      "iqr": 0.02737413070753647
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 15
+    },
+    "final_cnf": {
+      "revision": 13,
+      "primary_variables": 16,
+      "auxiliary_variables": 3,
+      "clauses": 78
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 3,
+      "clauses": 78
+    }
+  },
+  {
+    "case": "canal-watch-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1178692,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.8739619999832939,
+      "iqr": 0.17938739998498932
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.8260459000885021,
+      "iqr": 0.16673860073206015
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.00843930002884008,
+      "iqr": 0.0022340000432450324
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004779300012160093,
+      "iqr": 0.0002908998867496848
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 352,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 470,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 18104,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 20,
+      "clauses": 47
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 52,
+      "clauses": 155
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 52,
+      "clauses": 155
+    }
+  },
+  {
+    "case": "canal-watch-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1178823,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.7841355999989901,
+      "iqr": 0.08306840001023374
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.7305847998359241,
+      "iqr": 0.07610570007818751
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0082108999195043,
+      "iqr": 0.0007198000384960324
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0048504000587854534,
+      "iqr": 0.0004969000292476267
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 352,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 470,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 18104,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.9832619724796098,
+      "iqr": 0.1749674413286929
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 20,
+      "clauses": 47
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 52,
+      "clauses": 155
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 52,
+      "clauses": 155
+    }
+  },
+  {
+    "case": "canal-watch-4x4",
+    "group": "production",
+    "design": "production",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 980874,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.1815233000088483,
+      "iqr": 0.019393499998841435
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.15483239979948848,
+      "iqr": 0.011313299328321591
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.006252099934499711,
+      "iqr": 0.0007044001249596477
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.003577600058633834,
+      "iqr": 0.0012227999977767467
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 352,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 206,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 5010,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.22500360426401686,
+      "iqr": 0.02315841649959588
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 19
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 2,
+      "clauses": 87
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 2,
+      "clauses": 87
+    }
+  },
+  {
+    "case": "riverside-pier-5x5",
+    "group": "production",
+    "design": "production",
+    "board_size": 5,
+    "initial_revealed": 3,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 3126245,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 6.34113939999952,
+      "iqr": 2.6086752000264823
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 6.176350599940633,
+      "iqr": 2.512283100077184
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.020451400196179748,
+      "iqr": 0.009001899947179481
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.012213299953145906,
+      "iqr": 0.006108600035076961
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 892,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 164,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 81836,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 20,
+      "clauses": 49
+    },
+    "final_cnf": {
+      "revision": 22,
+      "primary_variables": 25,
+      "auxiliary_variables": 153,
+      "clauses": 419
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 153,
+      "clauses": 419
+    }
+  },
+  {
+    "case": "riverside-pier-5x5",
+    "group": "production",
+    "design": "production",
+    "board_size": 5,
+    "initial_revealed": 3,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 3126234,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 6.506754899979569,
+      "iqr": 0.25628110000980087
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 6.34618480008794,
+      "iqr": 0.24724569910904393
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.020802199927857146,
+      "iqr": 0.001847200095653534
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.012212999979965389,
+      "iqr": 0.0008548998448532075
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 892,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 164,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 81836,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.9801724989693331,
+      "iqr": 0.25997852280305744
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 20,
+      "clauses": 49
+    },
+    "final_cnf": {
+      "revision": 22,
+      "primary_variables": 25,
+      "auxiliary_variables": 153,
+      "clauses": 419
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 153,
+      "clauses": 419
+    }
+  },
+  {
+    "case": "riverside-pier-5x5",
+    "group": "production",
+    "design": "production",
+    "board_size": 5,
+    "initial_revealed": 3,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 2230205,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.1393992999801412,
+      "iqr": 0.08767880001687445
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.0497738002159167,
+      "iqr": 0.07560780050698668
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.014777500095078722,
+      "iqr": 0.001656799897318706
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.00842160006868653,
+      "iqr": 0.0005170999793335795
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1056,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 892,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 164,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 19698,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.1709185785843025,
+      "iqr": 0.04035552794266195
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 0,
+      "clauses": 21
+    },
+    "final_cnf": {
+      "revision": 22,
+      "primary_variables": 25,
+      "auxiliary_variables": 13,
+      "clauses": 251
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 13,
+      "clauses": 251
+    }
+  },
+  {
+    "case": "counting-3x3",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 3,
+    "initial_revealed": 4,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 249851,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.07149659999413416,
+      "iqr": 0.0032626999891363084
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.06434609997086227,
+      "iqr": 0.0030270001443568617
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0015723999531473964,
+      "iqr": 0.00014930000179447234
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0011307999375276268,
+      "iqr": 5.119998240843415e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 40,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1870,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 5,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 18,
+      "clauses": 56
+    },
+    "final_cnf": {
+      "revision": 5,
+      "primary_variables": 9,
+      "auxiliary_variables": 28,
+      "clauses": 111
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 28,
+      "clauses": 111
+    }
+  },
+  {
+    "case": "counting-3x3",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 3,
+    "initial_revealed": 4,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 249908,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.08474640001077205,
+      "iqr": 0.009193699981551617
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.07628839995595627,
+      "iqr": 0.007098700065398589
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0018019000126514584,
+      "iqr": 0.0004848000535275787
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.001314799941610545,
+      "iqr": 0.00018079992150887847
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 40,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1870,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 5,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.1935843699392243,
+      "iqr": 0.10183706600427311
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 18,
+      "clauses": 56
+    },
+    "final_cnf": {
+      "revision": 5,
+      "primary_variables": 9,
+      "auxiliary_variables": 28,
+      "clauses": 111
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 28,
+      "clauses": 111
+    }
+  },
+  {
+    "case": "counting-3x3",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 3,
+    "initial_revealed": 4,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 250465,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.06559209999977611,
+      "iqr": 0.0024809000024106354
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.05746039992664009,
+      "iqr": 0.0016064999508671463
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0018677999905776232,
+      "iqr": 2.2900057956576347e-05
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0012362999841570854,
+      "iqr": 9.850005153566599e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 70,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 40,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 790,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 5,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.9174156534039035,
+      "iqr": 0.06162361110933323
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 2,
+      "clauses": 102
+    },
+    "final_cnf": {
+      "revision": 5,
+      "primary_variables": 9,
+      "auxiliary_variables": 12,
+      "clauses": 157
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 12,
+      "clauses": 157
+    }
+  },
+  {
+    "case": "branching-3x3",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 290545,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.02339919999940321,
+      "iqr": 0.00019820002489723265
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.017358400276862085,
+      "iqr": 0.00014480002573691308
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0011269000242464244,
+      "iqr": 6.509997183457017e-05
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0007550999580416828,
+      "iqr": 3.120000474154949e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 44,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1138,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 7,
+      "clauses": 43
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 7,
+      "clauses": 43
+    }
+  },
+  {
+    "case": "branching-3x3",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 290659,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.026607099978718907,
+      "iqr": 0.0010075000172946602
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.019079499965300784,
+      "iqr": 0.0009801001870073378
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.001348600024357438,
+      "iqr": 0.00014670001110062003
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0009294000046793371,
+      "iqr": 7.079995702952147e-05
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 44,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1138,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.1257906254327243,
+      "iqr": 0.11906108033070195
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 7,
+      "clauses": 43
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 7,
+      "clauses": 43
+    }
+  },
+  {
+    "case": "branching-3x3",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 3,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 292056,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.027205699996557087,
+      "iqr": 0.003573100024368614
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.018847000028472394,
+      "iqr": 0.0018098998116329312
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.0013682000862900168,
+      "iqr": 0.00020429995493032038
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.0010072000150103122,
+      "iqr": 0.00018450000789016485
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 126,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 44,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 1018,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 22,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 7,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.1645079280612418,
+      "iqr": 0.14450496571801463
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 9,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 7,
+      "primary_variables": 9,
+      "auxiliary_variables": 3,
+      "clauses": 39
+    },
+    "peak_cnf": {
+      "primary_variables": 9,
+      "auxiliary_variables": 3,
+      "clauses": 39
+    }
+  },
+  {
+    "case": "counting-4x4",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 4,
+    "initial_revealed": 5,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 893681,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.6472704999905545,
+      "iqr": 0.10603129997616634
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.5983446998579893,
+      "iqr": 0.09638749973964877
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.007478300045477226,
+      "iqr": 0.0022543001105077565
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004600499960361049,
+      "iqr": 0.001750200055539608
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 19060,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 11,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 42,
+      "clauses": 110
+    },
+    "final_cnf": {
+      "revision": 11,
+      "primary_variables": 16,
+      "auxiliary_variables": 83,
+      "clauses": 254
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 83,
+      "clauses": 254
+    }
+  },
+  {
+    "case": "counting-4x4",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 4,
+    "initial_revealed": 5,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 893809,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.6574116999981925,
+      "iqr": 0.2961074000049848
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.6129218003770802,
+      "iqr": 0.2782222998794168
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.00791630006278865,
+      "iqr": 0.001962700072908774
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004408800014061853,
+      "iqr": 0.0014012001047376543
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 19060,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 11,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0007846093090653,
+      "iqr": 0.15315129859062582
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 42,
+      "clauses": 110
+    },
+    "final_cnf": {
+      "revision": 11,
+      "primary_variables": 16,
+      "auxiliary_variables": 83,
+      "clauses": 254
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 83,
+      "clauses": 254
+    }
+  },
+  {
+    "case": "counting-4x4",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 4,
+    "initial_revealed": 5,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 790553,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.8671781999873929,
+      "iqr": 0.06600839999737218
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.8161653995630331,
+      "iqr": 0.04610699974000454
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.009814100048970431,
+      "iqr": 0.0017725999641697854
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.005829799978528172,
+      "iqr": 0.0016259000403806567
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 286,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 160,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 5110,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 11,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.5264333939036517,
+      "iqr": 0.07597139297463051
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 3,
+      "clauses": 267
+    },
+    "final_cnf": {
+      "revision": 11,
+      "primary_variables": 16,
+      "auxiliary_variables": 17,
+      "clauses": 380
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 17,
+      "clauses": 380
+    }
+  },
+  {
+    "case": "branching-4x4",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1193086,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.0604115999885835,
+      "iqr": 0.18738849999499507
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.0141014000982977,
+      "iqr": 0.17106829941621982
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.007833900046534836,
+      "iqr": 0.001425900059984997
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.004605999944033101,
+      "iqr": 0.000477599969599396
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 394,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 18812,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 76,
+      "clauses": 211
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 76,
+      "clauses": 211
+    }
+  },
+  {
+    "case": "branching-4x4",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1192910,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 1.2436809999926481,
+      "iqr": 0.18301070004235953
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 1.182566600269638,
+      "iqr": 0.17704350003623404
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.009658200055127963,
+      "iqr": 0.0017767001409083605
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.005813099996885285,
+      "iqr": 0.0014358000189531595
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 394,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 18812,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.1728285507307141,
+      "iqr": 0.14966853839554228
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 76,
+      "clauses": 211
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 76,
+      "clauses": 211
+    }
+  },
+  {
+    "case": "branching-4x4",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 4,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 970507,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.2517533999925945,
+      "iqr": 0.0436477999901399
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.20868299924768507,
+      "iqr": 0.033814100170275196
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.006489300023531541,
+      "iqr": 0.0015267000708263367
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.003897499933373183,
+      "iqr": 0.0008665000787004828
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 448,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 394,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 100,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 5360,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 50,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 14,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.21388956815941262,
+      "iqr": 0.06944582153570514
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 16,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 14,
+      "primary_variables": 16,
+      "auxiliary_variables": 6,
+      "clauses": 118
+    },
+    "peak_cnf": {
+      "primary_variables": 16,
+      "auxiliary_variables": 6,
+      "clauses": 118
+    }
+  },
+  {
+    "case": "counting-5x5",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 5,
+    "initial_revealed": 6,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "TIMEOUT",
+    "peak_python_bytes": 1800621,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 18.967569500004174,
+      "iqr": 7.276807400019607
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 18.755367900273995,
+      "iqr": 7.181815700489096
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.02604200001223944,
+      "iqr": 0.015205499978037551
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.02224920006119646,
+      "iqr": 0.009784500056412071
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 528,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 110998,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 19,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 80,
+      "clauses": 186
+    },
+    "final_cnf": {
+      "revision": 19,
+      "primary_variables": 25,
+      "auxiliary_variables": 184,
+      "clauses": 498
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 184,
+      "clauses": 498
+    }
+  },
+  {
+    "case": "counting-5x5",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 5,
+    "initial_revealed": 6,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "TIMEOUT",
+    "peak_python_bytes": 1495551,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 18.39954049998778,
+      "iqr": 4.762339800014161
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 18.188636000471888,
+      "iqr": 4.694643799390178
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.02812100003939122,
+      "iqr": 0.004547200020169839
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.015785600058734417,
+      "iqr": 0.005309299973305315
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 528,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 110998,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 19,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.1519147862922459,
+      "iqr": 0.11107065055266085
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 80,
+      "clauses": 186
+    },
+    "final_cnf": {
+      "revision": 19,
+      "primary_variables": 25,
+      "auxiliary_variables": 184,
+      "clauses": 498
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 184,
+      "clauses": 498
+    }
+  },
+  {
+    "case": "counting-5x5",
+    "group": "benchmark-only",
+    "design": "counting",
+    "board_size": 5,
+    "initial_revealed": 6,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 1805969,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 3.012485300016124,
+      "iqr": 0.08653400000184774
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 2.856622400257038,
+      "iqr": 0.08294749987544492
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.023218699934659526,
+      "iqr": 0.0006050000665709376
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.012625799980014563,
+      "iqr": 0.0002851999015547335
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 798,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 528,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 20208,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 0,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 19,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.15882294776963707,
+      "iqr": 0.06675217378089227
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 3,
+      "clauses": 254
+    },
+    "final_cnf": {
+      "revision": 19,
+      "primary_variables": 25,
+      "auxiliary_variables": 23,
+      "clauses": 527
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 23,
+      "clauses": 527
+    }
+  },
+  {
+    "case": "branching-5x5",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 5,
+    "initial_revealed": 2,
+    "configuration": "A",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 3156357,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 5.292132700007642,
+      "iqr": 0.23185269997338764
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 5.146309600182576,
+      "iqr": 0.2144185995857697
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.018753600073978305,
+      "iqr": 0.0015013999945949763
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.010979200014844537,
+      "iqr": 0.0006706998974550515
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 1060,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 172,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 66958,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 23,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0,
+      "iqr": 0.0
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 23,
+      "primary_variables": 25,
+      "auxiliary_variables": 160,
+      "clauses": 424
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 160,
+      "clauses": 424
+    }
+  },
+  {
+    "case": "branching-5x5",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 5,
+    "initial_revealed": 2,
+    "configuration": "B",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 3156232,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": 5,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 5.486336700007087,
+      "iqr": 0.24352160000125878
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 5.336513499467401,
+      "iqr": 0.19875499967020005
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.018649199948413298,
+      "iqr": 0.001863500103354454
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.01051930000539869,
+      "iqr": 0.0007825999346096069
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 1060,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 172,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 66958,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 23,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 1.0522713241524462,
+      "iqr": 0.07239705762447501
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 23,
+      "primary_variables": 25,
+      "auxiliary_variables": 160,
+      "clauses": 424
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 160,
+      "clauses": 424
+    }
+  },
+  {
+    "case": "branching-5x5",
+    "group": "benchmark-only",
+    "design": "branching",
+    "board_size": 5,
+    "initial_revealed": 2,
+    "configuration": "C",
+    "requested_timing_runs": 5,
+    "observed_timing_runs": 5,
+    "solved_timing_runs": 5,
+    "timing_outcomes": {
+      "SOLVED": 5
+    },
+    "memory_outcome": "SOLVED",
+    "peak_python_bytes": 2419764,
+    "same_terminal_outcome_pairs": 5,
+    "same_validated_model_outcome_and_counter_digest_pairs": null,
+    "runtime_seconds": {
+      "n": 5,
+      "median": 0.9959343999798875,
+      "iqr": 0.03833089998806827
+    },
+    "solver_runtime_seconds": {
+      "n": 5,
+      "median": 0.901087200792972,
+      "iqr": 0.03326029979507439
+    },
+    "gameplay_encoding_seconds": {
+      "n": 5,
+      "median": 0.014010900020366535,
+      "iqr": 0.0005711999838240445
+    },
+    "metric_encoding_seconds": {
+      "n": 5,
+      "median": 0.007745000009890646,
+      "iqr": 0.0006631000142078847
+    },
+    "sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "completed_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "conclusive_sat_calls": {
+      "n": 5,
+      "median": 1150,
+      "iqr": 0.0
+    },
+    "validated_sat_models": {
+      "n": 5,
+      "median": 1060,
+      "iqr": 0.0
+    },
+    "decisions": {
+      "n": 5,
+      "median": 172,
+      "iqr": 0.0
+    },
+    "propagations": {
+      "n": 5,
+      "median": 19166,
+      "iqr": 0.0
+    },
+    "backtracks": {
+      "n": 5,
+      "median": 86,
+      "iqr": 0.0
+    },
+    "accepted_steps": {
+      "n": 5,
+      "median": 23,
+      "iqr": 0.0
+    },
+    "paired_wall_ratio_to_A": {
+      "n": 5,
+      "median": 0.18527805639368183,
+      "iqr": 0.01181568854409068
+    },
+    "initial_cnf": {
+      "revision": 0,
+      "primary_variables": 25,
+      "auxiliary_variables": 0,
+      "clauses": 5
+    },
+    "final_cnf": {
+      "revision": 23,
+      "primary_variables": 25,
+      "auxiliary_variables": 12,
+      "clauses": 237
+    },
+    "peak_cnf": {
+      "primary_variables": 25,
+      "auxiliary_variables": 12,
+      "clauses": 237
+    }
+  }
+]

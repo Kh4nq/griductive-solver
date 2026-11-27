@@ -28,6 +28,19 @@ the SAT mechanics and counters. A deep recursive call returns
 `RECURSION_LIMIT` with available statistics. The production solver does not
 switch algorithms or change Python's recursion limit.
 
+## Verification
+
+- Locked sync with the preview extra, Ruff lint and formatting, the onboarding
+  check, and the source and wheel build passed.
+- The full Windows SDL suite passed 432 tests with zero skips. After changes
+  to CLI import isolation and the stopped-run History refresh, 17 targeted
+  tests passed. Normal and Demo launches passed three tests in a separate
+  clean checkout. The snapshots and notebook were inspected at 1280×720
+  and 1600×900. Screenshots remain in the ignored local directory.
+- The [result notes](../experiments/results/README.md) record the measured
+  source snapshot, outcome counts and limitations. Later CLI and UI changes
+  did not change the headless experiment path.
+
 ## Remaining submission work
 
 - Review the source, local launcher captures and experiment artifacts.
