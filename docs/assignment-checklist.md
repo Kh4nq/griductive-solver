@@ -4,8 +4,7 @@ Reviewed all nine pages of *CSC14003 Introduction to Artificial Intelligence,
 Project 2 - Griductive Solver* (`AI - Project 2.pdf`). Section numbers below
 refer to that PDF. A pass records evidence from this integration, with the
 test and benchmark commands in the [README](../README.md) and [benchmark guide](benchmark.md).
-The 3+3 case count is our project target. The assignment asks for several cases
-of each size.
+The assignment asks for several 3×3 and 4×4 cases. The 13-case corpus is our project target.
 
 ## Mandatory implementation and experiments
 
@@ -14,10 +13,10 @@ of each size.
 | §1, §2.2 | Reveal by logical entailment only | PASS | Real progressive runs in `tests/test_production_cases.py` and `tests/test_agent_service.py`. Stuck and inconsistent cases terminate without extra reveals. | None |
 | §2.1 | Square grid, lettered columns, numbered rows, alphabetical display names | PASS | `tests/test_loader.py` and `tests/test_regions.py` test normalized row-major IDs and name order. The launcher renders those card IDs. | None |
 | §2.1 | One structured clue and hidden verdict per card, with some initially visible | PASS | Schema and production cases verified in `tests/test_production_cases.py`. `tests/test_engine_controller.py` checks public snapshots and progressive reveals. | None |
-| §2.1 | Revealed clues true regardless of owner verdict. Occupations and names are display metadata | PASS | Independent semantic evaluation of every clue in the six cases. The encoder operates on coordinates and structured clue fields. See `tests/test_production_cases.py` and `tests/handoff/test_logic.py`. | None |
+| §2.1 | Revealed clues true regardless of owner verdict. Occupations and names are display metadata | PASS | Independent semantic evaluation of every clue in the seven production cases. The encoder operates on coordinates and structured clue fields. See `tests/test_production_cases.py` and `tests/handoff/test_logic.py`. | None |
 | §2.1 | Row, column, eight-direction neighbors excluding center, and distinct explicit cells | PASS | `tests/test_regions.py` covers boundary and interior neighbors, other regions and validation. The Night Market tests check resolved references. | None |
 | §2.2, §4.1 | Accept a proved verdict and reveal one card and its clue. Reject without mutation and distinguish `NOT_PROVABLE` and `CONTRADICTED` | PASS | `tests/test_agent_service.py`, `tests/test_production_cases.py` and normal launcher tests exercise accepted, unknown and opposite verdicts. | None |
-| §2.2, §4.4 | Exactly one complete primary assignment for each playable case | PASS | Offline checks find one primary assignment matching the stored labels for all six production cases. The solve-loop tests verify progressive completion separately. | None |
+| §2.2, §4.4 | Exactly one complete primary assignment for each playable case | PASS | Offline checks find one primary assignment matching the stored labels for all seven production cases. The solve-loop tests verify progressive completion separately. | None |
 | §3.1, §4.2 | One Boolean per character, True for Criminal. Deterministic map and separate auxiliaries | PASS | `tests/handoff/test_logic.py` checks map stability, status units and disjoint auxiliary IDs. | None |
 | §3.2 | FACT, SAME, DIFFERENT, EXACTLY, AT_LEAST, AT_MOST | PASS | `tests/handoff/test_logic.py` compares expected truth, direct evaluation and existential CNF satisfiability. | None |
 | §3.2 | At least two distinct extensions | PASS | PARITY and INTERSECTION are checked by the logic and region tests and appear in production cases. | None |
@@ -32,13 +31,13 @@ of each size.
 | §4.1, §4.4 | Engine owns private puzzle data. Gameplay Agent and hints see public knowledge only | PASS | `tests/test_agent_service.py` checks Agent imports, and `tests/test_engine_controller.py` checks public snapshots and unrevealed clues. Offline validation calls a separate service. | None |
 | §4.2 | Independent direct semantic evaluator for every required template | PASS | Direct truth tables are compared against existential CNF results in `tests/handoff/test_logic.py`. The evaluator does not call the encoder. | None |
 | §4.3 items 1–3 | Unit propagation, conflict detection and deterministic variable selection | PASS | `tests/test_sat_solver.py` checks root and branch conflicts, decision counters, repeatability and exhaustive truth tables. | None |
-| §4.3 item 4 | Recursive branching and backtracking | PARTIAL | `_Search.search` uses explicit stack frames for depth-first DPLL, tries False then True, and restores parent state on conflict. The deep-decision regression verifies operation beyond Python's recursion limit. | Confirm whether explicit-stack simulation satisfies the instructor's wording. |
+| §4.3 item 4 | Recursive branching and backtracking | PASS | Production `_Search.search` calls itself for False-first branching and counts failed child returns. The explicit-stack comparator and the depth-limit regression are in `tests/test_sat_solver.py`. | Explain the production and comparison variants in the report. |
 | §4.3 items 5–6 | SAT with a complete assignment or UNSAT. Decisions, propagations, backtracks and runtime | PASS | `tests/test_sat_solver.py` covers declared unused variables, UNSAT and exact branch counters. The suite independently sums per-query stats. | None |
 | §4.4 | Choose the first forced move deterministically and continue until solved or another terminal state | PASS | Agent tests check row-major selection. Real Controller and GUI paths iterate one accepted move at a time and preserve stuck, inconsistent, timeout and error outcomes. | None |
 | §4.4 | Deduction trace contains step, active clue IDs, SAT queries, verdict and newly revealed clue | PASS | `Controller.get_trace` and per-case `result.json` tie those fields to accepted changes. The benchmark test checks query counts and production tests check clue IDs. | None |
 | §4.4 | Separate full-clue uniqueness check | PASS | `tests/test_agent_uniqueness.py` compares primary-only blocking with exhaustive enumeration. `unique-stuck-3x3` demonstrates that full uniqueness does not ensure public progress. | None |
-| §4.5 | Evaluate several playable 3×3 and 4×4 cases and record required solve metrics | PASS | The fixed suite runs three cases of each size with the same configuration and writes real JSON and CSV under `exports/integration/`. See [measurement definitions](benchmark.md). | Prepare the report's tables and interpretation. |
-| §4.5 | Preserve unsuccessful outcomes. Use the same cases for any comparisons | PASS | The suite retains errors, inconsistent and stuck cases and reports timeouts. All cases use the same backend. No algorithm comparison is part of this run. | None |
+| §4.5 | Evaluate several playable 3×3 and 4×4 cases and record required solve metrics | PASS | The frozen corpus includes three production cases of each size and one 5×5 case, plus six studies. The runner saves per-revision CNF sizes, SAT statistics and timings. | Prepare report tables and interpretation. |
+| §4.5 | Preserve unsuccessful outcomes. Use the same cases for any comparisons | PASS | All three configurations use the same frozen 13 cases. Diagnostic checks record inconsistent, ambiguous, stuck, invalid, interrupted and resource-limited outcomes. | None |
 
 ## Mandatory report, video and submission
 
@@ -47,7 +46,7 @@ of each size.
 | §4.6 | Well-formatted PDF with team responsibilities, assigned tasks and fair completion percentages | MISSING | Roles are documented in `AGENTS.md` and `report/README.md`. Final contribution figures and PDF were not produced in this integration. | Team reviews contribution evidence and writes the report. |
 | §4.6 | Problem formulation with variables, clue semantics, KB and reveal protocol | PARTIAL | [Interfaces](interfaces.md) and [architecture](architecture.md) provide technical notes. | Include the formulation in the report. |
 | §4.6 | CNF derivations for at least one binary and one counting clue | MISSING | Encoder and verified examples exist. The report derivations are pending. | Write and check both derivations. |
-| §4.6 | Explain DPLL, entailment, uniqueness and deduction loop | PARTIAL | The implemented algorithms and tests are available. The DPLL wording question is recorded here. | Add report explanations and confirm the interpretation. |
+| §4.6 | Explain DPLL, entailment, uniqueness and deduction loop | PARTIAL | Production uses recursive DPLL. The retained explicit-stack variant and Python depth limit are documented in the SAT guide. | Add report explanations. |
 | §4.6 | Present experiment tables/charts, observations, failures and limitations | PARTIAL | Actual exports and measurement definitions are available. | Turn the exports into factual report figures and discuss failures. |
 | §4.6 | References and appendix with AI-use details and example prompts | PARTIAL | [Integration notes](integration-status.md) and [art notes](ui-preview.md#artwork) identify known use and references. | Compile references, prompt examples and the team's actual AI usage. |
 | §4.7 | Approximately 5–10 minutes showing the GUI, manual play and solver play. English or Vietnamese narration or subtitles | MISSING | Native GUI checks were performed. The video was not produced. | Record and narrate or caption both play paths. |
@@ -63,4 +62,4 @@ of each size.
 | §2.1, §3.2 | Natural-language display and optional rendering of NO as EXACTLY zero | PASS | The GUI generates English clue text from structured fields. Zero-count clues use explicit counts. | None |
 | §4.3 | Pure-literal elimination or advanced branching heuristics | MISSING | The solver uses first-unit propagation and the smallest unresolved variable ID. | Optional. |
 | §4.3 | Direct assumptions or temporary unit clauses | PASS | `StudentDPLL.solve` accepts immutable assumptions and normalizes them to temporary units. Isolation is tested. | None |
-| §4.5 | Playable 5×5 stress case | MISSING | Riverside Pier is a layout preview. Its diagnostic result is MULTIPLE and NO_FORCED_MOVE. | Optional. Design and verify a different 5×5 case if needed. |
+| §4.5 | Playable 5×5 stress case | PASS | Riverside Pier passes independent clue truth, one matching full-clue assignment, 22 real public deductions and the normal launcher tests at both window sizes. | None |

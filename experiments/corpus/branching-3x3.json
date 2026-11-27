@@ -1,0 +1,158 @@
+{
+  "schema_version": "1.0",
+  "id": "branching-3x3",
+  "title": "Branching Study 3x3",
+  "size": 3,
+  "cards": [
+    {
+      "id": "A1",
+      "name": "Alden",
+      "occupation": "Mason",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A1",
+        "kind": "SAME",
+        "targets": [
+          "B3",
+          "C1"
+        ]
+      }
+    },
+    {
+      "id": "B1",
+      "name": "Bess",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B1",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "A2",
+            "B1",
+            "B3",
+            "C3"
+          ]
+        },
+        "parity": "ODD"
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Cora",
+      "occupation": "Weaver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C1",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "COLUMN",
+          "column": "B"
+        },
+        "k": 1
+      }
+    },
+    {
+      "id": "A2",
+      "name": "Della",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A2",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "ROW",
+          "row": 2
+        },
+        "k": 1
+      }
+    },
+    {
+      "id": "B2",
+      "name": "Elio",
+      "occupation": "Gardener",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B2",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "ROW",
+          "row": 3
+        },
+        "k": 1
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Fern",
+      "occupation": "Clerk",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C2",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "B3"
+          ]
+        },
+        "k": 0
+      }
+    },
+    {
+      "id": "A3",
+      "name": "Glen",
+      "occupation": "Porter",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A3",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "C3"
+          ]
+        },
+        "k": 1
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Hester",
+      "occupation": "Mason",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B3",
+        "kind": "SAME",
+        "targets": [
+          "A1",
+          "B1"
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Iona",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C3",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "B1"
+          ]
+        },
+        "k": 1
+      }
+    }
+  ],
+  "initial_reveals": [
+    "B3",
+    "C3"
+  ]
+}

@@ -1,0 +1,506 @@
+{
+  "schema_version": "1.0",
+  "id": "counting-5x5",
+  "title": "Counting Study 5x5",
+  "size": 5,
+  "cards": [
+    {
+      "id": "A1",
+      "name": "Alden",
+      "occupation": "Mason",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A1",
+        "kind": "AT_MOST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "B1",
+            "C1",
+            "D1",
+            "E1",
+            "A2",
+            "B2",
+            "C2",
+            "D2",
+            "E2"
+          ]
+        },
+        "k": 3
+      }
+    },
+    {
+      "id": "B1",
+      "name": "Bess",
+      "occupation": "Baker",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B1",
+        "kind": "SAME",
+        "targets": [
+          "D1",
+          "A3"
+        ]
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Cora",
+      "occupation": "Weaver",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C1",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "A2",
+            "B1",
+            "B3",
+            "C2"
+          ]
+        },
+        "parity": "ODD"
+      }
+    },
+    {
+      "id": "D1",
+      "name": "Della",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D1",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A3",
+            "B1",
+            "B2",
+            "C1",
+            "C3",
+            "D2",
+            "E2"
+          ]
+        },
+        "k": 2
+      }
+    },
+    {
+      "id": "E1",
+      "name": "Elio",
+      "occupation": "Gardener",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-E1",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "B2",
+            "B3",
+            "D2",
+            "D3",
+            "E1"
+          ]
+        },
+        "k": 2
+      }
+    },
+    {
+      "id": "A2",
+      "name": "Fern",
+      "occupation": "Clerk",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A2",
+        "kind": "AT_MOST",
+        "region": {
+          "kind": "ROW",
+          "row": 3
+        },
+        "k": 2
+      }
+    },
+    {
+      "id": "B2",
+      "name": "Glen",
+      "occupation": "Porter",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B2",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A2",
+            "A3",
+            "A4",
+            "B3",
+            "C1",
+            "D3",
+            "E3"
+          ]
+        },
+        "k": 3
+      }
+    },
+    {
+      "id": "C2",
+      "name": "Hester",
+      "occupation": "Mason",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C2",
+        "kind": "SAME",
+        "targets": [
+          "C3",
+          "B4"
+        ]
+      }
+    },
+    {
+      "id": "D2",
+      "name": "Iona",
+      "occupation": "Baker",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D2",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A4",
+            "C1",
+            "C4",
+            "E2",
+            "E3"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "E2",
+      "name": "Jules",
+      "occupation": "Weaver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-E2",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "C1",
+            "C3",
+            "D1",
+            "D2",
+            "D3",
+            "D4"
+          ]
+        },
+        "k": 5
+      }
+    },
+    {
+      "id": "A3",
+      "name": "Kira",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-A3",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "ROW",
+          "row": 4
+        },
+        "k": 4
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Lyle",
+      "occupation": "Gardener",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-B3",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "COLUMN",
+          "column": "A"
+        },
+        "k": 3
+      }
+    },
+    {
+      "id": "C3",
+      "name": "Mara",
+      "occupation": "Clerk",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C3",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "B1",
+            "B4",
+            "B5",
+            "D1",
+            "E1",
+            "E2"
+          ]
+        },
+        "k": 4
+      }
+    },
+    {
+      "id": "D3",
+      "name": "Nell",
+      "occupation": "Porter",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D3",
+        "kind": "SAME",
+        "targets": [
+          "E1",
+          "C5"
+        ]
+      }
+    },
+    {
+      "id": "E3",
+      "name": "Otto",
+      "occupation": "Mason",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-E3",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "B3",
+            "D3",
+            "D5",
+            "E1",
+            "E3"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "A4",
+      "name": "Pia",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A4",
+        "kind": "AT_LEAST",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "A4",
+            "C1",
+            "D1",
+            "D5",
+            "E2",
+            "E5"
+          ]
+        },
+        "k": 4
+      }
+    },
+    {
+      "id": "B4",
+      "name": "Quinn",
+      "occupation": "Weaver",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B4",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A2",
+            "B1",
+            "D1"
+          ]
+        },
+        "k": 0
+      }
+    },
+    {
+      "id": "C4",
+      "name": "Rosa",
+      "occupation": "Cook",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-C4",
+        "kind": "EXACTLY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "C1",
+            "E1"
+          ]
+        },
+        "k": 3
+      }
+    },
+    {
+      "id": "D4",
+      "name": "Soren",
+      "occupation": "Gardener",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-D4",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "C3",
+            "D4",
+            "E5"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "E4",
+      "name": "Tamsin",
+      "occupation": "Clerk",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-E4",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "D1",
+            "D5",
+            "E4",
+            "E5"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "A5",
+      "name": "Una",
+      "occupation": "Porter",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-A5",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A4",
+            "A5",
+            "C4",
+            "E1"
+          ]
+        },
+        "parity": "ODD"
+      }
+    },
+    {
+      "id": "B5",
+      "name": "Vera",
+      "occupation": "Mason",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-B5",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A2",
+            "B2",
+            "B5",
+            "E1"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "C5",
+      "name": "Wynn",
+      "occupation": "Baker",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-C5",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A1",
+            "B4",
+            "C3",
+            "C5"
+          ]
+        },
+        "parity": "EVEN"
+      }
+    },
+    {
+      "id": "D5",
+      "name": "Xara",
+      "occupation": "Weaver",
+      "solution": "INNOCENT",
+      "clue": {
+        "id": "clue-D5",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A5",
+            "C5",
+            "D3",
+            "D5"
+          ]
+        },
+        "parity": "ODD"
+      }
+    },
+    {
+      "id": "E5",
+      "name": "Yvette",
+      "occupation": "Cook",
+      "solution": "CRIMINAL",
+      "clue": {
+        "id": "clue-E5",
+        "kind": "PARITY",
+        "region": {
+          "kind": "CELLS",
+          "cells": [
+            "A3",
+            "B5",
+            "E4",
+            "E5"
+          ]
+        },
+        "parity": "ODD"
+      }
+    }
+  ],
+  "initial_reveals": [
+    "A1",
+    "B1",
+    "C1",
+    "D1",
+    "E1",
+    "A2"
+  ]
+}

@@ -1,0 +1,348 @@
+{
+  "hash_method": "SHA-256 over UTF-8 JSON with LF line endings",
+  "puzzles": [
+    {
+      "id": "tutorial-3x3",
+      "path": "puzzles/tutorial-3x3.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 3,
+      "initial_revealed": 1,
+      "clue_templates": {
+        "FACT": 9
+      },
+      "largest_interior_count_region": null,
+      "sha256": "f4691e9c0cb60cf2db8715f9f3e4c37e3867b6a247730236e3b823391854dabd",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "watchmakers-row-3x3",
+      "path": "puzzles/watchmakers-row-3x3.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 3,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 1,
+        "AT_MOST": 1,
+        "DIFFERENT": 1,
+        "EXACTLY": 2,
+        "FACT": 2,
+        "PARITY": 1,
+        "SAME": 1
+      },
+      "largest_interior_count_region": null,
+      "sha256": "7e226faffa7d04230c0538b02a515ff5c7c8016b9dfa627d30ff8293db87481b",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "orchard-gate-3x3",
+      "path": "puzzles/orchard-gate-3x3.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 3,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 1,
+        "AT_MOST": 2,
+        "DIFFERENT": 1,
+        "EXACTLY": 2,
+        "FACT": 2,
+        "PARITY": 1
+      },
+      "largest_interior_count_region": null,
+      "sha256": "18e2d716aa641841b8835b94d2cfc37da3811451a268ac5f162b989b010fbb64",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "night-market-4x4",
+      "path": "puzzles/night-market-4x4.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 4,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 2,
+        "AT_MOST": 2,
+        "DIFFERENT": 1,
+        "EXACTLY": 4,
+        "FACT": 2,
+        "PARITY": 2,
+        "SAME": 3
+      },
+      "largest_interior_count_region": 8,
+      "sha256": "409c90771000f337c099d0b54111d2ee3bd0deb9929cbb30d0a1622b3ce7c308",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "granary-crossing-4x4",
+      "path": "puzzles/granary-crossing-4x4.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 4,
+      "initial_revealed": 3,
+      "clue_templates": {
+        "AT_LEAST": 1,
+        "AT_MOST": 3,
+        "DIFFERENT": 2,
+        "EXACTLY": 3,
+        "FACT": 3,
+        "PARITY": 2,
+        "SAME": 2
+      },
+      "largest_interior_count_region": 4,
+      "sha256": "33e34eec42b0a7600f812a3f95bceff5403bec8223bc2b59f29afb93f40ffdb6",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "canal-watch-4x4",
+      "path": "puzzles/canal-watch-4x4.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Existing production case from the published integration.",
+      "seed": null,
+      "size": 4,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 2,
+        "AT_MOST": 2,
+        "DIFFERENT": 2,
+        "EXACTLY": 3,
+        "FACT": 2,
+        "PARITY": 1,
+        "SAME": 4
+      },
+      "largest_interior_count_region": 5,
+      "sha256": "c60bbb3ff32c5b21d326235753ab028b33f1adebeb7cb127265f1b56327a8e2b",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "riverside-pier-5x5",
+      "path": "puzzles/riverside-pier-5x5.json",
+      "group": "production",
+      "design": "production",
+      "provenance": "Finalization. Existing pier cast, original rows and linked verdicts.",
+      "seed": 4175,
+      "size": 5,
+      "initial_revealed": 3,
+      "clue_templates": {
+        "AT_LEAST": 4,
+        "AT_MOST": 3,
+        "DIFFERENT": 3,
+        "EXACTLY": 9,
+        "PARITY": 5,
+        "SAME": 1
+      },
+      "largest_interior_count_region": 5,
+      "sha256": "ce0e365da5e0acc8cf7bf18f0af8db23a99cd84bf36d780e6a88cc30721a31b1",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "counting-3x3",
+      "path": "experiments/corpus/counting-3x3.json",
+      "group": "benchmark-only",
+      "design": "counting",
+      "provenance": "Finalization. Mixed known anchors make a broad count decisive; further overlapping counts, parity, and relations extend the deductions.",
+      "seed": 4830,
+      "size": 3,
+      "initial_revealed": 4,
+      "clue_templates": {
+        "AT_MOST": 1,
+        "EXACTLY": 2,
+        "PARITY": 6
+      },
+      "largest_interior_count_region": 9,
+      "sha256": "2bbeddefb6c55af326efc854584b7cef4cbe7816057cfb24c8aa8a293c26290c",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "branching-3x3",
+      "path": "experiments/corpus/branching-3x3.json",
+      "group": "benchmark-only",
+      "design": "branching",
+      "provenance": "Finalization. Two public clues jointly rule out the False branch; later relations, parity, and counts extend the deductions.",
+      "seed": 4831,
+      "size": 3,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 2,
+        "EXACTLY": 4,
+        "PARITY": 1,
+        "SAME": 2
+      },
+      "largest_interior_count_region": null,
+      "sha256": "9ce4c835bef10986beb30e776280e10721a066e1070faf1a93b90c1b550c1edc",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "counting-4x4",
+      "path": "experiments/corpus/counting-4x4.json",
+      "group": "benchmark-only",
+      "design": "counting",
+      "provenance": "Finalization. Mixed known anchors make a broad count decisive; further overlapping counts, parity, and relations extend the deductions.",
+      "seed": 4840,
+      "size": 4,
+      "initial_revealed": 5,
+      "clue_templates": {
+        "AT_LEAST": 2,
+        "AT_MOST": 3,
+        "DIFFERENT": 1,
+        "EXACTLY": 2,
+        "PARITY": 8
+      },
+      "largest_interior_count_region": 10,
+      "sha256": "754a2db4f4151e8277136b43ffa41766a2fcdc37689b121518ed91d7f63e41d3",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "branching-4x4",
+      "path": "experiments/corpus/branching-4x4.json",
+      "group": "benchmark-only",
+      "design": "branching",
+      "provenance": "Finalization. Two public clues jointly rule out the False branch; later relations, parity, and counts extend the deductions.",
+      "seed": 4841,
+      "size": 4,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 3,
+        "AT_MOST": 2,
+        "DIFFERENT": 2,
+        "EXACTLY": 6,
+        "PARITY": 2,
+        "SAME": 1
+      },
+      "largest_interior_count_region": 5,
+      "sha256": "4b0d2e0ca34197cac34f5f1aff89ede4517ac60cdee73baeacb9c2abf0b26859",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "counting-5x5",
+      "path": "experiments/corpus/counting-5x5.json",
+      "group": "benchmark-only",
+      "design": "counting",
+      "provenance": "Finalization. Mixed known anchors make a broad count decisive; further overlapping counts, parity, and relations extend the deductions.",
+      "seed": 4850,
+      "size": 5,
+      "initial_revealed": 6,
+      "clue_templates": {
+        "AT_LEAST": 8,
+        "AT_MOST": 2,
+        "EXACTLY": 2,
+        "PARITY": 10,
+        "SAME": 3
+      },
+      "largest_interior_count_region": 10,
+      "sha256": "079564326a8ee6173484ba9d96f1b96e4f2e3681e24d0c97b160df7f9af46ef1",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    },
+    {
+      "id": "branching-5x5",
+      "path": "experiments/corpus/branching-5x5.json",
+      "group": "benchmark-only",
+      "design": "branching",
+      "provenance": "Finalization. Two public clues jointly rule out the False branch; later relations, parity, and counts extend the deductions.",
+      "seed": 4851,
+      "size": 5,
+      "initial_revealed": 2,
+      "clue_templates": {
+        "AT_LEAST": 2,
+        "AT_MOST": 5,
+        "DIFFERENT": 2,
+        "EXACTLY": 9,
+        "PARITY": 4,
+        "SAME": 3
+      },
+      "largest_interior_count_region": 5,
+      "sha256": "b1b544e8d08b070747aa804a3517e6e31f98227f12165e8718fc867752eea02c",
+      "validation": {
+        "schema": "valid",
+        "false_clues": 0,
+        "full_clue_primary_assignments": 1,
+        "matches_intended": true,
+        "public_progression": "SOLVED"
+      }
+    }
+  ]
+}

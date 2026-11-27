@@ -30,10 +30,11 @@ uv run --locked --extra preview griductive play
 uv run --locked --extra preview griductive play --demo
 ```
 
-Normal mode connects Controller to the Engine, Logic Agent, CNF Encoder and DPLL.
-Choose Village Square (3×3) or Night Market (4×4), then load one of three
-playable cases in that area. Riverside Pier (5×5) is a read-only layout
-preview. Demo scripts Village Square verdicts for the tutorial.
+Normal mode uses the Engine, Logic Agent, Sinz Sequential Counter encoder and
+recursive DPLL. Choose Village Square (three 3×3 cases), Night Market (three
+4×4 cases), or Riverside Pier (one 5×5 case). The notebook's **Stats** tab
+shows the current public KB and the work done during the current Auto Solve run.
+Demo scripts Village Square verdicts and offers read-only layouts for other cases.
 For a larger window add `--window 1600 900`. See the [preview guide](docs/ui-preview.md).
 
 ## How the system works
@@ -79,18 +80,18 @@ Run `uv run python examples/public_contracts.py` to inspect shared backend input
 
 ## Current status
 
-The six playable cases pass schema, clue truth, primary-only uniqueness and
-progressive solve checks. The experiment set uses these same cases.
+Seven production cases and six benchmark-only cases pass the schema, independent
+clue truth, primary uniqueness and public progression checks.
 
 ```sh
-uv run --locked griductive benchmark-suite --output exports/integration --seed 0 --timeout 30 --uniqueness-timeout 30
+uv sync --locked
+uv run --locked python experiments/scripts/validate_corpus.py
+uv run --locked python experiments/scripts/run_experiments.py --output exports/finalization --timeout 30 --seed 2026
 ```
 
-The suite exports JSON and CSV with initial and maximum CNF sizes, SAT counters,
-gameplay time and terminal states. It measures offline uniqueness separately.
-[Benchmark fields and cases](docs/benchmark.md)
+The experiment runner compares recursive and iterative DPLL and two cardinality
+encoders on a frozen corpus. See the [methodology](docs/benchmark.md),
+[assignment checklist](docs/assignment-checklist.md) and
+[integration notes](docs/integration-status.md).
 
-Report, video and final submission are pending. The checklist records the
-evidence, the explicit-stack DPLL interpretation question and the remaining
-work. [Assignment checklist](docs/assignment-checklist.md)
-[Integration status and AI assistance](docs/integration-status.md)
+The report, demonstration video and submission archive are pending.

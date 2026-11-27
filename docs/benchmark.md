@@ -1,59 +1,79 @@
 # Reproducible benchmarks
 
-Run from the repository root. The suite uses the same deterministic
-Encoder, DPLL and Agent for each case.
+Run from a clean repository checkout with the locked Python dependencies.
 
 ```sh
 uv sync --locked
-uv run --locked griductive benchmark-suite --output exports/integration --seed 0 --timeout 30 --uniqueness-timeout 30
+uv run --locked python experiments/scripts/validate_corpus.py
+uv run --locked python experiments/scripts/run_experiments.py --output exports/finalization --timeout 30 --seed 2026
 ```
 
-| Group | Inputs |
-| --- | --- |
-| Production 3×3 | Village Square (tutorial), Watchmakers' Row, Orchard Gate |
-| Production 4×4 | Night Market, Granary Crossing, Canal Watch |
-| Diagnostic | Ambiguous, inconsistent, unique but stuck, duplicate cells, and the original region fixture |
-| Layout preview | Riverside Pier (5×5), included for diagnosis |
+The runner records its source commit and verifies every corpus file against
+`experiments/manifest.json`. It uses seven production cases (three 3×3, three
+4×4, one 5×5) and six benchmark-only cases. Each size has one counting study
+and one branching study. The manifest records clues, initial reveals, seeds,
+normalized file hashes and validation. The build script documents the puzzle
+construction. The first 5×5 counting draft timed out in corpus validation.
+The construction was adjusted before freeze. Every comparison uses the same
+13 frozen cases.
 
-`suite.json` and `suite.csv` list every outcome and the path to its individual
-result under the output directory. Each case has `result.json` (including the
-accepted deduction trace), `summary.csv`, and `cnf-steps.csv`. Results and
-runtime data are ignored by Git. The suite records failures and continues.
+| Configuration | DPLL search | Cardinality constraints |
+| --- | --- | --- |
+| A, production | Recursive | Sinz Sequential Counter |
+| B, SAT comparison | Iterative explicit stack | Sinz Sequential Counter |
+| C, CNF comparison | Recursive | Combinatorial subsets |
 
-Use the injectable single-case command for extra investigation.
+All three use the real Engine, Controller and Agent. Both DPLL searches select
+the smallest unresolved variable and try False first. C stops with
+`RESOURCE_LIMIT` if a KB would exceed 50,000 clauses. Both solvers preserve
+cancellation and timeout. A recursive depth failure is `RECURSION_LIMIT`.
 
-```sh
-uv run --locked griductive benchmark puzzles/tutorial-3x3.json --backend griductive.benchmark.backends:build_student_backend --output exports/tutorial --timeout 30
-```
+## Protocol and fields
 
-The single-case runner without `--backend` records a deliberately unmeasured
-baseline. It has no SAT recorder available. It does not affect normal play.
-
-## Gameplay fields
+Each configuration uses the same seeded, shuffled case order. The three
+configurations run serially. Each case has five timing runs followed by one
+separate tracemalloc run, with a fresh Python process per run. The gameplay
+budget is 30 seconds and includes loading and encoding. A separate process
+guard is 105 seconds at the default settings. The memory run has the same
+gameplay budget. tracemalloc reports peak Python-traced allocation rather than
+total process RSS. It adds overhead, so its wall time stays out of timing
+summaries. Power mode and system scheduling can affect short measurements.
 
 | Field | Meaning |
 | --- | --- |
-| `puzzle_id`, `board_size`, `initial_revealed` | Case ID from the loaded puzzle, side length, and number of open cards before deduction. These are empty if loading fails. |
-| `cnf_steps` | One base CNF size per successfully measured public revision. Includes known-status units and active clues. Excludes temporary assumption units. Counts are per revision. |
-| `initial_cnf` and `final_cnf` | Revision zero and the last measured snapshot. A timeout may prevent measuring the terminal revision. |
-| `peak_cnf` | Independent maxima over observed revisions, with flat `peak_*` columns in CSV. These counts can come from different revisions. |
-| `sat_calls`, `completed_sat_calls` | Calls attempted through the recorder and calls returning a validated result. Includes both polarities and the base query, plus acceptance rechecks and terminal investigations when attempted. |
-| `decisions`, `propagations`, `backtracks`, `solver_runtime_seconds` | Sums of per-query statistics. One decision is one attempted branch, one propagation is a newly assigned unit, and a backtrack is one failed branch. Counters are null if measurements are missing or incomplete. A recorded TIMEOUT result can include partial search work. |
-| `accepted_steps` and `deduction_trace` | Count and evidence for accepted reveals. Steps exclude the initially open cards and rejections. Each accepted entry contains its step, active clue IDs, SAT queries, verdict, and newly revealed clue. |
-| `runtime_seconds` | Gameplay wall time. Includes loading, encoding observed CNFs, Agent encoding and SAT calls, recorder validation, and Engine/Controller processing. Excludes GUI animation, offline validation and export writes. |
-| `terminal_state` and `error` | Solved, stuck, inconsistent, timeout, cancelled, unavailable, error, or explicit Engine rejection. Exceptions record type and message. |
-| `environment`, `config`, `seed` | Measured Python/platform details, deterministic solver choices, cost scope, time budget and requested seed. The supplied solver does not use randomness. |
+| `cnf_steps` | Base CNF sizes by measured revision. Includes active clues and known verdict units. Temporary assumptions are omitted. |
+| `initial_cnf`, `final_cnf`, `peak_cnf` | Revision 0, last measured revision, and independent per-field maxima. A failure can stop before the final board is measured. |
+| `sat_calls`, `completed_sat_calls`, `conclusive_sat_calls` | Attempts, validated returns (including interruption), and SAT or UNSAT returns. All Agent queries and Engine rechecks are metered. |
+| `decisions`, `propagations`, `backtracks` | Attempted branches, new unit assignments and failed branch returns. Sums include available terminal work. `metrics_available` identifies complete records. |
+| `solver_runtime_seconds` | Sum of SAT call times, including normalization and complete model construction. |
+| `gameplay_encoding_seconds`, `metric_encoding_seconds` | Sum of actual Agent encoding time and, separately, time re-encoding each snapshot for CNF size. |
+| `runtime_seconds` | Wall time including load, public game loop, Agent/metric encoding, SAT, model validation and Engine updates. Excludes process startup, trace projection, offline uniqueness, export and GUI. |
+| `accepted_steps` and traces | Actual reveals after the initial state. Accepted traces include step, active clues, SAT queries, verdict and newly revealed clue. Terminal traces retain available unsuccessful work. |
+| `sat_result_digest` | Ordered digest of outcomes, validated complete models and search counts, excluding timing. A and B use identical formulas and assumptions. |
 
-The gameplay timeout is a total cooperative budget. Each Auto Solve step receives
-the remaining time. The Controller takes time already spent finding the move
-out of the budget for the acceptance check. These are cooperative timeouts.
+E1 uses A. E2 pairs A and B and E3 pairs A and C by case and repetition. A's
+measurements are reused. Summary medians and inclusive-quartile IQRs use solved
+timing runs with available measurements. Ratios use solved pairs. Every run,
+including a failure, remains visible in the raw data and outcome counts.
+Offline uniqueness has a separate 30-second budget and runs with configuration
+A. Its timing includes full-clue encoding and both SAT queries, after loading
+and independent truth validation.
 
-## Offline fields
+## Evidence
 
-The suite checks the full clue set after gameplay. It evaluates each clue
-directly against the stored assignment, then measures the primary-only
-uniqueness check. `offline_validation` records the independent time limit,
-elapsed uniqueness time, SAT-call count, false clue IDs, and whether a unique
-SAT witness matches the stored labels. A unique full-clue solution can still
-stall when the initial public clues prove no move. Gameplay timing and counters
-exclude all of these offline calls.
+The runner writes `environment.json`, `raw-runs.jsonl`, `summary.csv`,
+`summary.json`, `validation.json`, `diagnostics.json` and
+`traces/deductions.jsonl.gz`. `environment.json` records the source commit,
+versions, CPU, RAM, budgets, seeds, operating system and execution order.
+The diagnostic file keeps invalid, inconsistent, ambiguous, unique-but-stuck
+and preview cases apart from the comparison corpus. It separately records
+synthetic cancellation, timeout, recursion-depth and encoding-limit checks.
+
+For a quick check of the production cases and diagnostic fixtures, use
+the original smaller exporter. It saves a result, trace and per-revision
+CSV for each case.
+
+```sh
+uv run --locked griductive benchmark-suite --output exports/integration --seed 0 --timeout 30 --uniqueness-timeout 30
+uv run --locked griductive benchmark puzzles/tutorial-3x3.json --backend griductive.benchmark.backends:build_student_backend --output exports/tutorial --timeout 30
+```

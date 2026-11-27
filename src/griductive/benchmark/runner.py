@@ -6,14 +6,16 @@ import platform
 import sys
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
+from hashlib import sha256
 from math import isfinite
 from pathlib import Path
 from time import perf_counter
 
 from griductive import __version__
 from griductive.application.controller import Controller
-from griductive.domain.contracts import CancelCheck, Encoder, LogicAgent, SATSolver
-from griductive.domain.models import BackendNotReady, BoardStatus
+from griductive.benchmark.variants.combinatorial_encoder import EncodingLimitExceeded
+from griductive.domain.contracts import CancelCheck, EncodedKB, Encoder, LogicAgent, SATSolver
+from griductive.domain.models import BackendNotReady, BoardStatus, PublicState
 from griductive.game.engine import SubmitStatus
 from griductive.sat.models import CNF, SATOutcome, SATResult, validate_sat_result
 
@@ -24,6 +26,23 @@ class QueryRecorder:
 
     results: list[SATResult] = field(default_factory=list)
     attempted_calls: int = 0
+    gameplay_encoding_seconds: float | None = None
+
+    def wrap_encoder(self, encoder: Encoder) -> Encoder:
+        recorder = self
+
+        class MeteredEncoder:
+            def encode_public_state(self, state: PublicState) -> EncodedKB:
+                started = perf_counter()
+                try:
+                    return encoder.encode_public_state(state)
+                finally:
+                    elapsed = perf_counter() - started
+                    recorder.gameplay_encoding_seconds = (
+                        recorder.gameplay_encoding_seconds or 0.0
+                    ) + elapsed
+
+        return MeteredEncoder()
 
     def wrap(self, solver: SATSolver) -> SATSolver:
         recorder = self
@@ -55,7 +74,7 @@ class QueryRecorder:
 class BenchmarkBackend:
     encoder: Encoder
     agent: LogicAgent
-    configuration: dict[str, str | bool] = field(default_factory=dict)
+    configuration: dict[str, str | int | bool] = field(default_factory=dict)
 
 
 BackendFactory = Callable[[QueryRecorder, int], BenchmarkBackend]
@@ -75,7 +94,6 @@ def run_benchmark(
     """
     if not isfinite(timeout_seconds) or timeout_seconds <= 0:
         raise ValueError("Timeout must be positive and finite.")
-    started = perf_counter()
     recorder = QueryRecorder()
     record = {
         "schema_version": "1.0",
@@ -101,10 +119,16 @@ def run_benchmark(
         "accepted_steps": 0,
         "sat_calls": None,
         "completed_sat_calls": None,
+        "conclusive_sat_calls": None,
+        "validated_sat_models": None,
+        "sat_outcomes": None,
+        "sat_result_digest": None,
         "decisions": None,
         "propagations": None,
         "backtracks": None,
         "solver_runtime_seconds": None,
+        "gameplay_encoding_seconds": None,
+        "metric_encoding_seconds": None,
         "runtime_seconds": None,
         "cnf_steps": [],
         "initial_cnf": None,
@@ -113,7 +137,9 @@ def run_benchmark(
         "offline_uniqueness": "NOT_RUN",
         "metrics_available": False,
         "deduction_trace": [],
+        "terminal_trace": None,
     }
+    started = perf_counter()
     controller = None
     backend = None
     try:
@@ -130,7 +156,13 @@ def run_benchmark(
                 if perf_counter() - started >= timeout_seconds:
                     record["terminal_state"] = "TIMEOUT"
                     break
-                encoded = backend.encoder.encode_public_state(state)
+                encoding_started = perf_counter()
+                try:
+                    encoded = backend.encoder.encode_public_state(state)
+                finally:
+                    record["metric_encoding_seconds"] = (
+                        record["metric_encoding_seconds"] or 0.0
+                    ) + (perf_counter() - encoding_started)
                 size = {
                     "revision": state.token.revision,
                     "primary_variables": len(encoded.primary_variables),
@@ -151,11 +183,16 @@ def run_benchmark(
                     break
                 remaining = timeout_seconds - (perf_counter() - started)
                 step = controller.solve_one_step(timeout_seconds=max(0.0, remaining))
-                if step.submission is None:
-                    record["terminal_state"] = step.reasoning.status.value
-                    break
-                if step.submission.status != SubmitStatus.ACCEPTED:
-                    record["terminal_state"] = step.submission.status.value
+                if step.submission is None or step.submission.status != SubmitStatus.ACCEPTED:
+                    record["terminal_trace"] = {
+                        "investigation": step.reasoning.trace,
+                        "verification": step.submission.trace if step.submission else None,
+                    }
+                    record["terminal_state"] = (
+                        step.submission.status.value
+                        if step.submission
+                        else step.reasoning.status.value
+                    )
                     break
                 state = controller.get_public_state()
             if any(item.outcome == SATOutcome.BACKEND_NOT_READY for item in recorder.results):
@@ -166,6 +203,9 @@ def run_benchmark(
                 and len(recorder.results) == recorder.attempted_calls
             ):
                 record["metrics_available"] = True
+    except EncodingLimitExceeded as error:
+        record["terminal_state"] = "RESOURCE_LIMIT"
+        record["error"] = {"type": type(error).__name__, "message": str(error)}
     except BackendNotReady as error:
         record["terminal_state"] = "BACKEND_NOT_READY"
         record["error"] = {"type": type(error).__name__, "message": str(error)}
@@ -173,13 +213,18 @@ def run_benchmark(
         record["terminal_state"] = "ERROR"
         record["error"] = {"type": type(error).__name__, "message": str(error)}
     finally:
+        record["runtime_seconds"] = perf_counter() - started
+        if record["terminal_trace"] is not None:
+            record["terminal_trace"] = {
+                name: asdict(trace) if trace else None
+                for name, trace in record["terminal_trace"].items()
+            }
         if controller is not None:
             record["deduction_trace"] = [asdict(entry) for entry in controller.get_trace()]
             try:
                 record["accepted_steps"] = controller.get_public_state().accepted_steps
             except ValueError:
                 pass  # A failed initial load has no board state.
-        record["runtime_seconds"] = perf_counter() - started
         if record["cnf_steps"]:
             record["peak_cnf"] = {
                 name: max(row[name] for row in record["cnf_steps"])
@@ -188,10 +233,35 @@ def run_benchmark(
         if recorder.attempted_calls or (backend and backend.configuration):
             record["sat_calls"] = recorder.attempted_calls
             record["completed_sat_calls"] = len(recorder.results)
-            if record["metrics_available"]:
+            record["gameplay_encoding_seconds"] = recorder.gameplay_encoding_seconds
+            measured = [
+                item for item in recorder.results if item.outcome != SATOutcome.BACKEND_NOT_READY
+            ]
+            if measured or record["sat_calls"] == 0:
+                outcomes = {}
+                digest = sha256()
+                for item in measured:
+                    outcomes[item.outcome.value] = outcomes.get(item.outcome.value, 0) + 1
+                    stats = item.stats
+                    digest.update(
+                        repr(
+                            (
+                                item.outcome.value,
+                                item.assignment,
+                                stats.decisions,
+                                stats.propagations,
+                                stats.backtracks,
+                            )
+                        ).encode("ascii")
+                    )
+                record["sat_outcomes"] = outcomes
+                record["sat_result_digest"] = digest.hexdigest()
+                record["validated_sat_models"] = outcomes.get("SAT", 0)
+                record["conclusive_sat_calls"] = outcomes.get("SAT", 0) + outcomes.get("UNSAT", 0)
+            if measured:
                 for name in ("decisions", "propagations", "backtracks", "runtime_seconds"):
                     key = "solver_runtime_seconds" if name == "runtime_seconds" else name
-                    record[key] = sum(getattr(item.stats, name) for item in recorder.results)
+                    record[key] = sum(getattr(item.stats, name) for item in measured)
     return record
 
 
@@ -215,7 +285,9 @@ def export_results(record: dict, output_dir: str | Path) -> tuple[Path, Path, Pa
 
 def summary_record(record: dict) -> dict:
     summary = {
-        key: value for key, value in record.items() if key not in ("cnf_steps", "deduction_trace")
+        key: value
+        for key, value in record.items()
+        if key not in ("cnf_steps", "deduction_trace", "terminal_trace")
     }
     for scope in ("initial", "final", "peak"):
         counts = record[f"{scope}_cnf"] or {}

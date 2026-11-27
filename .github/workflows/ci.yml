@@ -32,3 +32,18 @@ jobs:
         run: uv run pytest -m handoff -q
       - run: uv run python scripts/check_onboarding.py
       - run: uv build --no-sources
+
+  gui:
+    runs-on: ubuntu-latest
+    env:
+      UV_PYTHON: '3.11'
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: '0.13.1'
+      - run: uv sync --locked --extra preview
+      - run: uv run --locked --extra preview python -c "import pygame"
+      - run: uv run --locked --extra preview pytest tests/handoff/test_gui.py -q
