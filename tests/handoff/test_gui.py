@@ -70,6 +70,15 @@ class Session:
     def display(self):
         return self.pygame.display.get_surface()
 
+    @property
+    def references(self):
+        focus = self.app.clue_focus
+        if focus is None:
+            return ()
+        return tuple(
+            cell for cell in self.state.board.cell_ids if cell in focus.direct | focus.members
+        )
+
     def target(self, action, value=None):
         return next(
             (
@@ -132,7 +141,7 @@ class Session:
 @pytest.mark.parametrize("size", [(1280, 720), (1600, 900)])
 def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, size):
     def route(session):
-        from griductive.ui.style import AMBER, GREEN, PAPER
+        from griductive.ui.style import GREEN, PAPER, REGION_BLUE
 
         app = session.app
         assert app.demo and session.display.get_size() == size
@@ -154,9 +163,9 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert tuple(clue.id for clue in initial.revealed_clues) == ("clue-A1",)
 
         yield session.click("clue-marker", "clue-A1")
-        assert app.selected == "A1" and app.references == ("B1",) and app.guide_step == 1
+        assert app.selected == "A1" and session.references == ("B1",) and app.guide_step == 1
         yield session.click("card", "B1")
-        assert app.active_clue == "clue-A1" and app.guide_step == 2 and app.action_card == "B1"
+        assert app.clue_focus is None and app.guide_step == 2 and app.action_card == "B1"
         rect = session.target("card", "B1")
         panel = session.target("panel")
         assert not panel.colliderect(rect) and app.view.canvas.get_rect().contains(panel)
@@ -198,7 +207,7 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         yield from session.wait_until(lambda: app.pending is None)
         assert session.state.accepted_steps == session.state.token.revision == 1
         assert app.selected == "B1" and app.active_clue == "clue-B1"
-        assert app.references == ("C1",) and app.guide_step == 3 and app.hint_cell is None
+        assert session.references == ("C1",) and app.guide_step == 3 and app.hint_cell is None
         assert app.action_card is None and session.target("clue", "clue-B1")
         assert [clue.text for clue in session.state.revealed_clues] == [
             "Ben is criminal.",
@@ -208,12 +217,12 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert len(app.controller.get_trace()) == 1 and session.state.accepted_steps == 1
 
         yield session.click("card", "A1")
-        assert app.active_clue == "clue-A1" and app.references == ("B1",)
+        assert app.active_clue == "clue-A1" and session.references == ("B1",)
         yield session.click("clue-marker", "clue-B1")
-        assert app.selected == "B1" and app.references == ("C1",) and app.guide_step == 4
+        assert app.selected == "B1" and session.references == ("C1",) and app.guide_step == 4
         yield session.click("tab", "clues")
         yield session.click("clue", "clue-A1")
-        assert app.selected == "A1" and app.references == ("B1",)
+        assert app.selected == "A1" and session.references == ("B1",)
         yield session.click("tab", "clues")
         yield session.click("clue", "clue-B1")
         assert app.selected == "B1" and not app.guide_visible and app.speech is None
@@ -243,7 +252,7 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         yield session.click("restart")
         assert session.state.token.session != initial.token.session
         assert session.state.known == initial.known and session.state.accepted_steps == 0
-        assert not app.references and app.controller.get_trace() == ()
+        assert not session.references and app.controller.get_trace() == ()
 
         if size[0] == 1280:
             for step, (_, move) in enumerate(tutorial_script(), 1):
@@ -278,7 +287,7 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert sum(name == "card" for _, name, _ in app.view.hits) == 16
         assert session.target("hint") is None and session.target("auto") is None
         yield session.click("clue-marker", "clue-A1")
-        assert app.references == ("B1", "C1", "B2")
+        assert session.references == ("B1", "C1", "B2")
         yield session.click("cases")
 
         yield from session.select_case(2)
@@ -289,9 +298,10 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert {entry.verdict for entry in session.state.known} == set(Verdict)
         yield session.click("clue-marker", "clue-A1")
         assert app.selected == "A1" and app.active_clue == "clue-A1"
-        assert app.references == ("A1", "B1", "C1", "D1", "E1")
+        assert session.references == ("A1", "B1", "C1", "D1", "E1")
         rect = session.target("card", "A1")
-        assert canvas.get_at((rect.right - 13, rect.y + 11))[:3] == AMBER
+        member = session.target("card", "B1")
+        assert canvas.get_at((member.centerx, member.y + 1))[:3] == REGION_BLUE
         assert canvas.get_at((rect.centerx, rect.y + 1))[:3] == PAPER
         assert session.target("clue-marker", "clue-A1")
         assert GREEN in {
@@ -308,9 +318,12 @@ def test_demo_launcher_through_case_closed_and_larger_layouts(pygame_session, si
         assert app.active_clue == "clue-D5" and session.target("clue", "clue-D5")
         yield session.click("tab", "clues")
         yield session.key("page down")
-        assert app.scroll > 0
+        paged_down = app.scroll
+        assert paged_down > 0
         yield session.key("page up")
-        assert app.scroll == 0
+        assert app.scroll == max(0, paged_down - app.view.record_area.height + 26)
+        yield session.click("card", "A1")
+        assert app.scroll == 0 and app.active_clue == "clue-A1"
 
     def start():
         assert main(["play", "--demo", "--window", *map(str, size)]) == 0
@@ -335,7 +348,7 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
         if size[0] == 1280:
             session.capture("02-initial-village")
         yield session.click("clue-marker", "clue-A1")
-        assert app.references == ("B1",)
+        assert session.references == ("B1",)
         yield session.click("hint")
         assert app.speech.line == "Checking the clues…"
         yield from session.wait_until(lambda: app.hint_ready_at is None)
@@ -364,19 +377,19 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
         yield from session.wait_until(lambda: app.pending is None)
         assert session.state.accepted_steps == 1 and app.active_clue == "clue-B1"
         assert len(session.state.known) == len(initial.known) + 1
-        assert app.references == ("C1",)
+        assert session.references == ("C1",)
         assert len(app.controller.get_trace()[0].reasoning.queries) == 17
         if size[0] == 1280:
             session.capture("03-open-card")
         played = session.state
         yield session.click("card", "C1")
-        yield session.click("mark")
+        yield session.click("mark", "C1")
         yield session.click("mark-color", "Sky")
         assert session.state == played and app.marks == {"C1": "Sky"}
         if size[0] == 1280:
             session.capture("07-marked-card")
         yield session.click("clue-marker", "clue-B1")
-        assert app.selected == "B1" and app.references == ("C1",)
+        assert app.selected == "B1" and session.references == ("C1",)
         if size[0] == 1280:
             session.capture("04-selected-clue")
         yield session.click("hint")
@@ -389,7 +402,7 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
         yield session.click("next-hint")
         yield session.key("space")
         assert app.hint_cell == "C1" and app.hint_stage == 2
-        assert app.selected == "B1" and app.references == ("C1",)
+        assert app.selected == "B1" and session.references == ("C1",)
         assert session.state == played and app.marks == {"C1": "Sky"}
         if size[0] == 1280:
             session.capture("06-hint-next-step")
@@ -417,20 +430,20 @@ def test_normal_launcher_uses_real_reasoning_through_completion(pygame_session, 
         assert initial_market.board.puzzle_id == "night-market-4x4" and not app.marks
         assert app.backend == ReasoningStatus.READY and session.target("hint")
         yield session.click("clue-marker", "clue-A1")
-        assert app.references == ("B1", "C1", "B2")
+        assert session.references == ("B1", "C1", "B2")
         yield session.click("card", "B1")
         yield session.click("verdict", Verdict.CRIMINAL)
         yield from session.wait_until(lambda: app.pending is None)
         assert session.state.accepted_steps == 1
-        assert app.active_clue == "clue-B1" and app.references == ("B2", "C2")
+        assert app.active_clue == "clue-B1" and session.references == ("B2", "C2")
         session.capture(f"08-night-market-{size[0]}")
-        yield session.click("mark")
+        yield session.click("mark", "B1")
         yield session.click("mark-color", "Mint")
         assert app.marks == {"B1": "Mint"}
-        yield session.click("mark")
+        yield session.click("mark", "B1")
         yield session.click("clear-mark")
         assert not app.marks
-        yield session.click("mark")
+        yield session.click("mark", "B1")
         yield session.click("mark-color", "Gold")
         assert app.marks == {"B1": "Gold"}
         yield session.click("restart")
@@ -582,7 +595,7 @@ def test_auto_step_and_interruption_through_launcher(pygame_session, interrupt):
         assert session.state == expected == controller.get_public_state()
         assert expected.accepted_steps == (1 if interrupt == "stop" else 0)
         assert len(controller.get_trace()) == expected.accepted_steps
-        assert app.active_clue == ("clue-B1" if interrupt == "stop" else None)
+        assert app.active_clue is None
         if interrupt == "stop":
             yield from session.wait_until(lambda: app.stopped_auto is None)
             assert app.auto_stats.status == "Stopped" and app.auto_stats.accepted == 1
@@ -701,7 +714,7 @@ def test_riverside_live_stats_exact_through_completion(pygame_session, size, mon
         assert app.knowledge == app.controller.knowledge_counts(initial)
         assert app.knowledge.primary_variables == 25 and app.knowledge.active_clues == 3
         yield session.click("card", "A1")
-        assert app.references == ("A1", "B1", "C1", "D1", "E1")
+        assert session.references == ("A1", "B1", "C1", "D1", "E1")
         session.capture(f"riverside-board-{size[0]}")
         yield session.click("hint")
         yield from session.wait_until(lambda: app.hint_stage == 1)
@@ -720,6 +733,7 @@ def test_riverside_live_stats_exact_through_completion(pygame_session, size, mon
         yield session.click("start-auto")
         assert app.tab == "stats"
         yield from session.wait_until(lambda: app.auto_stats.accepted >= 1)
+        assert app.tab == "stats" and app.selected == "B1" and app.active_clue == "clue-B1"
         session.capture(f"riverside-stats-running-{size[0]}")
         yield session.click("tab", "history")
         yield from session.wait_until(lambda: app.auto_stats.accepted >= 2)
@@ -750,6 +764,15 @@ def test_riverside_live_stats_exact_through_completion(pygame_session, size, mon
             sum(query.result.stats.runtime_seconds for query in queries)
         )
         assert run.reasoning_seconds >= run.sat_seconds > 0
+
+        yield session.click("card", "E5")
+        assert app.tab == "clues" and app.active_clue == "clue-E5" and app.scroll > 0
+        assert session.target("clue", "clue-E5") and session.target("mark", "E5")
+        session.capture(f"riverside-many-clues-{size[0]}")
+        yield session.click("clue", "clue-E5")
+        assert app.selected == "E5"
+        yield session.click("card", "A1")
+        assert app.scroll == 0 and app.active_clue == "clue-A1"
         yield session.click("restart")
         assert app.auto_stats is None and app.knowledge == app.controller.knowledge_counts(initial)
 
@@ -803,3 +826,231 @@ def test_stats_keep_terminal_verification_queries(pygame_session):
         assert not app.auto_stats.partial_sat and not app.auto_stats.partial_reasoning
 
     pygame_session(route, lambda: launch(controller))
+
+
+def test_clue_focus_uses_structured_roles_and_exact_intersections(puzzle_path):
+    from griductive.domain.models import Clue, ClueKind, Parity, Region, RegionKind
+    from griductive.game.puzzle import load_puzzle
+    from griductive.ui.interaction import ClueFocus
+
+    board = load_puzzle(puzzle_path).board
+    for kind in (ClueKind.FACT, ClueKind.SAME, ClueKind.DIFFERENT):
+        targets = ("A1",) if kind == ClueKind.FACT else ("A1", "C3")
+        focus = ClueFocus.from_clue("A1", Clue("choice", kind, targets=targets), board)
+        assert focus.role("A1") == "owner"
+        assert focus.direct == set(targets) and not focus.members
+        assert focus.role("C3") == ("unrelated" if len(targets) == 1 else "direct")
+
+    row = Region(RegionKind.ROW, row=2)
+    column = Region(RegionKind.COLUMN, column="C")
+    cells = Region(RegionKind.CELLS, cells=("A2", "B2", "C2"))
+    for region, expected in (
+        (row, {"A2", "B2", "C2"}),
+        (column, {"C1", "C2", "C3"}),
+        (cells, {"A2", "B2", "C2"}),
+    ):
+        focus = ClueFocus.from_clue(
+            "A1", Clue("count", ClueKind.EXACTLY, region=region, k=1), board
+        )
+        assert not focus.direct and focus.members == expected
+        assert all(focus.role(cell) == "member" for cell in expected)
+
+    neighbor_pair = Region(
+        RegionKind.INTERSECTION,
+        regions=(
+            Region(RegionKind.NEIGHBORS, center="A1"),
+            Region(RegionKind.NEIGHBORS, center="C1"),
+        ),
+    )
+    intersection = Region(RegionKind.INTERSECTION, regions=(neighbor_pair, row))
+    for kind in (ClueKind.EXACTLY, ClueKind.AT_LEAST, ClueKind.AT_MOST, ClueKind.PARITY):
+        focus = ClueFocus.from_clue(
+            "A1", Clue("overlap", kind, region=intersection, parity=Parity.ODD), board
+        )
+        assert focus.direct == {"A1", "C1"}
+        assert focus.members == {"B2"}
+        assert [focus.role(id_) for id_ in ("A1", "C1", "B2", "B1")] == [
+            "owner",
+            "direct",
+            "member",
+            "unrelated",
+        ]
+
+
+@pytest.mark.parametrize("demo", [False, True])
+def test_launch_modes_label_only_demo_and_layout(pygame_session, monkeypatch, demo):
+    from griductive.ui.view import PreviewView
+
+    labels = []
+    draw, text, pill = PreviewView.draw, PreviewView.text, PreviewView.pill
+
+    def draw_labels(view, app, mouse):
+        labels.clear()
+        draw(view, app, mouse)
+
+    def note_text(view, value, *args, **kwargs):
+        labels.append(value)
+        return text(view, value, *args, **kwargs)
+
+    def note_pill(view, value, *args, **kwargs):
+        labels.append(value)
+        return pill(view, value, *args, **kwargs)
+
+    monkeypatch.setattr(PreviewView, "draw", draw_labels)
+    monkeypatch.setattr(PreviewView, "text", note_text)
+    monkeypatch.setattr(PreviewView, "pill", note_pill)
+
+    def route(session):
+        assert ("Demo mode" in labels) == demo
+        assert "Normal mode" not in labels
+        yield session.click("play")
+        assert ("Demo mode" in labels) == demo
+        assert "Normal mode" not in labels
+        yield session.click("area", 2)
+        assert not any("Normal mode" in label for label in labels)
+        yield session.click("case", 2)
+        assert ("Layout preview" in labels) == demo
+        assert "Normal mode" not in labels
+        yield session.click("board")
+        subtitle = "5 × 5  ·  Layout preview" if demo else "5 × 5"
+        assert subtitle in labels
+        assert not any("Normal mode" in label for label in labels)
+
+    pygame_session(route, lambda: main(["play", "--demo"] if demo else ["play"]))
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (1600, 900)])
+def test_polished_clue_focus_and_shared_annotations(pygame_session, size):
+    from griductive.ui.interaction import MARK_COLORS, REVIEWED
+    from griductive.ui.style import AMBER, PAPER, REGION_BLUE
+    from griductive.ui.view import NOTEBOOK, REVIEW_COLOR
+
+    def route(session):
+        app = session.app
+        width = size[0]
+        session.capture(f"title-{width}")
+        yield session.click("play")
+        session.capture(f"areas-{width}")
+        yield session.click("area", 0)
+        session.capture(f"cases-{width}")
+        yield session.click("case", 0)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        before = session.state
+        board = app.view.canvas
+
+        def pixel(cell, top=False):
+            rect = app.view.card_rects[cell]
+            pos = (rect.centerx, rect.y + 1) if top else (rect.right - 12, rect.bottom - 14)
+            return board.get_at(pos)[:3]
+
+        def badge(cell):
+            rect = app.view.card_rects[cell]
+            return board.get_at((rect.right - 30, rect.y + 10))[:3]
+
+        def notebook_mark(cell):
+            rects = [
+                r for r, action, target in app.view.hits if action == "mark" and target == cell
+            ]
+            rect = next(r for r in rects if r.x >= NOTEBOOK.x)
+            return board.get_at((rect.x + 9, rect.centery - 2))[:3]
+
+        def click_mark(cell, *, sidebar):
+            rect = next(
+                r
+                for r, name, target in app.view.hits
+                if name == "mark" and target == cell and (r.x >= NOTEBOOK.x) == sidebar
+            )
+            return session.pygame.event.Event(
+                session.pygame.MOUSEBUTTONDOWN, button=1, pos=session.position(rect)
+            )
+
+        assert app.tab == "clues" and session.target("clue", "clue-A1")
+        assert not session.target("tab", "details") and not session.target("clue", "clue-B1")
+        before_dim = pixel("C1")
+        yield session.click("tab", "history")
+        yield session.click("card", "A1")
+        assert app.tab == "clues" and app.selected == "A1" and app.active_clue == "clue-A1"
+        assert pixel("A1", top=True) == PAPER and pixel("B1", top=True) == AMBER
+        assert sum(pixel("C1")) < sum(before_dim) and session.target("card", "C1")
+        session.capture(f"fact-clue-sync-{width}")
+
+        yield session.click("clear-focus")
+        assert app.clue_focus is None and pixel("C1") == before_dim
+        yield session.click("clue", "clue-A1")
+        assert app.selected == "A1" and app.active_clue == "clue-A1"
+        for color in MARK_COLORS:
+            yield click_mark("A1", sidebar=True)
+            assert app.mark_target == "A1" and session.target("mark-reviewed")
+            if color == "Plum":
+                session.capture(f"mark-palette-{width}")
+            yield session.click("mark-color", color)
+            assert app.marks == {"A1": color}
+            assert badge("A1") == notebook_mark("A1") == MARK_COLORS[color]
+        session.capture(f"color-mark-both-{width}")
+
+        yield click_mark("A1", sidebar=False)
+        yield session.click("mark-reviewed")
+        assert app.marks == {"A1": REVIEWED} and app.active_clue == "clue-A1"
+        assert badge("A1") == notebook_mark("A1") == REVIEW_COLOR
+        session.capture(f"reviewed-both-{width}")
+
+        yield session.click("card", "B1")
+        assert app.clue_focus is None and session.target("verdict", Verdict.CRIMINAL)
+        yield click_mark("B1", sidebar=False)
+        assert app.action_card is None and not session.target("mark-reviewed")
+        yield session.click("mark-color", "Gold")
+        assert not session.target("clue", "clue-B1") and session.state == before and not app.trace
+        yield session.click("tab", "stats")
+        assert app.marks == {"A1": REVIEWED, "B1": "Gold"}
+        yield session.click("card", "B1")
+        yield session.click("verdict", Verdict.CRIMINAL)
+        yield from session.wait_until(lambda: app.pending is None and not app.animating)
+        assert session.state.accepted_steps == 1 and app.marks["B1"] == "Gold"
+        assert app.trace[-1].reasoning.active_clue_ids == ("clue-A1",)
+        assert app.tab == "clues" and app.selected == "B1" and session.target("clue", "clue-B1")
+        assert badge("B1") == notebook_mark("B1") == MARK_COLORS["Gold"]
+        session.capture(f"open-and-closed-portraits-{width}")
+
+        yield click_mark("A1", sidebar=True)
+        assert app.selected == "B1" and app.active_clue == "clue-B1"
+        yield session.click("mark-color", "Mint")
+        assert app.marks["A1"] == "Mint"
+        yield click_mark("A1", sidebar=True)
+        yield session.click("clear-mark")
+        assert "A1" not in app.marks
+        yield session.click("cases")
+        yield session.click("leave")
+        assert not app.marks
+        yield from session.select_case(6)
+        yield session.click("board")
+        yield from session.wait_until(lambda: app.pending is None)
+        assert not app.marks and session.state.board.puzzle_id == "canal-watch-4x4"
+        yield session.click("card", "A1")
+        assert app.clue_focus.role("A1") == "owner"
+        assert app.clue_focus.role("B1") == "direct"
+        assert app.clue_focus.role("C2") == "member"
+        assert app.clue_focus.role("D4") == "unrelated"
+        assert [pixel(cell, top=True) for cell in ("A1", "B1", "C2")] == [PAPER, AMBER, REGION_BLUE]
+        session.capture(f"neighbor-clue-roles-{width}")
+        yield session.click("card", "D4")
+        assert app.clue_focus is None and session.target("verdict", Verdict.INNOCENT)
+
+    pygame_session(route, lambda: main(["play", "--window", *map(str, size)]))
+
+
+def test_villager_cache_preserves_alpha_at_open_and_closed_card_sizes(pygame_session):
+    from griductive.ui.style import atlas, villager
+
+    def route(session):
+        assert atlas("cast-lantern").get_size() == atlas("cast-lantern-cutouts").get_size()
+        for index in range(16):
+            for size in (26, 73):
+                cutout = villager(index, size)
+                assert cutout.get_size() == (size, size) and cutout is villager(index, size)
+                filled = session.pygame.mask.from_surface(cutout, 10).count()
+                assert 0 < filled < size**2
+
+        yield session.click("play")
+
+    pygame_session(route, lambda: main(["play"]))

@@ -15,6 +15,7 @@ PAPER = (245, 234, 213)
 TEXT = (228, 232, 231)
 MUTED = (187, 196, 201)
 AMBER = (244, 188, 107)
+REGION_BLUE = (128, 182, 236)
 GREEN = (161, 224, 191)
 RED = (255, 170, 164)
 ART = Path(__file__).with_name("art")
@@ -159,6 +160,14 @@ def shade(strength: int) -> pygame.Surface:
 
 
 @lru_cache(maxsize=8)
+def card_shade(size: tuple[int, int]) -> pygame.Surface:
+    """Mute one card without changing the contrast of the surrounding board."""
+    overlay = pygame.Surface(size, pygame.SRCALPHA)
+    pygame.draw.rect(overlay, (9, 14, 23, 90), overlay.get_rect(), border_radius=9)
+    return overlay
+
+
+@lru_cache(maxsize=8)
 def backdrop(key: str, strength: int) -> pygame.Surface:
     """Compose a full-size scene and its shade once instead of every frame."""
     image = cover(key, *SIZE).copy()
@@ -190,10 +199,10 @@ def guide_cutout(key: str, height: int) -> pygame.Surface:
 @lru_cache(maxsize=96)
 def villager(index: int, size: int) -> pygame.Surface:
     """Crop each painted bust from the four-by-four atlas."""
-    atlas_image = atlas("cast-lantern")
+    atlas_image = atlas("cast-lantern-cutouts")
     width, height = atlas_image.get_size()
     row, column = divmod(index % 16, 4)
     left, right = width * column // 4 + 2, width * (column + 1) // 4 - 2
     top, bottom = height * row // 4 + 2, height * (row + 1) // 4 - 2
     face = atlas_image.subsurface((left, top, right - left, bottom - top))
-    return pygame.transform.smoothscale(face, (size, size)).convert()
+    return pygame.transform.smoothscale(face, (size, size))

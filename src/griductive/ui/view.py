@@ -1,5 +1,6 @@
 """Title, case introductions, public cards and the case notebook."""
 
+from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import pygame
@@ -8,6 +9,7 @@ from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, CellMetadata, Clue, Verdict
 from griductive.ui.cases import AREAS, CASES, Case, clue_text
 from griductive.ui.dialogue import Speech
+from griductive.ui.interaction import MARK_COLORS, REVIEWED
 from griductive.ui.style import (
     AMBER,
     CARD,
@@ -18,10 +20,12 @@ from griductive.ui.style import (
     PANEL,
     PAPER,
     RED,
+    REGION_BLUE,
     SIZE,
     TEXT,
     Canvas,
     backdrop,
+    card_shade,
     cover,
     font,
     guide_cutout,
@@ -38,13 +42,7 @@ COACH = (67, 53, 45)
 HINT = (139, 107, 212)
 FLIP_MS = 320
 EVIDENCE = (133, 210, 204)
-MARK_COLORS = {
-    "Peach": (239, 162, 130),
-    "Gold": (235, 192, 111),
-    "Mint": (132, 205, 166),
-    "Sky": (131, 188, 224),
-    "Plum": (195, 153, 222),
-}
+REVIEW_COLOR = (145, 219, 204)
 DIALOGUE = (34, 30, 35)
 
 
@@ -54,6 +52,7 @@ class PreviewView(Canvas):
         self.record_area = pygame.Rect(0, 0, 0, 0)
         self.scroll_limit = 0
         self.card_rects: dict[str, pygame.Rect] = {}
+        self.wrap_record = lru_cache(maxsize=192)(wrap)
 
     def draw(self, app: "Preview", mouse: tuple[int, int]) -> None:
         self.mouse = mouse
@@ -88,7 +87,8 @@ class PreviewView(Canvas):
         self.text("A village deduction game", (94, 372), 22, TEXT)
         self.button((94, 425, 302, 56), "Play", "play", primary=True)
         self.button((94, 493, 302, 49), "How to Play", "help")
-        self.pill("Demo mode" if app.demo else "Normal mode", 94, 584)
+        if app.demo:
+            self.pill("Demo mode", 94, 584)
 
     def _help(self) -> None:
         self._scene("village")
@@ -97,8 +97,8 @@ class PreviewView(Canvas):
         steps = (
             (
                 "Read the notebook",
-                "Each open card gives one true clue. Select a clue to mark "
-                "the people it refers to with amber pins.",
+                "Select a clue to see its owner in ivory, named people in amber, "
+                "and the counted area in blue. Other cards dim.",
             ),
             (
                 "Choose a verdict",
@@ -115,7 +115,7 @@ class PreviewView(Canvas):
             y = 205 + index * 97
             self.text(heading, (104, y), 21, AMBER, bold=True)
             self.paragraph(body, pygame.Rect(104, y + 30, 576, 55), 18, TEXT)
-        self.text("Marks are your notes, not confirmed verdicts.", (104, 498), 16, MUTED)
+        self.text("Mark uses a color or Reviewed. Marks are your notes.", (104, 498), 16, MUTED)
         self.button((104, 535, 158, 45), "Back to Title", "title")
         self.button((274, 535, 182, 45), "Play", "play", primary=True)
 
@@ -123,7 +123,8 @@ class PreviewView(Canvas):
         self._scene("village", 183)
         self._frame()
         self.button((62, 36, 138, 39), "Back to Title", "title")
-        self.pill("Demo mode" if app.demo else "Normal mode", 1083, 43)
+        if app.demo:
+            self.pill("Demo mode", 1083, 43)
         self.text("Choose an Area", (62, 97), 52, PAPER, serif=True)
         for index, area in enumerate(AREAS):
             x = 62 + index * 390
@@ -143,6 +144,8 @@ class PreviewView(Canvas):
         self._scene(area.art, 169)
         self._frame()
         self.button((62, 36, 138, 39), "Back to Areas", "areas")
+        if app.demo:
+            self.pill("Demo mode", 1083, 43)
         self.text(area.title, (62, 114), 47, PAPER, serif=True)
         self.text(
             "Read-only layout preview" if area.is_layout_preview(app.demo) else "Choose a case",
@@ -192,12 +195,13 @@ class PreviewView(Canvas):
         self._scene(case.art, 64)
         self._frame()
         self.button((51, 32, 147, 40), "Back to Cases", "cases")
-        mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else "Normal mode"
         self.box((51, 105, 418, 148), INK, LINE, radius=9)
-        self.pill(mode, 73, 123)
-        self.text("Case Closed" if closed else case.title, (71, 151), 45, PAPER, serif=True)
+        if mode := app.mode_label:
+            self.pill(mode, 73, 123)
+        title_y = 151 if mode or not closed else 134
+        self.text("Case Closed" if closed else case.title, (71, title_y), 45, PAPER, serif=True)
         if closed:
-            self.text(f"{len(app.state.known)} cards open", (75, 211), 16, MUTED)
+            self.text(f"{len(app.state.known)} cards open", (75, title_y + 60), 16, MUTED)
         cutout = guide_cutout(case.art, 338)
         self.canvas.blit(cutout, (69 - speech.slide(app.now, 90), 323))
         bubble = pygame.Rect(334, 376, 508, 213)
@@ -223,8 +227,10 @@ class PreviewView(Canvas):
         self.button((34, 34, 142, 40), "Back to Cases", "cases")
         self.box((192, 23, 329, 67), INK, LINE, radius=8)
         self.text(case.title, (207, 25), 34, PAPER, serif=True)
-        mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else "Normal mode"
-        self.text(f"{state.board.size} × {state.board.size}  ·  {mode}", (209, 65), 15, MUTED)
+        size_label = f"{state.board.size} × {state.board.size}"
+        if mode := app.mode_label:
+            size_label = f"{size_label}  ·  {mode}"
+        self.text(size_label, (209, 65), 15, MUTED)
         if app.tutorial:
             label = "Skip tutorial" if app.guide_visible else "Tutorial"
             self.button((593, 34, 136, 40), label, "guide")
@@ -244,8 +250,8 @@ class PreviewView(Canvas):
             self._card_coach(self.card_rects["B1"])
         if app.action_card:
             self._card_actions(app)
-        if app.mark_palette:
-            self._mark_palette()
+        if app.mark_target:
+            self._mark_palette(app)
         if app.speech:
             self._hint_dialogue(app)
 
@@ -283,7 +289,12 @@ class PreviewView(Canvas):
         state = app.state
         self.box(BOARD)
         self.text("Villagers", (51, 116), 25, PAPER, serif=True)
-        self.text("Select a card to read or decide", (185, 124), 15, MUTED)
+        if app.contextual_focus:
+            self._focus_legend()
+        elif app.guide_visible and app.guide_step == 0:
+            self.text("Start with Alice's open card at A1", (185, 124), 15, MUTED)
+        else:
+            self.text("Select a card to read or decide", (185, 124), 15, MUTED)
         self.text(
             f"{len(state.known)} / {len(state.board.cells)} open", (770, 122), 17, TEXT, bold=True
         )
@@ -310,6 +321,18 @@ class PreviewView(Canvas):
                 self._flipping_card(app, cell, rect, index + offset, revealed)
                 continue
             self._card(app, cell, rect, index + offset, *revealed.get(cell.id, (None, None)))
+
+    def _focus_legend(self) -> None:
+        items = (
+            (186, "Clue owner", PAPER),
+            (289, "Named / anchor", AMBER),
+            (423, "Region", REGION_BLUE),
+            (505, "Unrelated", MUTED),
+        )
+        for x, label, color in items:
+            pygame.draw.rect(self.canvas, color, (x, 127, 10, 10), 2, border_radius=2)
+            self.text(label, (x + 16, 122), 14, color)
+        self.button((622, 113, 117, 34), "Clear focus", "clear-focus")
 
     def _flipping_card(
         self,
@@ -345,8 +368,10 @@ class PreviewView(Canvas):
     ) -> None:
         x, y = rect.topleft
         selected = cell.id == app.selected
-        referenced = cell.id in app.references
-        owner = clue is not None and clue.id == app.active_clue
+        focus = app.contextual_focus
+        role = focus.role(cell.id) if focus else None
+        owner = role == "owner"
+        hinted = cell.id == app.hint_cell
         hint = app.hint_evidence if app.hint_stage else None
         supporting_clue = hint and clue and clue.id in hint.clue_ids
         supporting_verdict = hint and any(item.cell_id == cell.id for item in hint.known)
@@ -365,7 +390,7 @@ class PreviewView(Canvas):
             )
 
         self.text(cell.id, (x + 10, y + 4), 14, PAPER, bold=True)
-        if selected:
+        if selected and not hinted:
             self.text("Selected", (x + 38, y + 4), 13, PAPER, bold=True)
         if clue:
             marker = pygame.Rect(rect.right - 59, y + 3, 23, 19)
@@ -434,16 +459,16 @@ class PreviewView(Canvas):
             self._verdict_icon((tx + 5, lock_y + 8), None)
             self.text("Closed", (tx + 15, lock_y), 13, MUTED, bold=True)
 
-        if referenced:
-            pygame.draw.rect(self.canvas, AMBER, rect.inflate(-8, -8), 2, border_radius=6)
-            px, py = rect.right - 13, y + 11
-            pygame.draw.circle(self.canvas, AMBER, (px, py), 4)
-            pygame.draw.line(self.canvas, AMBER, (px, py + 2), (px, py + 8), 2)
-        if selected:
-            pygame.draw.rect(self.canvas, PAPER, rect, 3, border_radius=9)
+        if role == "unrelated":
+            self.canvas.blit(card_shade(rect.size), rect)
+        edge = {"owner": PAPER, "direct": AMBER, "member": REGION_BLUE}.get(role)
+        if edge is not None:
+            pygame.draw.rect(self.canvas, edge, rect, 3, border_radius=9)
+        elif selected:
+            pygame.draw.rect(self.canvas, PAPER, rect, 2, border_radius=9)
         if mark := app.marks.get(cell.id):
-            self._pencil(rect.right - 31, y + 11, MARK_COLORS[mark])
-        if cell.id == app.hint_cell:
+            self._mark_badge(pygame.Rect(rect.right - 34, y + 5, 25, 17), mark)
+        if hinted:
             marker = pygame.Rect(rect.right - 107, y + 4, 59, 18)
             self.box(marker, (75, 53, 115), HINT, radius=4)
             self._bulb(marker.x + 9, marker.centery, PAPER)
@@ -473,10 +498,38 @@ class PreviewView(Canvas):
             color = EVIDENCE if line == "Read full clue  ›" else PAPER
             self.text(line, (rect.x + 12, y + index * line_height), text_size, color)
 
-    def _pencil(self, x: int, y: int, color) -> None:
-        pygame.draw.circle(self.canvas, color, (x, y), 8)
-        pygame.draw.line(self.canvas, INK, (x - 3, y + 3), (x + 3, y - 3), 3)
-        pygame.draw.circle(self.canvas, INK, (x - 4, y + 4), 1)
+    def _mark_badge(self, rect: pygame.Rect, mark: str) -> None:
+        color = REVIEW_COLOR if mark == REVIEWED else MARK_COLORS[mark]
+        self.box(rect, color, None, radius=4)
+        x, y = rect.center
+        if mark == REVIEWED:
+            pygame.draw.lines(
+                self.canvas, INK, False, [(x - 5, y), (x - 1, y + 3), (x + 5, y - 4)], 2
+            )
+        else:
+            pygame.draw.line(self.canvas, INK, (x - 4, y + 4), (x + 3, y - 3), 2)
+            pygame.draw.circle(self.canvas, INK, (x - 4, y + 4), 1)
+
+    def _mark_button(
+        self, rect: pygame.Rect, cell_id: str | None, mark: str | None, *, enabled=True
+    ) -> None:
+        hover = enabled and rect.collidepoint(self.mouse)
+        self.box(rect, (51, 61, 72) if hover else CARD, PAPER if hover else LINE, radius=6)
+        color = PAPER if enabled else MUTED
+        if mark:
+            self._mark_badge(pygame.Rect(rect.x + 6, rect.centery - 8, 22, 16), mark)
+            self.text(
+                mark,
+                (rect.x + 34, rect.centery - 9),
+                14,
+                color,
+                bold=True,
+                max_width=rect.width - 39,
+            )
+        else:
+            self.center("Mark", rect.center, 14, color, bold=True)
+        if enabled:
+            self.hits.append((rect, "mark", cell_id))
 
     def _bulb(self, x: int, y: int, color) -> None:
         pygame.draw.circle(self.canvas, color, (x, y - 2), 4, 1)
@@ -532,13 +585,10 @@ class PreviewView(Canvas):
             panel.height = 385
         self.box(panel)
         tabs = [
-            ("Details", "details"),
             ("Clues", "clues"),
             ("History", "history"),
             ("Stats", "stats"),
         ]
-        if app.hint_stage:
-            tabs.append(("Evidence", "evidence"))
         width = (panel.width - 29) // len(tabs)
         for index, (label, tab) in enumerate(tabs):
             self.button(
@@ -573,6 +623,7 @@ class PreviewView(Canvas):
                 records.append(
                     (
                         None,
+                        None,
                         title,
                         f"{clue_text(event.clue, state.board)}\n{count} reasoning queries",
                         False,
@@ -582,28 +633,27 @@ class PreviewView(Canvas):
             evidence = app.hint_evidence if app.hint_stage else None
             for known, clue in zip(state.known, state.revealed_clues, strict=True):
                 highlighted = evidence is not None and clue.id in evidence.clue_ids
-                if app.tab == "details" and clue.id != app.active_clue:
-                    continue
-                if app.tab == "evidence" and not highlighted:
-                    continue
                 records.append(
                     (
                         clue.id,
+                        known.cell_id,
                         f"{known.cell_id}  {names[known.cell_id]}",
                         clue_text(clue, state.board),
                         highlighted,
                     )
                 )
-            if app.tab == "evidence" and evidence:
+            if evidence:
                 for known in evidence.known:
                     records.append(
                         (
+                            None,
                             None,
                             f"{known.cell_id}  {names[known.cell_id]}",
                             f"Open verdict · {known.verdict.value.title()}",
                             True,
                         )
                     )
+                records.sort(key=lambda record: not record[-1])
 
         area = self.record_area
         text_size = 17 if app.tab == "stats" else 18
@@ -611,12 +661,15 @@ class PreviewView(Canvas):
         line_height = face.get_linesize() + (0 if app.tab == "stats" else 4)
         rows = []
         offset = 0
-        for clue_id, heading, text, evidence in records:
-            lines = wrap(text, face, area.width - 37)
+        for clue_id, owner, heading, text, evidence in records:
+            lines = self.wrap_record(text, face, area.width - 37)
             height = 49 + len(lines) * line_height
             if app.focus_record and clue_id and clue_id == app.active_clue:
-                app.scroll = offset
-            rows.append((clue_id, heading, lines, offset, height, evidence))
+                if offset < app.scroll:
+                    app.scroll = offset
+                elif offset + height > app.scroll + area.height:
+                    app.scroll = min(offset, offset + height - area.height)
+            rows.append((clue_id, owner, heading, lines, offset, height, evidence))
             offset += height + 8
         app.focus_record = False
         self.scroll_limit = max(0, offset - 8 - area.height)
@@ -625,20 +678,33 @@ class PreviewView(Canvas):
         self.canvas.set_clip(area)
         if not rows:
             self._notebook_empty(app, area)
-        for clue_id, heading, lines, top, height, evidence in rows:
+        for clue_id, owner, heading, lines, top, height, evidence in rows:
             rect = pygame.Rect(area.x, area.y + top - app.scroll, area.width - 8, height)
             if not rect.colliderect(area):
                 continue
             focused = clue_id is not None and clue_id == app.active_clue
             accent = EVIDENCE if evidence else PAPER
-            self.box(
-                rect, (37, 69, 72) if evidence else CARD, accent if focused or evidence else LINE
+            self.box(rect, (37, 69, 72) if evidence else CARD, accent if evidence else LINE)
+            if focused:
+                pygame.draw.rect(self.canvas, PAPER, rect, 2, border_radius=9)
+            can_mark = owner is not None and not app.layout_only
+            self.text(
+                heading,
+                (rect.x + 12, rect.y + 9),
+                17,
+                accent,
+                bold=True,
+                max_width=rect.width - (134 if can_mark else 24),
             )
-            self.text(heading, (rect.x + 12, rect.y + 9), 17, accent, bold=True)
             for index, line in enumerate(lines):
                 self.text(line, (rect.x + 12, rect.y + 38 + index * line_height), text_size, TEXT)
             if clue_id is not None:
                 self.hits.append((rect.clip(area), "clue", clue_id))
+            if can_mark:
+                button = pygame.Rect(rect.right - 117, rect.y + 6, 109, 27)
+                self._mark_button(
+                    button, owner, app.marks.get(owner), enabled=area.contains(button)
+                )
         self.canvas.set_clip(None)
         if self.scroll_limit:
             thumb = max(28, area.height**2 // (area.height + self.scroll_limit))
@@ -689,34 +755,13 @@ class PreviewView(Canvas):
                 ]
             )
         return [
-            (None, "Current Knowledge Base", counts, False),
-            (None, "Auto Solve Statistics", auto, False),
+            (None, None, "Current Knowledge Base", counts, False),
+            (None, None, "Auto Solve Statistics", auto, False),
         ]
 
     def _notebook_empty(self, app: "Preview", area: pygame.Rect) -> None:
-        if app.tab == "history":
-            self.text("No verdicts recorded yet.", (area.x + 4, area.y + 8), 17, MUTED)
-            return
-        if app.tab != "details":
-            self.text("No clues are open yet.", (area.x + 4, area.y + 8), 17, MUTED)
-            return
-        x, y = area.x + 4, area.y + 8
-        prompt = "Select an open card to read its full statement."
-        if app.guide_visible and app.guide_step == 0:
-            prompt = "Start with Alice's open card at A1."
-        self.paragraph(prompt, pygame.Rect(x, y, area.width - 14, 65), 18, PAPER)
-        y += 78
-        self.text("Board symbols", (x, y), 19, PAPER, bold=True)
-        for index, (text, color) in enumerate(
-            (
-                ("Light frame · Selected card", PAPER),
-                ("Speech bubble · Open clue", EVIDENCE),
-                ("Amber pin · Clue reference", AMBER),
-                ("Violet bulb · Hint target", (197, 167, 249)),
-                ("Pencil · Your mark", MARK_COLORS["Sky"]),
-            )
-        ):
-            self.text(text, (x, y + 34 + index * 25), 15, color)
+        message = "No verdicts recorded yet." if app.tab == "history" else "No clues are open yet."
+        self.text(message, (area.x + 4, area.y + 8), 17, MUTED)
 
     def _selected_details(self, app: "Preview") -> None:
         self.box((34, 631, 870, 60))
@@ -729,29 +774,72 @@ class PreviewView(Canvas):
         if app.message and not app.action_card:
             self.paragraph(
                 app.message,
-                pygame.Rect(380, 640, 378, 45),
+                pygame.Rect(366, 640, 356, 45),
                 16,
                 RED if app.error else MUTED,
                 spacing=1,
             )
         if not app.layout_only:
-            self.button((793, 642, 94, 36), "Mark", "mark", enabled=bool(app.selected))
-            if app.selected in app.marks:
-                self._pencil(808, 659, MARK_COLORS[app.marks[app.selected]])
+            self._mark_button(
+                pygame.Rect(741, 642, 146, 36),
+                app.selected,
+                app.marks.get(app.selected),
+                enabled=bool(app.selected),
+            )
 
-    def _mark_palette(self) -> None:
-        rect = pygame.Rect(518, 507, 379, 116)
-        self.box(rect, INK, (117, 121, 130), radius=9)
+    def _mark_palette(self, app: "Preview") -> None:
+        rect = pygame.Rect(442, 452, 454, 159)
+        self.box(rect.move(0, 4), (10, 13, 21), None, radius=10)
+        self.box(rect, INK, (117, 121, 130), radius=10)
         self.hits.append((rect, "panel", None))
-        self.text("Marks are your notes, not confirmed verdicts.", (531, 521), 15, PAPER)
+        target = app.mark_target
+        cell = next(cell for cell in app.state.board.cells if cell.id == target)
+        current = app.marks.get(target)
+        self.text(
+            f"{cell.id}  ·  {cell.name}",
+            (rect.x + 14, rect.y + 11),
+            20,
+            PAPER,
+            bold=True,
+            max_width=266,
+        )
+        self.text(f"Mark: {current or 'None'}", (rect.x + 300, rect.y + 15), 15, MUTED)
         for index, (name, color) in enumerate(MARK_COLORS.items()):
-            x = 532 + index * 49
-            button = pygame.Rect(x, 557, 43, 48)
-            self.box(button, CARD, PAPER if button.collidepoint(self.mouse) else LINE, radius=5)
-            self._pencil(button.centerx, button.y + 14, color)
-            self.center(name, (button.centerx, button.y + 35), 11, PAPER, bold=True)
-            self.hits.append((button, "mark-color", name))
-        self.button((788, 563, 94, 36), "Clear mark", "clear-mark")
+            swatch = pygame.Rect(rect.x + 14 + index * 86, rect.y + 45, 81, 49)
+            hover = swatch.collidepoint(self.mouse)
+            edge = color if current == name else PAPER if hover else LINE
+            self.box(swatch, (51, 61, 72) if hover else CARD, edge, radius=6)
+            pygame.draw.rect(
+                self.canvas, color, (swatch.centerx - 13, swatch.y + 7, 26, 9), border_radius=3
+            )
+            self.center(name, (swatch.centerx, swatch.y + 32), 13, PAPER, bold=True)
+            if current == name:
+                pygame.draw.rect(self.canvas, edge, swatch, 2, border_radius=6)
+            self.hits.append((swatch, "mark-color", name))
+
+        reviewed = pygame.Rect(rect.x + 14, rect.y + 108, 139, 37)
+        opened = app.is_open(target)
+        hover = opened and reviewed.collidepoint(self.mouse)
+        edge = REVIEW_COLOR if current == REVIEWED else PAPER if hover else LINE
+        self.box(reviewed, (51, 61, 72) if hover else CARD, edge, radius=6)
+        if opened:
+            self._mark_badge(pygame.Rect(reviewed.x + 9, reviewed.centery - 8, 24, 16), REVIEWED)
+            self.hits.append((reviewed, "mark-reviewed", None))
+        self.center(
+            "Reviewed",
+            (reviewed.centerx + (10 if opened else 0), reviewed.centery),
+            15,
+            PAPER if opened else MUTED,
+            bold=True,
+        )
+        if not opened:
+            self.text("Open the card first", (rect.x + 164, rect.y + 117), 14, MUTED)
+        self.button(
+            (rect.right - 124, rect.y + 108, 110, 37),
+            "Clear mark",
+            "clear-mark",
+            enabled=current is not None,
+        )
 
     def _card_actions(self, app: "Preview") -> None:
         target = self.card_rects[app.action_card]

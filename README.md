@@ -41,12 +41,15 @@ and GUI checks target Python 3.11.
 | 4×4 | Night Market, Granary Crossing, Canal Watch |
 | 5×5 | Riverside Pier |
 
-- Select an open card or a clue to see its references. Select a closed card to
-  enter a verdict. Press **I** for Innocent or **C** for Criminal while its
-  verdict panel is open. Use **Mark** to keep a private note.
-- **Hint** shows supporting evidence, then identifies a provable move on request.
-  **History** lists accepted moves. **Stats** shows the current public knowledge
-  base and query counts, search work and timing for the current Auto Solve run.
+- Open cards and their entries in **Clues** select each other. The clue owner
+  has an ivory frame, named people and region anchors are amber, and counted
+  cells are blue. Other cards dim while the clue is in focus.
+- Select a closed card to enter a verdict. Press **I** for Innocent or **C**
+  for Criminal while its verdict panel is open. Apply **Mark** from the board
+  or a clue entry. Each card holds one color or a **Reviewed** checkmark.
+- **Hint** shows supporting evidence in Clues, then identifies a provable move
+  on request. **History** lists accepted moves. **Stats** shows the public
+  knowledge base and measured work for the current Auto Solve run.
 - **Auto Solve** reveals one proved verdict at a time. **Stop** cancels pending
   work and keeps the accepted moves and measured totals. **Restart** resets the board.
 

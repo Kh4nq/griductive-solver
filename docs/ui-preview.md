@@ -20,34 +20,47 @@ Choose an area, then a case. The case menu shows each case's completion status.
 Normal-mode completion is saved by puzzle ID in `.local/last-lantern-progress.json`.
 Back to Cases returns to the current area's list.
 
-All cards show the person's name and profession. Open cards expand their
-statement area. Select an open card or its **Read full clue** text to see the
-entire statement in **Details**. Use **Clues** to browse the open statements and
-**History** for accepted verdicts. Scroll with the wheel over the panel, or
-use Page Up and Page Down.
+The notebook has three tabs, **Clues**, **History**, and **Stats**.
+Click an open card to select its full statement and scroll it into view.
+Click a statement to select its owner on the board. Scroll with the mouse
+wheel over the notebook, or use Page Up and Page Down. The panel below the
+board keeps the selected villager's name and occupation visible.
 
-The light frame and **Selected** label show the selected card. The speech icon
-and teal header identify the focused clue's owner. An amber inset and pin identify
-referenced cells. A violet bulb and **Hint** label identify the hint target.
-The verdict icon and text remain visible alongside these indicators.
+The board highlights one role per card, in this order:
+
+1. Ivory frames the clue owner.
+2. Amber frames directly named cards and anchors such as the center of a
+   neighborhood.
+3. Blue frames the resolved region, including the overlap for an intersection.
+4. Other cards dim and remain clickable.
+
+Choose **Clear focus** or select a closed card to restore the board.
+History, Stats, and the Hint overlay temporarily suspend the focused clue's
+colors. A violet bulb and **Hint** label identify the target of a Hint.
 
 Click a closed card to open its verdict panel. Choose Innocent or Criminal,
 or use I or C while the panel is open. A rejected verdict leaves the card
 closed and shows the reason. Escape dismisses the current panel first.
 
 **Hint** or H checks the current public evidence. The first stage highlights
-supporting clues and any needed open verdicts in **Evidence**. **Show next step**
-adds the target and supported verdict. Submit it using the card's verdict panel.
-**Close** clears the hint overlays. Space or a click on the speech bubble
-completes the animated line.
+supporting clues and any needed open verdicts at the top of **Clues**.
+**Show next step** adds the target and supported verdict. Submit it using
+the card's verdict panel. **Close** clears the hint overlays. Space or a
+click on the speech bubble completes the animated line.
 
-Select a card and click **Mark**. Choose one of five named colors or clear the
-mark. A pencil badge stays visible on closed and open cards. Marks are your
-notes, not confirmed verdicts. They clear on Restart or leaving the current case.
+Click **Mark** below the board or on a clue entry. M opens Mark for the
+selected villager. Each card holds one annotation: Peach, Gold, Mint, Sky,
+Plum, or **Reviewed**. Reviewed is available once a card is open. Choose
+another option to replace it, or **Clear mark** to remove it. Marks update
+in both places and stay through reveals, Hint, tab changes, and Auto Solve.
+They are private notes and never change the evidence used by the solver.
+Restart and loading another case clear them.
+
 **Auto Solve** asks for confirmation and opens **Stats**. The current knowledge
 base shows the current revision's variables, clauses and active clues. The
 run totals start at zero on the current board and include both investigation
-and verdict rechecks. Returning to another tab keeps the run active. Stop
+and verdict rechecks. Changing tabs keeps the run active. Automatic reveals
+preserve the selected tab and clue. Stop
 cancels pending work and preserves the recorded totals. Completion and blocked
 outcomes also preserve them. Restart, Load and starting a new run clear the old
 totals. The reasoning timer excludes rendering, animation and playback delays.
@@ -66,7 +79,7 @@ uv run --locked --extra preview pytest -q
 
 The launcher tests use the SDL dummy driver by default. Set
 `$env:SDL_VIDEODRIVER = 'windows'` to use native Windows rendering.
-Set `$env:LAST_LANTERN_SCREENSHOTS = '.local/last-lantern-playtest'` to save screenshots
+Set `$env:LAST_LANTERN_SCREENSHOTS = '.local/ui-final-polish'` to save screenshots
 from the launcher tests in the ignored local directory.
 
 ## Artwork
@@ -74,9 +87,12 @@ from the launcher tests in the ignored local directory.
 The scenes and guide portraits were created with the built-in ImageGen tool.
 The supplied `Lanternlit Village by the River.png` informed the palette and
 title composition. Pygame draws the title, buttons and status icons. The
-new `cast-lantern.png` atlas uses sixteen painted portraits of the same style.
-Opening a card shows a smaller crop of the same portrait. The 25-card board
-reuses some portraits.
+`cast-lantern.png` atlas contains the sixteen original portraits. The runtime
+uses `cast-lantern-cutouts.png`, an RGBA copy in the original tile order and
+framing. The backgrounds were removed offline using ISNet through rembg,
+with a soft alpha edge and isolated mask fragments removed. The game uses
+the cached atlas at both card sizes and needs no image-processing tools.
+The 25-card board reuses some portraits.
 The images live in [the art folder](../src/griductive/ui/art/).
 
 | Files | Image prompt |

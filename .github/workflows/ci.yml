@@ -2,7 +2,7 @@ name: Release checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/ui-final-polish]
   pull_request:
 
 permissions:
