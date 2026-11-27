@@ -1,4 +1,4 @@
-name: Foundation checks
+name: Release checks
 
 on:
   push:
@@ -26,11 +26,11 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - name: Implemented foundation
+      - name: Core tests
         run: uv run pytest -m "not handoff" -q
-      - name: Pending student acceptance checks
+      - name: Module acceptance tests
         run: uv run pytest -m handoff -q
-      - run: uv run python scripts/check_onboarding.py
+      - run: uv run python scripts/check_release.py
       - run: uv build --no-sources
 
   gui:

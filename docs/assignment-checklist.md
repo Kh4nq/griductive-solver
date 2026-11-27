@@ -43,7 +43,7 @@ The assignment asks for several 3×3 and 4×4 cases. The 13-case corpus is our p
 
 | PDF section | Requirement | Status | Evidence | Remaining action |
 | --- | --- | --- | --- | --- |
-| §4.6 | Well-formatted PDF with team responsibilities, assigned tasks and fair completion percentages | MISSING | Roles are documented in `AGENTS.md` and `report/README.md`. Final contribution figures and PDF were not produced in this integration. | Team reviews contribution evidence and writes the report. |
+| §4.6 | Well-formatted PDF with team responsibilities, assigned tasks and fair completion percentages | MISSING | Roles are documented in `report/README.md`. Final contribution figures and PDF were not produced in this integration. | Team reviews contribution evidence and writes the report. |
 | §4.6 | Problem formulation with variables, clue semantics, KB and reveal protocol | PARTIAL | [Interfaces](interfaces.md) and [architecture](architecture.md) provide technical notes. | Include the formulation in the report. |
 | §4.6 | CNF derivations for at least one binary and one counting clue | MISSING | Encoder and verified examples exist. The report derivations are pending. | Write and check both derivations. |
 | §4.6 | Explain DPLL, entailment, uniqueness and deduction loop | PARTIAL | Production uses recursive DPLL. The retained explicit-stack variant and Python depth limit are documented in the SAT guide. | Add report explanations. |

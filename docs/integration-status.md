@@ -1,10 +1,9 @@
 # Last Lantern integration status
 
-## Finalization branch
+## Finalized implementation
 
-The branch starts from published main at ec6c470. It retains the card-flip
+Finalization started from ec6c470. It retains the card-flip
 animation from PR #9 and the backdrop cache and idle frame rate from PR #10.
-New source and benchmark evidence are local for leader review.
 
 - Normal mode uses the Controller with the Engine, Logic Agent, Sinz Sequential
   Counter and recursive DPLL. The Engine keeps hidden clues and verdicts.
@@ -30,7 +29,7 @@ switch algorithms or change Python's recursion limit.
 
 ## Verification
 
-- Locked sync with the preview extra, Ruff lint and formatting, the onboarding
+- Locked sync with the preview extra, Ruff lint and formatting, the local repository
   check, and the source and wheel build passed.
 - The full Windows SDL suite passed 432 tests with zero skips. After changes
   to CLI import isolation and the stopped-run History refresh, 17 targeted

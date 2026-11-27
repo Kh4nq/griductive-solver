@@ -1,0 +1,2 @@
+# Install from the repository root in a Python 3.11 environment.
+-e .[preview]

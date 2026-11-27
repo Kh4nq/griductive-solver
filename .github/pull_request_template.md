@@ -1,19 +1,11 @@
 ## What changed
 
-State the problem and resulting behavior.
+Describe the resulting behavior and its scope.
 
-## Related issue
+## Verification
 
-Use `Refs #N` for partial work. Use `Closes #N` only for a complete main issue.
+List the checks you ran and their results, including skipped checks.
 
-## Checks run/results
+## Documentation and follow-up
 
-Give actual commands/results, including skipped or pending checks.
-
-## Docs updated
-
-Link changed contracts or role notes, or explain why no doc change is needed.
-
-## Remaining work
-
-List follow-up work and blockers. Keep the main issue checklist accurate.
+Link updated contracts or usage notes and record any remaining work.
