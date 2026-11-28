@@ -128,14 +128,10 @@ def _foot(layer: pygame.Surface) -> None:
     line = shapes.blend(INK, CARD, 0.75)
     for x in (10, 76):
         pygame.draw.rect(layer, line, (x, 134, 36, 2))
-    layer.blit(shapes.rounded_rect(18, 18, 4, SAGE), (52, 126))
-    text.draw(layer, "Figtree-700", "?", 12, CARD, 52, 129, 12, align="center", box_width=18)
+    sprites.blit(layer, "chips", "foot:?", 52, 126)
 
 
 def _tab_chip(layer: pygame.Surface, value: str) -> None:
-    """.g.open .tab .tchip: 11px, padding 2px 3px, rgba(0,0,0,.18), centred under the coordinate."""
-    width = text.face("Figtree-700").width(value, 11)
-    left = 22 - (width + 6) / 2
-    x0, x1 = round(left), round(left + width + 6)
-    layer.blit(shapes.rounded_rect(x1 - x0, 16, 3, (0, 0, 0, 46)), (x0, 34))
-    text.draw(layer, "Figtree-700", value, 11, CARD, left + 3, 36.2, 11.55)
+    """.g.open .tab .tchip: centred in the 24px tab, 4px under the two coordinate lines."""
+    width = sprites.info("chips", f"tchip:{value}")["bw"]
+    sprites.blit(layer, "chips", f"tchip:{value}", 22 - width / 2, 34.2)
