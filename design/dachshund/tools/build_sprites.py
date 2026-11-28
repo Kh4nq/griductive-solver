@@ -19,7 +19,7 @@ PAGE = HERE / "sprites.html"
 OUT = HERE.parents[2] / "src" / "griductive" / "ui" / "art" / "tabletop"
 CHROME = Path.home() / ".cache/ms-playwright/chromium-1254/chrome-linux64/chrome"
 DOG_SIZES = (226, 84, 50, 109, 65, 62, 28)
-GROUPS = ["felt", "chrome", "tabs", "ui", "chips"] + [f"dogs-{s}" for s in DOG_SIZES]
+GROUPS = ["felt", "chrome", "tabs", "ui", "chips", "screens", "board3", "board5"] + [f"dogs-{s}" for s in DOG_SIZES]
 FLAGS = [
     "--headless=new",
     "--no-sandbox",
