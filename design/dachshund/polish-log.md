@@ -22,3 +22,13 @@ skipped because Python Playwright is not installed; layout and contrast were che
 - Clue text ran into the corner quarter-circle → smaller corner shape, smaller portrait, left-aligned clue.
 - Side title collided with the button grid → buttons in one row under the title.
 - Wipe dog had one leg block → four rounded legs.
+
+## Extension screens (`screens.html`), round 1 (2026-11-28)
+
+- 5×5 open cards: profession wrapped over the dog and clues overflowed → job on its own line
+  under the tab, mini portrait top-right, four-line clamp with "Read full clue". The clamp first
+  measured before Literata loaded → it now waits for `document.fonts.ready`.
+- Mark badge covered names ("No●h") → moved to the card's right edge, clear of text.
+- Tutorial coach mark sat on the top bar for a row-1 card → drawn under the card, pointing up.
+- Stats card cut its last two rows → tighter rows; all 13 values fit.
+- Checked: all 18 frames, with `&play`, raise no uncaught JavaScript error.
