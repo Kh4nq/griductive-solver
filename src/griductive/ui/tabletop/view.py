@@ -851,7 +851,7 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
             if m.solved_at is None or now >= m.solved_at + SOLVED_DELAY + ACCEPTED_SLIP_MS:
                 area = next(i for i, item in enumerate(AREAS) if item.art == app.case.art)
                 return Slip("GUIDE", str(area), app.speech.line)
-        elif app.speech:
+        elif app.speech and not app.error:  # a refused verdict's slip replaces the hint's
             evidence = app.hint_evidence
             if app.hint_stage == 2:
                 if app.selected != app.hint_cell or not (evidence and evidence.move):

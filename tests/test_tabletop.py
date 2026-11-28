@@ -383,3 +383,53 @@ def test_tabletop_screens_notebook_mark_and_dialogs_through_hit_targets(monkeypa
     finally:
         app._cancel()
         pygame.display.quit()
+
+
+def test_a_refused_verdict_after_the_hint_shows_its_own_slip(monkeypatch, tmp_path):
+    import time
+
+    from griductive.application.controller import Controller
+    from griductive.domain.models import Verdict
+    from griductive.ui.app import Preview
+
+    monkeypatch.setenv("GRIDUCTIVE_PROGRESS", str(tmp_path / "progress.json"))
+    pygame.display.init()
+    pygame.font.init()
+    pygame.display.set_mode((1280, 720))
+    app = Preview(Controller(None), demo=False)
+    clock = [1000]
+
+    def frame(ms=16):
+        for _ in range(ms // 16):
+            clock[0] += 16
+            app.tick(clock[0])
+            app.view.draw(app, (-1, -1))
+
+    def act(action, value=None):
+        app.act(action, value)
+        for _ in range(3000):
+            frame()
+            if app.pending is None and app.hint_ready_at is None:
+                return
+            time.sleep(0.002)
+
+    try:
+        act("case", 1)
+        act("board")
+        frame(3000)
+        act("hint")
+        act("next-hint")
+        frame(4000)  # the hinted card is selected and its slip times out
+        cell, move = app.hint_cell, app.hint_evidence.move.verdict
+        wrong = Verdict.INNOCENT if move == Verdict.CRIMINAL else Verdict.CRIMINAL
+        assert app.selected == cell and app.tab == "details"
+        act("verdict", wrong)
+        frame(600)
+        assert app.view.motion.slip_shown.kind == "CONTRADICTED"
+        assert app.view.motion.slip_o.get(clock[0]) > 0.9
+        act("dismiss-hint")
+        act("hint")
+        assert not app.error and app.view.motion.slip_shown.title == "Evidence"
+    finally:
+        app._cancel()
+        pygame.display.quit()

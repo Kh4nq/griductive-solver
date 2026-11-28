@@ -470,6 +470,7 @@ class Preview:
             return
         self._close_action()
         self.mark_palette = False
+        self.error, self.message = False, ""  # an earlier refusal makes way for the hint
         self.hint_cell, self.hint_message = None, ""
         self.hint_ready_at = self.now + 480
         self.speech = Speech(("Checking the clues…",), self.now)
