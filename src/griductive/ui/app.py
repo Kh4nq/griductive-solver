@@ -37,6 +37,7 @@ def _make_view(demo: bool):
         return TabletopView()
     return PreviewView()
 
+
 WorkKind = Literal["check", "hint", "verdict", "auto"]
 Response = NextMoveResult | SubmitResult | StepResult | HintEvidence
 REASONING_MESSAGES = {
@@ -113,6 +114,7 @@ class Preview:
         self.stopped_auto: Job | None = None
         # Area chip selected on the title screen; the Deal button follows it.
         self.title_area = 0 if demo else 1
+        self.hint_select_at: int | None = None
         # Why the last verdict was refused, and which verdict it was, for the result slip.
         self.rejection: SubmitStatus | None = None
         self.submitted: Verdict | None = None
@@ -129,8 +131,10 @@ class Preview:
     def animating(self) -> bool:
         """Whether the next frames change without input, so the loop needs full speed."""
         speech = self.speech
+        view_moving = getattr(self.view, "animating", None)
         return bool(
-            self.pending
+            (view_moving and view_moving(self.now))
+            or self.pending
             or self.auto
             or self.hint_ready_at is not None
             or (self.flip and self.now - self.flip[1] < FLIP_MS)
@@ -386,6 +390,9 @@ class Preview:
         )
         self.hint_message = f"{subject} proves {name} is {move.verdict.value.lower()}."
         self.speech.replace(self.hint_message, self.now)
+        if getattr(self.view, "select_hint_target", False):
+            # The Tabletop mockup lets the hinted card wiggle, then selects it.
+            self.hint_select_at = self.now + 700
 
     def tick(self, now: int) -> None:
         self.now = now
@@ -446,6 +453,10 @@ class Preview:
             if self.hint_evidence:
                 self.hint_stage = 1
                 self.tab, self.scroll = "evidence", 0
+        if self.hint_select_at is not None and now >= self.hint_select_at:
+            self.hint_select_at = None
+            if self.hint_stage == 2 and self.hint_cell and self.screen == "board":
+                self._select_card(self.hint_cell)
         if self.auto and self.pending is None and self.dialog is None and now >= self.next_step_at:
             self._begin("auto")
 
@@ -475,6 +486,7 @@ class Preview:
         if self.pending and self.pending.kind == "hint":
             self._cancel()
         self.speech, self.hint_ready_at = None, None
+        self.hint_select_at = None
         self.hint_evidence, self.hint_stage, self.hint_cell = None, 0, None
         self.hint_message = ""
         if self.tab == "evidence":
