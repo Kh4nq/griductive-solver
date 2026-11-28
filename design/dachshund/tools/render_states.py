@@ -18,6 +18,7 @@ os.environ["GRIDUCTIVE_PROGRESS"] = str(Path(tempfile.mkdtemp()) / "progress.jso
 
 import pygame  # noqa: E402
 
+from griductive.agent.service import StudentLogicAgent
 from griductive.application.controller import Controller  # noqa: E402
 from griductive.domain.models import Verdict  # noqa: E402
 from griductive.ui.app import Preview  # noqa: E402
@@ -92,6 +93,7 @@ def proof_order(puzzle: str) -> list[tuple[str, str]]:
 
 
 EXTENSION = ("board-clues", "board-history", "board-mark", "dialog-leave", "dialog-auto")
+PROGRESS = ("board-stats", "board-hint", "board-hint2", "board-busy", "board-error")
 
 
 def reach(name: str) -> Preview:
@@ -140,6 +142,8 @@ def reach(name: str) -> Preview:
                 d.act("auto")
         d.quiet()
         return d.app
+    if name in PROGRESS:
+        return reach_progress(name)
     if name in ("village", "riverside"):
         d = Driver()
         index, puzzle, select = {
@@ -183,7 +187,7 @@ def reach(name: str) -> Preview:
         d.quiet()
         d.act("card", "C1")
         d.quiet()
-    elif name == "thanks":
+    elif name == "thanks":  # screens.html#closed
         for cell, letter in ORDER:
             d.verdict(cell, letter)
         d.quiet()
@@ -193,6 +197,51 @@ def reach(name: str) -> Preview:
         while d.app.screen != "board":
             d.act("speech")
         d.quiet()
+    return d.app
+
+
+def reach_progress(name: str) -> Preview:
+    """screens.html frames taken in the middle of play."""
+    d = Driver()
+    d.act("case", 1)
+    d.act("board")
+    d.quiet()
+    if name == "board-stats":  # Auto solve, nine dogs settled
+        d.app.act("auto")
+        d.app.act("start-auto")
+        while d.app.state.accepted_steps < 9:
+            d.now += 16
+            d.app.tick(d.now)
+            d.app.view.draw(d.app, (-100, -100))
+            time.sleep(0.001)
+        d.wait(1200)
+        return d.app
+    if name == "board-error":  # no solver backend: every verdict is refused
+        d = Driver()
+        d.app.controller = Controller(StudentLogicAgent())
+        d.act("case", 1)
+        d.act("board")
+        d.quiet()
+        d.verdict("B1", "C")
+        d.wait(1200)
+        return d.app
+    steps = 6 if name.startswith("board-hint") else 2
+    for cell, letter in ORDER[:steps]:
+        d.verdict(cell, letter)
+    d.quiet()
+    if name.startswith("board-hint"):
+        d.act("hint")
+        d.quiet()
+        if name == "board-hint2":
+            d.act("next-hint")
+            d.quiet()
+    elif name == "board-busy":  # the verdict is still being checked
+        d.act("card", "B2")
+        d.quiet()
+        d.app.act("verdict", Verdict.INNOCENT)
+        d.app.view.draw(d.app, (-100, -100))
+        d.now += 300
+        d.app.view.draw(d.app, (-100, -100))
     return d.app
 
 
