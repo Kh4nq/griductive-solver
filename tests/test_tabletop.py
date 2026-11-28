@@ -231,9 +231,10 @@ def test_motion_follows_css_easing_keyframes_and_transitions():
 
 def test_motion_draws_scaled_rotated_and_faded_about_an_origin():
     from griductive.ui.tabletop import motion
+    from griductive.ui.tabletop.pixels import Layer
 
-    target = pygame.Surface((100, 100), pygame.SRCALPHA)
-    square = pygame.Surface((10, 10), pygame.SRCALPHA)
+    target = Layer.new((100, 100))
+    square = Layer.new((10, 10))
     square.fill((255, 0, 0, 255))
     motion.draw(target, square, 0, 0, 40, 40, {"tx": 5}, (5, 5))
     assert target.get_at((50, 45)).r == 255 and target.get_at((44, 45)).a == 0
@@ -243,7 +244,7 @@ def test_motion_draws_scaled_rotated_and_faded_about_an_origin():
     target.fill((0, 0, 0, 0))
     motion.draw(target, square, 0, 0, 40, 40, {"opacity": 0.5}, (5, 5))
     assert 120 <= target.get_at((45, 45)).a <= 135
-    assert square.get_alpha() in (None, 255)  # the shared surface is left untouched
+    assert square.surface.get_alpha() in (None, 255)  # the shared surface is left untouched
 
 
 def test_accepting_a_verdict_plays_the_mockup_sequence(monkeypatch, tmp_path):
@@ -432,4 +433,65 @@ def test_a_refused_verdict_after_the_hint_shows_its_own_slip(monkeypatch, tmp_pa
         assert not app.error and app.view.motion.slip_shown.title == "Evidence"
     finally:
         app._cancel()
+        pygame.display.quit()
+
+
+def test_the_view_draws_at_the_resolution_of_the_window(monkeypatch, tmp_path):
+    import time
+
+    from griductive.application.controller import Controller
+    from griductive.ui.app import Preview
+    from griductive.ui.tabletop import pixels
+
+    monkeypatch.setenv("GRIDUCTIVE_PROGRESS", str(tmp_path / "progress.json"))
+    pygame.display.init()
+    pygame.font.init()
+    pygame.display.set_mode((1920, 1080))
+    viewport = pygame.Rect(0, 0, 1920, 1080)
+    app = Preview(Controller(None), demo=False)
+    view, clock = app.view, [1000]
+
+    def frame(width=1920, count=1):
+        for _ in range(count):
+            clock[0] += 16
+            app.tick(clock[0])
+            view.follow(width, clock[0])
+            view.draw(app, (-1, -1))
+
+    def click(action, value=None):
+        rect = next(r for r, name, v in view.hits if name == action and v == value)
+        # a click arrives in window pixels, hit targets are in design units
+        spot = (rect.centerx * 3 // 2, rect.centery * 3 // 2)
+        app.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=spot), viewport)
+        for _ in range(3000):
+            frame()
+            if app.pending is None:
+                return
+            time.sleep(0.002)
+
+    try:
+        frame()  # the first frame takes the window's scale at once
+        assert pixels.scale() == 1.5 and view.canvas.surface.get_size() == (1920, 1080)
+        assert view.canvas.get_size() == (1280, 720)
+        click("area", 1)
+        click("case", 1)
+        click("board")
+        frame(count=200)
+        click("card", "B1")
+        assert app.selected == "B1"
+        click("verdict", __import__("griductive.domain.models").domain.models.Verdict.CRIMINAL)
+        frame(count=100)
+        assert len(app.state.known) == 3
+        # a resize keeps the old picture until the new size holds
+        frame(width=1600)
+        assert pixels.scale() == 1.5
+        frame(width=1600, count=20)
+        assert pixels.scale() == 1.25 and view.canvas.surface.get_size() == (1600, 900)
+        frame(width=900, count=20)  # smaller windows shrink the 1× picture
+        assert pixels.scale() == 1 and view.canvas.surface.get_size() == (1280, 720)
+        frame(width=5000, count=20)  # and there is no sharper than 2×
+        assert pixels.scale() == pixels.MAX_SCALE
+    finally:
+        app._cancel()
+        pixels.set_scale(1)
         pygame.display.quit()
