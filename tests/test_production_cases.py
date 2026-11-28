@@ -13,7 +13,7 @@ from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, Verdict
 from griductive.game.engine import SubmitStatus
 from griductive.game.puzzle import load_puzzle
-from griductive.ui.cases import clue_text
+from griductive.ui.tabletop.wording import clue_text
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,10 +29,11 @@ def test_production_case_schema_truth_uniqueness_and_reveal_loop(filename):
     assert validation["status"] == "ONE" and validation["unique_solution_matches_labels"]
 
     puzzle = load_puzzle(path)
+    names = {cell.id: cell.name for cell in puzzle.board.cells}
     for card in puzzle.cards:
         # New cases display their structured clues. Only the tutorial has authored text.
         clue = card.clue
-        assert not clue.text or clue.text == clue_text(replace(clue, text=""), puzzle.board)
+        assert not clue.text or clue.text == clue_text(replace(clue, text=""), names)
 
     controller = Controller()
     state = controller.load_puzzle(path)
