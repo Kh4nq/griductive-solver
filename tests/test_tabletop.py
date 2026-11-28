@@ -141,8 +141,7 @@ def test_tabletop_view_plays_night_market_through_its_hit_targets(monkeypatch, t
     from griductive.ui.app import Preview
     from griductive.ui.tabletop.view import TabletopView
 
-    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
-    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    monkeypatch.setenv("GRIDUCTIVE_PROGRESS", str(tmp_path / "progress.json"))
     pygame.display.init()
     pygame.font.init()  # the case list is still drawn by the classic view
     pygame.display.set_mode((1280, 720))
@@ -255,8 +254,7 @@ def test_accepting_a_verdict_plays_the_mockup_sequence(monkeypatch, tmp_path):
     from griductive.ui.app import Preview
     from griductive.ui.tabletop import view as tabletop_view
 
-    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
-    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    monkeypatch.setenv("GRIDUCTIVE_PROGRESS", str(tmp_path / "progress.json"))
     pygame.display.init()
     pygame.font.init()
     pygame.display.set_mode((1280, 720))
@@ -326,8 +324,7 @@ def test_tabletop_screens_notebook_mark_and_dialogs_through_hit_targets(monkeypa
     from griductive.application.controller import Controller
     from griductive.ui.app import Preview
 
-    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
-    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    monkeypatch.setenv("GRIDUCTIVE_PROGRESS", str(tmp_path / "progress.json"))
     pygame.display.init()
     pygame.font.init()
     pygame.display.set_mode((1280, 720))

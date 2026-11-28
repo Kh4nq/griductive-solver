@@ -14,8 +14,7 @@ from pathlib import Path
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
 os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
-os.environ["GRIDUCTIVE_VIEW"] = "tabletop"
-os.environ["LAST_LANTERN_PROGRESS"] = str(Path(tempfile.mkdtemp()) / "progress.json")
+os.environ["GRIDUCTIVE_PROGRESS"] = str(Path(tempfile.mkdtemp()) / "progress.json")
 
 import pygame  # noqa: E402
 
