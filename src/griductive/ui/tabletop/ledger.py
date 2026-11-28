@@ -173,7 +173,9 @@ def section(item: Section) -> pygame.Surface:
     """`.sect` with its rule title, then `.kv` rows (label left, value right, dashed rule)."""
     width = LIST.width
     rows = [*item.rows]
-    height = item.gap + 23 + 2 + 26 * len(rows) + (20 if item.note else 0)
+    # the status row has no 15px serif value, so Chrome makes it 21px instead of 26px
+    height = item.gap + 23 + 2 + sum(21 if r.status else 26 for r in rows)
+    height += 20 if item.note else 0
     surface = pygame.Surface((width, round(height)), pygame.SRCALPHA)
     surface.fill((*CARD, 255))
     y = item.gap
@@ -190,7 +192,11 @@ def section(item: Section) -> pygame.Surface:
     y += 23 + 2
     dash = shapes.blend(INK, CARD, 0.14)
     for row in rows:
-        baseline = text.baseline_y(text.face(YOUNG), 15, y + 2, 21)
+        size = 21 if row.status else 26
+        if row.status:
+            baseline = text.baseline_y(text.face("Figtree-500"), 13.5, y + 2, 16)
+        else:
+            baseline = text.baseline_y(text.face(YOUNG), 15, y + 2, 21)
         label_top = text.line_top("Figtree-500", 13.5, 16, baseline)
         text.draw(surface, "Figtree-500", row.label, 13.5, LABEL, 6, label_top, 16)
         if row.status:
@@ -222,8 +228,8 @@ def section(item: Section) -> pygame.Surface:
                 box_width=width - 12,
             )
         for x in range(0, width, 6):  # border-bottom: 1px dashed
-            pygame.draw.rect(surface, dash, (x, round(y + 25), 3, 1))
-        y += 26
+            pygame.draw.rect(surface, dash, (x, round(y + size - 1), 3, 1))
+        y += size
     if item.note:
         text.draw(surface, "Figtree-500", item.note, 13.5, LABEL, 6, y + 2, 16)
     return surface
