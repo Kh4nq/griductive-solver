@@ -1,11 +1,12 @@
-# Griductive Solver — The Last Lantern
+# Griductive Solver — Who Took the Sausages?
 
 **CSC14003 Introduction to Artificial Intelligence, Project 2**
 
-The Last Lantern is a grid deduction game set in a lanternlit village. Read the open
-statements, then judge a villager Innocent or Criminal. A card opens only when its
-verdict follows logically from the public clues and known verdicts. Each accepted
-verdict reveals another clue.
+Who Took the Sausages? is a grid deduction game played with cards on a felt
+table. Someone has taken the sausages: read the face-up clues, then judge a
+dachshund Innocent or Criminal. A card turns over only when its verdict follows
+logically from the public clues and known verdicts. Each accepted verdict reveals
+another clue.
 
 ## Quick start
 
@@ -41,13 +42,13 @@ and GUI checks target Python 3.11.
 | 4×4 | Night Market, Granary Crossing, Canal Watch |
 | 5×5 | Riverside Pier |
 
-- Select an open card or a clue to see its references. Select a closed card to
-  enter a verdict. Press **I** for Innocent or **C** for Criminal while its
-  verdict panel is open. Use **Mark** to keep a private note.
+- Select a face-up card or a clue to see the dogs it names. Select a face-down
+  card to enter a verdict. Press **I** for Innocent or **C** for Criminal while
+  its verdict buttons are open. Use the **Mark** pencil to keep a private note.
 - **Hint** shows supporting evidence, then identifies a provable move on request.
   **History** lists accepted moves. **Stats** shows the current public knowledge
   base and query counts, search work and timing for the current Auto Solve run.
-- **Auto Solve** reveals one proved verdict at a time. **Stop** cancels pending
+- **Auto solve** reveals one proved verdict at a time. **Stop** cancels pending
   work and keeps the accepted moves and measured totals. **Restart** resets the board.
 
 See the [gameplay guide](docs/ui-preview.md) for controls and local progress.
@@ -57,7 +58,7 @@ See the [gameplay guide](docs/ui-preview.md) for controls and local progress.
 The Pygame interface calls Controller. The Engine owns the hidden solution and
 exposes an immutable public snapshot. The Agent uses only that snapshot to encode
 revealed clues and known verdicts as CNF, then tests both possible verdicts for an
-unresolved villager. The Engine applies only proved verdicts. An offline check
+unresolved dog. The Engine applies only proved verdicts. An offline check
 uses the full clue set to verify that each puzzle has one solution.
 
 Production uses recursive DPLL with deterministic False-first branching and the
