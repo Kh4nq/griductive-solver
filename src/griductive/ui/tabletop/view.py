@@ -16,6 +16,7 @@ import pygame
 from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, Verdict
 from griductive.game.engine import SubmitStatus
+from griductive.ui.cases import AREAS
 from griductive.ui.tabletop import cards, motion, shapes, sprites, text, wording
 from griductive.ui.tabletop.inspector import BigFace, Slip, big_card, slip
 from griductive.ui.tabletop.motion import (
@@ -831,7 +832,12 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
         self._busy |= m.slip_y.moving(now) or m.slip_o.moving(now)
         if m.slip_shown is None or opacity <= 0.003:
             return visible
-        image, ox, oy, height = slip(m.slip_shown)
+        if m.slip_shown.kind == "GUIDE":  # the guide's thanks, drawn with the portrait
+            name = f"thanks:{m.slip_shown.title}"
+            image, ox, oy = sprites.sprite("screens", name)
+            height = sprites.info("screens", name)["bh"]
+        else:
+            image, ox, oy, height = slip(m.slip_shown)
         t = {"ty": m.slip_y.get(now), "rot": -1.0, "opacity": opacity}
         motion.draw(self.canvas, image, ox, oy, 806, 612, t, (174, height / 2))
         if visible and app.speech:
@@ -844,7 +850,8 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
         now, m = app.now, self.motion
         if app.speech and app.screen == "closed":
             if m.solved_at is None or now >= m.solved_at + SOLVED_DELAY + ACCEPTED_SLIP_MS:
-                return Slip("ACCEPTED", app.case.guide, app.speech.line)
+                area = next(i for i, item in enumerate(AREAS) if item.art == app.case.art)
+                return Slip("GUIDE", str(area), app.speech.line)
         elif app.speech:
             evidence = app.hint_evidence
             if app.hint_stage == 2:

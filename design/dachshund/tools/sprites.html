@@ -16,6 +16,7 @@ html,body{background:transparent!important;overflow:visible!important;height:aut
 #sheet .coach{animation:none}
 #manifest{display:none}
 #sheet svg.dog{width:100%;height:100%;display:block}
+#sheet .slip.guide .av svg{width:44px;height:44px}
 #stage{isolation:isolate}
 </style>
 </head>
@@ -175,6 +176,11 @@ const PENCIL = (c = '#2B2723') => `<svg viewBox="0 0 16 16"><path d="M2.5 13.5 L
 const MARK = { Peach: '#EFA282', Gold: '#EBC06F', Mint: '#84CDA6', Sky: '#83BCE0', Plum: '#C399DE' };
 if (GROUP === 'screens') {
   const rel2 = (root) => (el) => rel(el, root);
+  // the guide's thanks slip on a closed case (screens.html guideSlip)
+  Ext.AREAS.forEach((area, i) => {
+    const g = Ext.GUIDES[area.key];
+    placeAuto(`thanks:${i}`, `<div class="slip on guide" data-box style="left:0;top:0;transform:none"><div class="who"><span class="av">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog, { hat: undefined, neck: 'none' }))}</span><b>${g.name}</b><span>${g.role}</span></div>${area.thanks}<span class="more">Click to look over the board</span><button class="x">×</button></div>`, 30);
+  });
   // How to play
   Kit.HELP.forEach((h, i) => placeAuto(`help-card:${i}`, `<div class="pc hc" data-box>${Kit.helpCard(h)}</div>`, 44));
   placeAuto('help-head', '<h1 class="headline" data-box>How to play</h1>', 4);
