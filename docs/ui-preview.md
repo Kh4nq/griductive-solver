@@ -8,7 +8,9 @@ uv run --locked --extra preview griductive play --demo
 ```
 
 Add `--window 1600 900` after `play` to start with a larger window. The default
-is 1280×720. The preview scales to the window while keeping the widescreen layout.
+is 1280×720. A larger window keeps the widescreen layout and is drawn at its own
+resolution, sharp up to 2560×1440; beyond that, and below 1280×720, the picture is
+stretched or shrunk.
 
 | Area | Board | Cases |
 | --- | --- | --- |
@@ -81,6 +83,13 @@ buttons are drawn there as SVG and CSS. Headless Chromium renders them into the
 sprite atlases in [the art folder](../src/griductive/ui/art/tabletop/) with
 `design/dachshund/tools/build_sprites.py`, so the game shows exactly what the design
 shows. Clue text is not baked into sprites; the game draws it from the public state.
+A second set at twice the size, in `art/tabletop/2x/`, serves larger windows. After
+changing a design, build both sets:
+
+```sh
+.venv/bin/python design/dachshund/tools/build_sprites.py
+uv run --no-project --with pillow --with numpy python design/dachshund/tools/build_sprites.py --sharp
+```
 
 The fonts are Young Serif, Literata and Figtree, all under the SIL Open Font
 License; the files and licences are in [the fonts folder](../src/griductive/ui/fonts/).

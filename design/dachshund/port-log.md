@@ -236,3 +236,45 @@ After the rename, against the approved frames (share >64 levels off): the openin
 fell from 0.64% to 0.19% now that the guide speaks the sausage story; every other
 screen is unchanged from phase 5 (title 0.04%, help 0.05%, cases 0.05%, notebook
 0.65%, Mark 0.38%, dialogs 0.30% / 0.16%, Riverside 0.82%, tutorial 1.71%).
+
+## Phase 8: the window's own resolution (2026-11-28)
+
+The view drew 1280×720 and stretched the result, so a maximised window (about 1905×1071 on
+the author's 1920-wide screen) looked blurred. Every earlier comparison was made at 1280×720
+and could not show it.
+
+- All layout stays in the mockup's CSS pixels; `ui/tabletop/pixels.py` converts to the
+  window's pixels at the moment of drawing. Scale = window width / 1280, from 1 to 2.
+- At scale 1 every argument goes to Pygame untouched: 42 renders before and after the change
+  are identical pixel for pixel, so the tables above still hold.
+- Above 1, sprites come from `art/tabletop/2x/` (about 21 MB in the repository).
+- Found on the way: `smoothscale` darkens colours by two levels when it shrinks by an odd
+  ratio (enlarge to twice the target, then halve); text must snap in device pixels, as
+  Chrome lays out at the device scale; the 2x sheet's layout differs from the 1x one by a
+  few pixels of text.
+
+Against Chromium screenshots of the same pages at 1.5× (share of pixels more than 64 levels
+off, after a 0.8px blur to take out the felt's grain; Chrome's 1.5× screenshot sits one
+device pixel below the CSS positions, which is compensated):
+
+| Frame | Drawn at 1.5× | Stretched 1280×720 |
+|---|---|---|
+| title / opening / help / cases | 0.10–0.38% | 0.28–0.72% |
+| dialogs | 0.26% / 0.41% | 0.23% / 0.38% |
+| board states (dir-2) | 0.99–1.12% | 0.91–1.49% |
+| notebook and Mark | 0.57–0.80% | 0.86–1.01% |
+| rejected verdict | 4.60% | 4.84% |
+| 5×5 / tutorial | 0.73% / 1.61% | 0.62% / 1.66% |
+
+The numbers understate the difference: a stretched picture is wrong by a little at every
+edge. Pixels more than 16 levels off fall from 2–11% to 1–9%.
+
+| Scale (window) | Frame median | Frame p95 | Peak memory |
+|---|---|---|---|
+| 1 (1280×720) | 1–5 ms | 10 ms | 279 MB |
+| 1.5 (1920×1080) | 3–10 ms | 21 ms | 346 MB |
+| 2 (2560×1440) | 4–16 ms | 38 ms | 577 MB |
+
+Not handled: Windows display scaling. SDL is not DPI aware by default, so Windows itself
+stretches the window at 125% or 150%.
+
