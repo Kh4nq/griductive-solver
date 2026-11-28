@@ -197,6 +197,9 @@ def test_tabletop_view_plays_night_market_through_its_hit_targets(monkeypatch, t
             click("verdict", Verdict(verdict))
             assert app.rejection is None
         assert app.state.status == BoardStatus.SOLVED and app.screen == "closed"
+        # The guide's thanks come after the flips, the accepted slip and "Case closed".
+        for _ in range(3200 // 16):
+            frame()
         assert app.selected is None and targets("speech")
         while app.screen != "board":
             click("speech")
@@ -204,3 +207,106 @@ def test_tabletop_view_plays_night_market_through_its_hit_targets(monkeypatch, t
     finally:
         app._cancel()
         pygame.display.quit()
+
+
+def test_motion_follows_css_easing_keyframes_and_transitions():
+    from griductive.ui.tabletop import motion
+
+    ease = motion.bezier(0.25, 0.1, 0.25, 1)  # CSS `ease`
+    assert ease(0) == 0 and ease(1) == 1
+    assert abs(ease(0.5) - 0.8024) < 0.002
+    spring = motion.bezier(0.2, 1.3, 0.35, 1)
+    assert max(spring(t / 100) for t in range(101)) > 1.0  # overshoots, like the mockup
+    # A property missing from a middle keyframe is skipped, not reset (Web Animations).
+    deal = motion.Anim(
+        0, 100, [(0, {"tx": -100, "opacity": 0}), (0.15, {"opacity": 1}), (1, {"rot": 2})]
+    )
+    halfway = deal.value(50)
+    assert halfway["tx"] == -50 and halfway["opacity"] == 1 and halfway["rot"] == 1
+    # A retargeted transition starts from where it is, not from its old start.
+    lift = motion.Transition(0.0, 100, motion.LINEAR)
+    lift.set(-10.0, 0)
+    lift.set(0.0, 50)
+    assert lift.get(50) == -5 and lift.get(100) == -2.5 and lift.get(150) == 0
+
+
+def test_motion_draws_scaled_rotated_and_faded_about_an_origin():
+    from griductive.ui.tabletop import motion
+
+    target = pygame.Surface((100, 100), pygame.SRCALPHA)
+    square = pygame.Surface((10, 10), pygame.SRCALPHA)
+    square.fill((255, 0, 0, 255))
+    motion.draw(target, square, 0, 0, 40, 40, {"tx": 5}, (5, 5))
+    assert target.get_at((50, 45)).r == 255 and target.get_at((44, 45)).a == 0
+    target.fill((0, 0, 0, 0))
+    motion.draw(target, square, 0, 0, 40, 40, {"sx": 2, "sy": 2}, (5, 5))  # about the centre
+    assert target.get_at((36, 36)).r == 255 and target.get_at((34, 34)).a == 0
+    target.fill((0, 0, 0, 0))
+    motion.draw(target, square, 0, 0, 40, 40, {"opacity": 0.5}, (5, 5))
+    assert 120 <= target.get_at((45, 45)).a <= 135
+    assert square.get_alpha() in (None, 255)  # the shared surface is left untouched
+
+
+def test_accepting_a_verdict_plays_the_mockup_sequence(monkeypatch, tmp_path):
+    import time
+
+    from griductive.application.controller import Controller
+    from griductive.domain.models import Verdict
+    from griductive.ui.app import Preview
+    from griductive.ui.tabletop import view as tabletop_view
+
+    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
+    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    pygame.display.init()
+    pygame.font.init()
+    pygame.display.set_mode((1280, 720))
+    app = Preview(Controller(None), demo=False)
+    clock = [1000]
+
+    def frame(step=16):
+        clock[0] += step
+        app.tick(clock[0])
+        app.view.draw(app, (-1, -1))
+
+    def settle(ms=0):
+        for _ in range(3000):
+            frame()
+            if app.pending is None:
+                break
+            time.sleep(0.002)
+        for _ in range(ms // 16):
+            frame()
+
+    def verdict_hits():
+        return [v for _, name, v in app.view.hits if name == "verdict"]
+
+    try:
+        app.act("case", 1)
+        app.act("board")
+        frame()
+        assert app.view.animating(clock[0])  # the deal is running
+        settle(3000)
+        assert not app.view.animating(clock[0])
+        app.act("card", "B1")
+        settle(800)
+        assert verdict_hits()
+        app.act("verdict", Verdict.CRIMINAL)
+        settle()
+        accepted = app.flip[1]
+        assert not verdict_hits() and app.view.motion.accept[0] == "B1"
+        # The counts and the opened card's highlights wait until both flips end.
+        while clock[0] < accepted + tabletop_view.AFTER_FLIP - 20:
+            frame()
+            assert app.view._slip_content(app, *_known_and_names(app)) is None
+        settle(200)
+        slip = app.view._slip_content(app, *_known_and_names(app))
+        assert slip and slip.title == "Ben took the sausages."
+    finally:
+        app._cancel()
+        pygame.display.quit()
+
+
+def _known_and_names(app):
+    pairs = zip(app.state.known, app.state.revealed_clues, strict=True)
+    known = {item.cell_id: (item.verdict.value, clue) for item, clue in pairs}
+    return known, {cell.id: cell.name for cell in app.state.board.cells}
