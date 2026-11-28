@@ -166,6 +166,7 @@ class BoardMotion:
     reject_key: tuple | None = None
     rejected: tuple | None = None  # (cell, start)
     hint_stage: int = 0
+    hint_unsel: str | None = None  # selected when the evidence came up; drawn unselected
     solved_at: int | None = None
     deck_slide: tuple | None = None  # (start, dx, dy)
     pips: dict = field(default_factory=dict)  # cell -> time its colour arrived
@@ -403,6 +404,8 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
             if app.hint_stage == 2 and app.hint_cell in m.cards:
                 wiggle = [{"ty": -6, "rot": r} for r in (0, -4, 4, -3, 2, 0)]
                 m.cards[app.hint_cell].anims.append(Anim(now, 700, frames(*wiggle), LINEAR))
+            # the mockup's hint() clears the selection mark; a card chosen later shows it again
+            m.hint_unsel = app.selected if app.hint_stage == 1 else None
             m.hint_stage = app.hint_stage
 
     def _pick_anim(self, cell: str, start: int) -> Anim:
@@ -572,7 +575,7 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
             classes, dim = set(), False
             if rect.collidepoint(self.mouse) and not app.dialog:
                 classes.add("hover")
-            if cell.id == app.selected:
+            if cell.id == app.selected and cell.id != self.motion.hint_unsel:
                 classes.add("sel")
             if cell.id in refs:
                 classes.add("ref")

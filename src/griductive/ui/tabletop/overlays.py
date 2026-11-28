@@ -76,7 +76,11 @@ class OverlaysMixin:
     def _mark_button(self, app: "Preview") -> None:
         """`.markbtn` beside the inspected card; hover turns it -12° and grows it 6% with a
         spring (0.25 s). A card with a mark shows its colour as a ring."""
-        if not app.selected or app.layout_only or app.screen != "board":
+        if (
+            app.selected in (None, self.motion.hint_unsel)
+            or app.layout_only
+            or app.screen != "board"
+        ):
             return
         now, m = app.now, self.motion
         rect = pygame.Rect(*MARK_BUTTON, 42, 42)
