@@ -54,3 +54,12 @@ def felt() -> pygame.Surface:
 
 def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+
+
+PRELOAD = ("screens", "chrome", "tabs", "chips", "ui", "dogs-226")
+
+
+def preload() -> None:
+    """Decode the atlases most screens need, so no later screen stalls on its first frame."""
+    for group in PRELOAD:
+        _atlas(group)
