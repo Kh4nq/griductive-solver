@@ -25,9 +25,22 @@ from griductive.ui.app import Preview  # noqa: E402
 
 STATES = ["title", "board", "closed", "clue", "reject", "hint", "mid", "solved"]
 # Night Market's proved order (the real Agent's row-major choice)
-ORDER = [("B1", "C"), ("C1", "C"), ("B2", "I"), ("C2", "I"), ("A2", "C"), ("D2", "C"),
-         ("A3", "I"), ("B3", "C"), ("C3", "C"), ("D3", "I"), ("A4", "C"), ("B4", "I"),
-         ("C4", "I"), ("D4", "C")]
+ORDER = [
+    ("B1", "C"),
+    ("C1", "C"),
+    ("B2", "I"),
+    ("C2", "I"),
+    ("A2", "C"),
+    ("D2", "C"),
+    ("A3", "I"),
+    ("B3", "C"),
+    ("C3", "C"),
+    ("D3", "I"),
+    ("A4", "C"),
+    ("B4", "I"),
+    ("C4", "I"),
+    ("D4", "C"),
+]
 
 
 class Driver:

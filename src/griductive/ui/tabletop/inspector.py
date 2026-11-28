@@ -145,9 +145,7 @@ def slip(content: Slip) -> tuple[pygame.Surface, int, int, float]:
     base, ox, oy = sprites.sprite("ui", f"slip-{min(len(lines), 4)}")
     height = sprites.info("ui", f"slip-{min(len(lines), 4)}")["bh"]
     surface = base.copy()
-    text.draw(
-        surface, YOUNG, content.title, 17, SLIP_TITLE[content.kind], ox + 16, oy + 12, 23.8
-    )
+    text.draw(surface, YOUNG, content.title, 17, SLIP_TITLE[content.kind], ox + 16, oy + 12, 23.8)
     for index, line in enumerate(lines[:4]):
         text.draw(surface, "Figtree-500", line, 15, INK, ox + 16, oy + 37.8 + index * 21, 21)
     if content.closable:
