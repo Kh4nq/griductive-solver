@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Sprite sheet for the Pygame port. Every sprite is drawn by the frozen mockup's own CSS and
+     SVG, on a transparent page, so shadows and illustrations match pixel for pixel.
+     tools/build_sprites.py reads the manifest from this page and slices the screenshot. -->
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Literata:ital,opsz,wght@1,7..72,400;1,7..72,500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ext/tabletop.css">
+<link rel="stylesheet" href="../ext/screens.css">
+<style>
+html,body{background:transparent!important;overflow:visible!important;height:auto!important}
+#sheet{position:relative}
+#sheet > .cell{position:absolute}
+#sheet .pc{transform:none!important}
+#manifest{display:none}
+#sheet svg.dog{width:100%;height:100%;display:block}
+#stage{isolation:isolate}
+</style>
+</head>
+<body>
+<div id="stage" style="display:none"></div>
+<div id="sheet"></div>
+<pre id="manifest"></pre>
+<script src="../shared/dogs.js"></script>
+<script src="../ext/states.js"></script>
+<script src="../ext/cast.js"></script>
+<script>
+const GROUP = location.hash.slice(1) || 'chrome';
+const sheet = document.getElementById('sheet');
+const manifest = { group: GROUP, sprites: [] };
+const PAD = 40, WIDTH = 2000;
+let cx = 0, cy = 0, rowH = 0;
+
+// place one sprite: `html` is drawn inside a cell; `box` is the element whose origin we record
+function place(name, html, w, h, opts = {}) {
+  const pad = opts.pad ?? PAD, cw = w + 2 * pad, ch = h + 2 * pad;
+  if (cx + cw > WIDTH) { cx = 0; cy += rowH; rowH = 0; }
+  const cell = document.createElement('div');
+  cell.className = 'cell'; cell.style.cssText = `left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px`;
+  cell.innerHTML = html; sheet.appendChild(cell);
+  const el = cell.firstElementChild; el.style.left = pad + 'px'; el.style.top = pad + 'px'; if (getComputedStyle(el).position === 'static') el.style.position = 'absolute';
+  manifest.sprites.push({ name, x: cx, y: cy, w: cw, h: ch, ox: pad, oy: pad });
+  cx += cw; rowH = Math.max(rowH, ch);
+  return el;
+}
+function hoverShadow() {
+  for (const sheet of document.styleSheets) { let rules; try { rules = sheet.cssRules; } catch (e) { continue; } for (const r of rules) if (r.selectorText === '.g:hover') return r.style.boxShadow; }
+}
+
+if (GROUP === 'felt') {
+  // the stage background alone (radial felt + noise overlay)
+  const st = document.getElementById('stage'); st.style.cssText = 'display:block;position:absolute;left:0;top:0;transform:none';
+  sheet.style.display = 'none'; manifest.sprites.push({ name: 'felt', x: 0, y: 0, w: 1280, h: 720, ox: 0, oy: 0 });
+}
+
+if (GROUP === 'chrome') {
+  const hs = hoverShadow();
+  // board cards (4×4) and compact cards (5×5): base and every highlight variant, empty
+  for (const [kind, cls, w, h] of [['card', 'pc g', 122, 152], ['card5', 'pc g c5', 96, 120]]) {
+    place(kind, `<div class="${cls}"></div>`, w, h);
+    place(kind + '-hover', `<div class="${cls}" style="box-shadow:${hs}"></div>`, w, h);
+    for (const v of ['sel', 'ref', 'evidence', 'target']) place(`${kind}-${v}`, `<div class="${cls} ${v}"></div>`, w, h);
+  }
+  place('big', '<div class="pc big"></div>', 380, 518);
+  // the art blob behind every big-card dog (::before ellipse and ::after shadow)
+  place('blob', '<div class="pc big" style="background:transparent;box-shadow:none;overflow:visible;width:380px;height:226px"><div class="art" style="top:0"></div></div>', 380, 226, { pad: 8 });
+  for (const c of ['gold', 'cream']) place('ribbon-' + c, `<span class="ribbon" style="position:absolute;transform:none;${c === 'cream' ? 'background:var(--cream)' : ''}"></span>`, 14, 26, { pad: 2 });
+  // stamps as they sit on the big card
+  for (const v of ['INNOCENT', 'CRIMINAL']) place('stamp-' + v, `<div class="pc big" style="background:transparent;box-shadow:none;overflow:visible;width:380px;height:518px"><div class="stamp ${v} on">${v.toLowerCase()}</div></div>`, 380, 518, { pad: 0 });
+  // deck pile (three backs) and the title deck
+  place('deckpile', '<div class="deckpile" style="width:104px;height:140px"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div><div class="back"></div></div>', 104, 140);
+  place('deck-back', '<div class="deckpile" style="width:104px;height:140px"><div class="back"></div></div>', 104, 140);
+}
+
+// tabs with their public coordinate text: board (closed, open), compact, and big card.
+// Open tabs leave the clue chip to Pygame, since that chip depends on the card's clue.
+if (GROUP === 'tabs') {
+  const coords = []; for (let r = 1; r <= 5; r++) for (const c of 'ABCDE') coords.push(c + r);
+  const kinds = [['tab', 'pc g', 122, 34, 40, ['']], ['tab-open', 'pc g open', 122, 34, 50, ['INNOCENT', 'CRIMINAL']],
+    ['tab5', 'pc g c5', 96, 27, 32, ['']], ['tab5-open', 'pc g c5 open', 96, 27, 46, ['INNOCENT', 'CRIMINAL']],
+    ['tab-big', 'pc big', 380, 80, 118, ['', 'INNOCENT', 'CRIMINAL']]];
+  for (const [kind, cls, cw, w, h, verdicts] of kinds) for (const v of verdicts) for (const id of coords) {
+    const inner = kind === 'tab-big' ? `<b>${id[0]}<br>${id.slice(1)}</b><span class="ring"></span>` : `${id[0]}<br>${id.slice(1)}<span class="ring"></span>`;
+    // a transparent card of the real width keeps the tab at its real offset and flex layout
+    place(`${kind}${v ? '-' + v : ''}:${id}`, `<div class="${cls} ${v}" style="background:transparent;box-shadow:none;border-radius:0;overflow:visible;width:${w}px;height:${h}px"><div class="tab" style="left:${kind === 'tab-big' ? 22 : kind.startsWith('tab5') ? 7 : 10}px">${inner}</div></div>`, w, h + 16, { pad: 2 });
+  }
+}
+
+// dogs: group "dogs-<size>" renders every cast dog at that size in all three expressions
+const m = GROUP.match(/^dogs-(\d+)$/);
+if (m) {
+  const size = +m[1];
+  const seen = new Set();
+  const add = (key, svg) => { if (seen.has(key)) return; seen.add(key); place(key, `<div style="width:${size}px;height:${size}px">${svg}</div>`, size, size, { pad: 1 }); };
+  const boards = { 84: [4], 50: [4], 109: [3], 65: [3], 62: [5], 28: [5], 226: [3, 4, 5] }[size] || [3, 4, 5];
+  for (const c of Ext.CASES) {
+    const S = STATES[c.puzzle];
+    if (!boards.includes(S.size)) continue;
+    S.cells.forEach((cell, i) => {
+      for (const expr of ['neutral', 'happy', 'smug']) add(`${cell[1]}|${cell[2]}|${expr}`, Ext.dogFor(c.puzzle, cell, i, { expr }));
+    });
+  }
+  for (const [k, g] of Object.entries(Ext.GUIDES)) for (const expr of ['neutral', 'happy']) add(`guide:${g.name}|${expr}`, Dogs.dog(Object.assign({}, g.dog, { expr })));
+  // the two special dogs of the mockup: the idle "Pick a card" dog and the "Case closed" dog
+  add('mock:idle|neutral', Dogs.dog({ coat: 'blackCream', hair: 'long', expr: 'neutral', hat: 'beret', neck: 'collar', neckColor: '#B5553D', seed: 2, colors: { hatA: '#3D6B5A' } }));
+  add('mock:closed|happy', Dogs.dog({ coat: 'blackTan', expr: 'happy', hat: 'straw', neck: 'bow', neckColor: '#B5553D', seed: 4, colors: { hatA: '#B5553D' } }));
+}
+
+cy += rowH;
+manifest.width = GROUP === 'felt' ? 1280 : WIDTH; manifest.height = GROUP === 'felt' ? 720 : cy;
+document.getElementById('manifest').textContent = JSON.stringify(manifest);
+</script>
+</body>
+</html>
