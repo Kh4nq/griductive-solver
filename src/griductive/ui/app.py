@@ -658,7 +658,7 @@ def run_preview(
     app = None
     try:
         pygame.display.set_mode(window_size, pygame.RESIZABLE)
-        pygame.display.set_caption("The Last Lantern")
+        pygame.display.set_caption("Who Took the Sausages?")
         app = Preview(controller, demo=demo)
         clock = pygame.time.Clock()
 

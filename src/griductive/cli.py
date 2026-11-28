@@ -20,7 +20,7 @@ def main(argv: list[str] | None = None) -> int:
         description="Inspect Griductive state or play the local preview."
     )
     commands = parser.add_subparsers(dest="command", required=True)
-    play = commands.add_parser("play", help="Open The Last Lantern Pygame preview.")
+    play = commands.add_parser("play", help="Open Who Took the Sausages? in Pygame.")
     play.add_argument("--demo", action="store_true", help="Use the scripted 3x3 tutorial.")
     play.add_argument("--window", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"))
     suite = commands.add_parser("benchmark-suite", help="Run real gameplay and offline validation.")
