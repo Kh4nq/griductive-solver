@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabletop · screens beyond the mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Literata:ital,opsz,wght@1,7..72,400;1,7..72,500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ext/tabletop.css">
+<link rel="stylesheet" href="ext/screens.css">
+</head>
+<body>
+<div id="stage"></div>
+<script src="shared/dogs.js"></script>
+<script src="shared/proto.js"></script>
+<script src="ext/states.js"></script>
+<script src="ext/cast.js"></script>
+<script>
+/* One frame per URL hash (#help, #cases, #board-clues …). Add &play to run the frame's entrance motion.
+ * Markup and templates for cards follow dir-2.html exactly; new parts use ext/screens.css. */
+const stage = document.getElementById('stage'); Proto.fitStage(stage);
+const $ = (s, r = stage) => r.querySelector(s);
+const [FRAME, PLAY] = (() => { const h = location.hash.slice(1).split('&'); return [h[0] || 'help', h.includes('play')]; })();
+const MARK = { Peach: '#EFA282', Gold: '#EBC06F', Mint: '#84CDA6', Sky: '#83BCE0', Plum: '#C399DE' };
+const PENCIL = (c = '#2B2723') => `<svg viewBox="0 0 16 16"><path d="M2.5 13.5 L3.3 10.4 L10.8 2.9 L13.1 5.2 L5.6 12.7 Z" fill="none" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 4.3 L11.7 6.6" stroke="${c}" stroke-width="1.5"/></svg>`;
+const out = (k) => ({ duration: k.d || 420, delay: k.delay || 0, easing: k.e || 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+
+// ---------------------------------------------------------------- data
+function snapshot(puzzle, k) {
+  const S = STATES[puzzle], N = S.size;
+  const known = Object.fromEntries([...S.initial, ...S.steps.slice(0, k).map((s) => [s.cell, s.verdict])]);
+  const names = Object.fromEntries(S.cells.map((c) => [c[0], c[1]]));
+  return { S, N, k, known, names, cells: S.cells, open: Object.keys(known).length };
+}
+const cellOf = (snap, id) => snap.cells.find((c) => c[0] === id);
+const idx = (snap, id) => snap.cells.findIndex((c) => c[0] === id);
+const expr = (snap, id) => (snap.known[id] === 'CRIMINAL' ? 'smug' : snap.known[id] === 'INNOCENT' ? 'happy' : 'neutral');
+const dogOf = (snap, id, x) => Ext.dogFor(snap.S.id, cellOf(snap, id), idx(snap, id), Object.assign({ expr: expr(snap, id) }, x || {}));
+const clueOf = (snap, id) => snap.S.clues[id];
+const textOf = (snap, id) => Ext.clueText(clueOf(snap, id), snap.names);
+const refsOf = (snap, id) => Ext.refs(clueOf(snap, id), snap.N);
+
+// ---------------------------------------------------------------- dir-2 templates (generalised)
+function cardHTML(snap, id, sel) {
+  const c = cellOf(snap, id), v = snap.known[id], ch = v ? Ext.chip(clueOf(snap, id)) : null;
+  const chips = v ? `<span class="chip" style="width:auto;padding:0 5px">${ch}</span>` : '<span class="chip">?</span>';
+  return `<div class="tab">${id[0]}<br>${id.slice(1)}<span class="ring"></span>${v ? `<span class="tchip">${({ even: 'E', odd: 'O' })[ch] || ch}</span>` : ''}</div><div class="nm">${c[1]}</div><div class="job">${c[2]}</div>
+    <div class="pic">${dogOf(snap, id)}</div><div class="foot rule">${chips}</div>${v ? `<div class="clue">${textOf(snap, id)}</div>` : ''}<span class="ribbon"></span>`;
+}
+function bigHTML(snap, id) {
+  const c = cellOf(snap, id), v = snap.known[id];
+  const chips = v ? `<span class="chip">${Ext.chip(clueOf(snap, id))}</span>` : '<span class="chip">?</span><span class="chip">?</span>';
+  const txt = v ? `${textOf(snap, id)}<small>Refers to ${refsOf(snap, id).map((r) => snap.names[r]).join(', ')}</small>` : `Face-down. ${c[1]}'s clue turns over once you prove the verdict.`;
+  return `<div class="tab"><b>${id[0]}<br>${id.slice(1)}</b><span class="ring"></span></div><h2>${c[1]}</h2>
+    <div class="stat">${c[2]} · ${Ext.coatLabelFor(snap.S.id, c, idx(snap, id))}</div>
+    <div class="art">${dogOf(snap, id)}</div><div class="row rule">${chips}</div><p class="txt">${txt}</p>
+    <div class="stamp ${v || ''} ${v ? 'on' : ''}">${v ? v.toLowerCase() : ''}</div>`;
+}
+function idleBigHTML(snap, area) {
+  const open = Object.keys(snap.known).map((i) => snap.names[i]);
+  const g = Ext.GUIDES[area];
+  return `<div class="tab"><b>?</b><span class="ring"></span></div><h2>Pick a card</h2><div class="stat">${snap.S.title.includes('fact chain') ? 'Village Square' : Ext.CASES.find((c) => c.puzzle === snap.S.id).title} · ${snap.N} × ${snap.N}</div>
+    <div class="art">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog))}</div>
+    <div class="row rule">${Object.keys(snap.known).slice(0, 3).map((i) => `<span class="chip">${i[0]}</span>`).join('')}</div><p class="txt">${open.join(' and ').replace(/ and (?=.* and )/g, ', ')} ${open.length > 1 ? 'are' : 'is'} face-up. Their clues are your only evidence.<small>Select a card to inspect it</small></p>`;
+}
+
+// ---------------------------------------------------------------- ledger cards (new)
+function ledger(kind, snap, o) {
+  const G = { clues: '“', history: '№', stats: 'Σ', evidence: '!' }[kind];
+  const title = { clues: 'Open clues', history: 'History', stats: 'Stats', evidence: 'Evidence' }[kind];
+  let stat = '', list = '';
+  if (kind === 'clues' || kind === 'evidence') {
+    const ids = snap.cells.map((c) => c[0]).filter((i) => snap.known[i] && (kind === 'clues' || o.hint.clue_ids.includes('clue-' + i)));
+    stat = kind === 'clues' ? `${ids.length} face-up · select one to see who it names` : 'What the hint is built on';
+    list = ids.map((i) => `<div class="entry ${i === o.sel ? 'focus' : ''} ${kind === 'evidence' ? 'ev' : ''}"><div class="mt ${snap.known[i]}">${i[0]}<br>${i.slice(1)}</div>
+      <h4>${snap.names[i]} <small class="${snap.known[i]}">${snap.known[i].toLowerCase()}</small></h4><p>${textOf(snap, i)}</p></div>`).join('');
+    if (kind === 'evidence') list += o.hint.known.map((i) => `<div class="entry ev"><div class="mt ${snap.known[i]}">${i[0]}<br>${i.slice(1)}</div><h4>${snap.names[i]}</h4><p>Open verdict · ${snap.known[i].toLowerCase()}</p></div>`).join('');
+  } else if (kind === 'history') {
+    stat = `${snap.k} verdict${snap.k === 1 ? '' : 's'} proved · newest first`;
+    list = snap.S.steps.slice(0, snap.k).map((s, n) => ({ s, n })).reverse().map(({ s, n }) => `<div class="entry"><div class="num">${String(n + 1).padStart(2, '0')}</div>
+      <h4>${s.cell} ${snap.names[s.cell]} <small class="${s.verdict}">${s.verdict.toLowerCase()}</small></h4><p>${textOf(snap, s.cell)}<em>${s.queries} reasoning queries</em></p></div>`).join('');
+  } else {
+    const kb = snap.S.knowledge[snap.k], run = o.run;
+    stat = 'Live numbers from the DPLL solver';
+    const row = (a, b, cls = '') => `<div class="kv">${a}<b class="${cls}">${b}</b></div>`;
+    list = `<div class="sect"><div class="rule">Current knowledge base</div></div>${row('Primary variables', kb.primary_variables)}${row('Auxiliary variables', kb.auxiliary_variables)}${row('CNF clauses', kb.clauses)}${row('Active revealed clues', kb.active_clues)}`
+      + `<div class="sect" style="margin-top:14px"><div class="rule">Auto Solve</div></div>` + (run ? row('Solver', snap.S.solver) + row('Status', run.status, 'st') + row('Progress', `${run.accepted} / ${snap.S.remaining_at_start}`)
+        + row('SAT calls', run.sat_calls) + row('Decisions', run.decisions) + row('Unit propagations', run.propagations.toLocaleString('en')) + row('Backtracks', run.backtracks)
+        + row('SAT runtime', run.sat_seconds.toFixed(4) + ' s') + row('Reasoning runtime', run.reasoning_seconds.toFixed(4) + ' s') : `<p class="kv" style="border:0">Start Auto Solve to measure a run.</p>`);
+  }
+  return `<div class="tab"><b>${G}</b><span class="ring"></span></div><h2>${title}</h2><div class="stat" style="text-transform:none;letter-spacing:0;font-size:13px">${stat}</div><div class="list">${list}</div>${o.scroll ? '<span class="scrollbar"></span>' : ''}`;
+}
+
+// 5×5: a clue longer than four lines keeps three and offers the full text in the inspector
+function clampClue(el) {
+  document.fonts.ready.then(() => {
+    const full = el.textContent, lh = 13.92; if (el.scrollHeight <= lh * 4 + 2) return;
+    const words = full.split(' '); let n = words.length;
+    do { n--; el.innerHTML = words.slice(0, n).join(' ') + '…<span class="more">Read full clue</span>'; } while (el.scrollHeight > lh * 4 + 2 && n > 1);
+  });
+}
+// ---------------------------------------------------------------- board scene (dir-2 markup + additions)
+function geometry(N) {
+  if (N === 4) return { w: 122, h: 152, sx: 134, sy: 162, s: 1, ox: 0, oy: 0 };
+  if (N === 3) return { w: 158.6, h: 197.6, sx: 176.6, sy: 215.6, s: 1.3, ox: 6, oy: 5 };
+  return { w: 96, h: 120, sx: 107, sy: 130, s: 1, ox: 0, oy: 0, c5: true };
+}
+function boardScene(o) {
+  const snap = snapshot(o.puzzle, o.k || 0), N = snap.N, geo = geometry(N);
+  const area = { 3: 'village', 4: 'market', 5: 'pier' }[N];
+  const busy = o.auto ? 'Stop' : 'Auto solve';
+  const hintLabel = o.hint && o.hint.stage === 1 ? 'Show next step' : 'Hint';
+  const status = o.status ? `<span class="status">· ${o.status}</span>` : '';
+  stage.innerHTML = `<section id="board" class="scene">
+    <div class="top">
+      <div class="brand"><span class="chip" style="width:22px;height:22px;background:var(--sage)"></span>Who Took the Sausages?</div>
+      ${o.mode ? `<span class="pill mode">${o.mode}</span>` : ''}
+      <div class="pips" id="pips">${snap.cells.map((c) => `<i class="${snap.known[c[0]] || ''}"></i>`).join('')}</div><span id="pipTxt">${snap.open} of ${N * N} settled</span>${status}${o.warn ? `<span class="warn">${o.warn}</span>` : ''}
+      <div class="actions">${o.tutorial ? `<button>${o.tutorial}</button>` : ''}<button class="hint ${o.hintOff ? 'off' : ''}" id="bHint">${hintLabel}</button><button id="bAuto" class="${o.autoOff ? 'off' : ''}">${busy}</button><button id="bRestart">Restart</button><button id="bLoad">Load</button></div>
+    </div>
+    <div class="deckpile" id="deckpile"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div><div class="back" id="deckTop"></div><p><b id="hiddenN">${N * N - snap.open}</b>clues still face-down</p></div>
+    <div class="grid" id="grid"></div>
+    <div class="nb" id="nb"></div>
+    <div class="insp"><div class="pc big" id="big"></div></div>
+    <div class="verdicts off" id="verdicts"><button class="vI">Innocent <kbd>I</kbd></button><button class="vC">Criminal <kbd>C</kbd></button></div>
+    <div class="slip" id="slip"></div>
+  </section>`;
+  const grid = $('#grid');
+  'ABCDE'.slice(0, N).split('').forEach((L, i) => grid.insertAdjacentHTML('beforeend', `<span class="collab" style="left:${geo.ox + i * geo.sx}px;width:${geo.w}px">${L}</span>`));
+  for (let n = 1; n <= N; n++) grid.insertAdjacentHTML('beforeend', `<span class="rowlab" style="top:${geo.oy + (n - 1) * geo.sy + geo.h / 2 - 10}px">${n}</span>`);
+  const refs = o.sel && snap.known[o.sel] && (o.tab || 'details') === 'details' ? refsOf(snap, o.sel) : o.refs || [];
+  const evid = o.hint ? o.hint.clue_ids.map((x) => x.slice(5)).concat(o.hint.known) : [];
+  const cards = {};
+  snap.cells.forEach(([id], i) => {
+    const el = document.createElement('button');
+    el.className = 'pc g' + (geo.c5 ? ' c5' : '') + (snap.known[id] ? ' open ' + snap.known[id] : '');
+    if (id === o.sel) el.classList.add('sel');
+    if (refs.includes(id) && id !== o.sel) el.classList.add('ref');
+    else if (refs.length && id !== o.sel) el.classList.add('dim');
+    if (o.hint) { if (evid.includes(id)) el.classList.add('evidence'); else if (!(o.hint.stage === 2 && id === o.hint.move[0])) el.classList.add('dim'); if (o.hint.stage === 2 && id === o.hint.move[0]) el.classList.add('target'); }
+    el.innerHTML = cardHTML(snap, id);
+    if (geo.c5 && snap.known[id]) clampClue(el.querySelector('.clue'));
+    if (o.marks && o.marks[id]) el.insertAdjacentHTML('beforeend', `<span class="mk" style="background:${MARK[o.marks[id]]}">${PENCIL()}</span>`);
+    const col = 'ABCDE'.indexOf(id[0]), row = +id.slice(1) - 1, x = geo.ox + col * geo.sx, y = geo.oy + row * geo.sy;
+    if (geo.s !== 1) { const slot = document.createElement('div'); slot.className = 'slot'; slot.style.cssText = `left:${x}px;top:${y}px;transform:scale(${geo.s})`; slot.appendChild(el); grid.appendChild(slot); el.style.left = el.style.top = '0px'; }
+    else { el.style.left = x + 'px'; el.style.top = y + 'px'; grid.appendChild(el); }
+    cards[id] = el;
+  });
+  // notebook tabs (new)
+  const tabs = [['details', 'Card'], ['clues', 'Clues'], ['history', 'History'], ['stats', 'Stats']].concat(o.hint ? [['evidence', 'Evidence']] : []);
+  $('#nb').innerHTML = tabs.map(([k, l]) => `<button data-tab="${k}" class="${(o.tab || 'details') === k ? 'on' : ''} ${k === 'evidence' ? 'ev' : ''}">${l}</button>`).join('');
+  // inspector
+  const big = $('#big');
+  const setBig = (tab) => {
+    if (tab && tab !== 'details') { big.className = 'pc big ledger' + (tab === 'evidence' ? ' evid' : ''); big.innerHTML = ledger(tab, snap, o); big.style.transform = 'rotate(1deg)'; big.style.transformOrigin = '0 0'; return; }
+    if (o.bigOverride) { big.className = 'pc big'; big.innerHTML = o.bigOverride; return; }
+    if (o.sel) { big.className = 'pc big ' + (snap.known[o.sel] || ''); big.innerHTML = bigHTML(snap, o.sel); big.style.transform = 'rotate(1deg)'; big.style.transformOrigin = '0 0'; }
+    else { big.className = 'pc big'; big.innerHTML = idleBigHTML(snap, area); }
+  };
+  setBig(o.tab);
+  if (o.sel && !snap.known[o.sel] && !o.hint && !o.slip && (o.tab || 'details') === 'details') $('#verdicts').classList.remove('off');
+  if (o.verdictsDim) { $('#verdicts').classList.remove('off'); $('#verdicts').style.opacity = .45; }
+  // tab switching: the inspector card is swapped like flipping through a stack
+  $('#nb').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('#nb').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    if (Proto.reduced) return setBig(b.dataset.tab);
+    big.animate([{ transform: 'rotate(1deg)', opacity: 1 }, { transform: 'translate(18px,14px) rotate(3deg)', opacity: 0 }], { duration: 170, easing: 'cubic-bezier(.5,0,.9,.4)' }).finished.then(() => {
+      setBig(b.dataset.tab);
+      big.animate([{ transform: 'translateY(16px) rotate(-1.5deg)', opacity: 0 }, { transform: 'rotate(1.4deg)', opacity: 1, offset: .7 }, { transform: 'rotate(1deg)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,1.2,.4,1)' });
+    });
+  });
+  // mark button (new): on the felt beside the inspected card
+  if (o.sel && !o.noMark) {
+    stage.querySelector('#board').insertAdjacentHTML('beforeend', `<button class="markbtn ${o.marks && o.marks[o.sel] ? 'has' : ''}" style="--mc:${o.marks && MARK[o.marks[o.sel]]}" aria-label="Mark ${snap.names[o.sel]}">${PENCIL('#2B2723')}</button>`);
+  }
+  if (o.palette) stage.querySelector('#board').insertAdjacentHTML('beforeend', `<div class="palette" id="pal"><p>Marks are your notes, not verdicts.</p><div class="sw">${Object.entries(MARK).map(([n, c]) => `<button data-c="${n}"><i style="background:${c}">${PENCIL()}</i>${n}</button>`).join('')}<button class="clear">Clear</button></div></div>`);
+  if (o.slip) { const s = $('#slip'); s.className = 'slip on ' + (o.slip.cls || ''); s.innerHTML = o.slip.html; }
+  if (o.coach) { const c = cards[o.coach.id], r = { x: 192 + parseFloat((c.parentElement.classList.contains('slot') ? c.parentElement : c).style.left), y: 72 + parseFloat((c.parentElement.classList.contains('slot') ? c.parentElement : c).style.top) };
+    stage.querySelector('#board').insertAdjacentHTML('beforeend', `<div class="coach" id="coach">${o.coach.text}</div>`); const co = $('#coach'); co.style.left = (r.x + geo.w / 2 - co.offsetWidth / 2) + 'px'; const below = +o.coach.id.slice(1) === 1; co.classList.toggle('below', below); co.style.top = (below ? r.y + geo.h * geo.s + 12 : r.y - 50) + 'px'; }
+  if (o.dialog) {
+    const D = o.dialog;
+    stage.insertAdjacentHTML('beforeend', `<div class="veil" id="veil"></div><div class="pc dialog ${D.warn ? 'warnd' : ''}" id="dlg"><div class="tab">${D.glyph}<span class="ring"></span></div><h2>${D.title}</h2><p>${D.body}</p>
+      <div class="btns"><button class="cardbtn ghost">${D.no}</button><button class="cardbtn ${D.warn ? 'rust' : 'gold'}">${D.yes}</button></div></div>`);
+  }
+  return { snap, cards, big };
+}
+const guideSlip = (area, title, body, extra = '') => {
+  const g = Ext.GUIDES[area];
+  return { cls: 'guide', html: `<div class="who"><span class="av">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog, { hat: undefined, neck: 'none' }))}</span><b>${g.name}</b><span>${title}</span></div>${body}${extra}<button class="x" aria-label="Close">×</button>` };
+};
+
+// ---------------------------------------------------------------- non-board scenes
+function titleScene() {
+  // exactly the dir-2 title, plus "How to play" and the mode tag
+  stage.innerHTML = `<section id="title" class="scene"><div class="deck" style="position:absolute"><div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div><div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div><div class="pc" id="coverCard" style="left:-8px;top:-6px;width:270px;height:356px;transform:rotate(-4deg)"></div></div>
+    <div class="copy"><h1>Who Took<br>the Sausages?</h1><p>Sixteen dachshunds sit at the table. Read the open cards, then name a dog innocent or criminal only when the clues prove it.</p>
+      <div class="cases"><button class="case"><b>Village Square</b><span>3×3 · three cases</span></button><button class="case on"><b>Night Market</b><span>4×4 · three cases</span></button><button class="case"><b>Riverside Pier</b><span>5×5 · one case</span></button></div>
+      <button id="deal">Deal Night Market</button></div>
+    <button class="link howto">How to play</button></section>`;
+  const nm = snapshot('night-market-4x4', 0); const cv = $('#coverCard');
+  cv.innerHTML = `<div class="tab"><b>D<br>3</b><span class="ring"></span></div><h2>Leo</h2><div class="stat">Artist · ${Dogs.coatLabel({ id: 'D3' })}</div><div class="art">${Dogs.castDog({ id: 'D3', occupation: 'Artist' }, { expr: 'neutral' })}</div><div class="row rule"><span class="chip">?</span><span class="chip">?</span></div><p class="txt">Sixteen cards. One empty plate.</p><div class="stamp "></div>`;
+  cv.className = 'pc big'; cv.style.cssText += ';width:380px;height:518px;transform:rotate(-4deg) scale(.7);transform-origin:0 0';
+  // area chips select the area; the deal button follows the selection
+  stage.querySelectorAll('.case').forEach((b, i) => b.addEventListener('click', () => {
+    stage.querySelectorAll('.case').forEach((x) => x.classList.toggle('on', x === b));
+    const d = $('#deal'); d.textContent = 'Deal ' + Ext.AREAS[i].title;
+    if (!Proto.reduced) d.animate([{ transform: 'scale(.96)' }, { transform: 'scale(1.03)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,1.3,.4,1)' });
+  }));
+}
+
+function helpCard(n, title, stat, dog, chips, txt, stamp) {
+  return `<div class="tab"><b>${n}</b><span class="ring"></span></div><h2>${title}</h2><div class="stat">${stat}</div><div class="art">${dog}</div>
+    <div class="row rule">${chips.map((c) => `<span class="chip">${c}</span>`).join('')}</div><p class="txt">${txt}</p>${stamp ? `<div class="stamp ${stamp} on">${stamp.toLowerCase()}</div>` : ''}`;
+}
+function helpScene() {
+  const nm = snapshot('night-market-4x4', 0);
+  stage.innerHTML = `<section id="help" class="scene"><h1 class="headline">How to play</h1><p class="subline">Three things to know before you deal.</p>
+    <div class="pc hc" style="left:96px;top:166px;transform:rotate(-2deg)">${helpCard(1, 'Read the open cards', 'Every clue is true', Dogs.castDog({ id: 'A1', occupation: 'Teacher' }), ['=', '≠', '≥2', 'even'], 'Each face-up card holds one clue. Select it to see which dogs it names.')}</div>
+    <div class="pc hc" style="left:476px;top:156px">${helpCard(2, 'Prove, then name', 'No guessing', Dogs.castDog({ id: 'C2', occupation: 'Farmer' }, { expr: 'happy' }), ['I', 'C'], 'Pick a face-down card and choose Innocent or Criminal. Only a verdict the open clues prove is accepted.', 'INNOCENT')}</div>
+    <div class="pc hc" style="left:856px;top:166px;transform:rotate(2deg)">${helpCard(3, 'Ask for help', 'Hint and Auto solve', Dogs.castDog({ id: 'B1', occupation: 'Baker' }, { expr: 'smug' }), ['?'], 'Hint shows the evidence, then the next dog you can prove. Auto solve proves one dog at a time.', 'CRIMINAL')}</div>
+    <div class="foot-row"><span>Marks are your own notes, not verdicts.</span><button class="pill">Back</button><button class="pill gold">Play</button></div></section>`;
+}
+
+function casesScene() {
+  const area = 1, done = ['night-market-4x4'];
+  const list = Ext.CASES.filter((c) => c.area === area);
+  stage.innerHTML = `<section id="casescr" class="scene"><button class="pill backpill">All areas</button>
+    <h1 class="headline" style="top:78px">${Ext.AREAS[area].title}</h1><p class="subline" style="top:146px;max-width:620px;line-height:1.5">${Ext.AREAS[area].description}</p>
+    <span class="pill mode" style="position:absolute;right:40px;top:30px">Normal mode</span></section>`;
+  const sc = $('#casescr'); let firstOpen = true;
+  list.forEach((c, i) => {
+    const snap = snapshot(c.puzzle, 0), cell = snap.cells[[0, 5, 10][i]];
+    const solved = done.includes(c.puzzle);
+    const chips = [...new Set(Object.keys(snap.known).map((id) => Ext.chip(clueOf(snap, id))))];
+    const x = 136 + i * 354, r = [-1.5, 0.5, 1.5][i];
+    sc.insertAdjacentHTML('beforeend', `<div class="pc cc ${solved ? 'done' : ''}" style="left:${x}px;top:214px;transform:rotate(${r}deg);--r:${r}deg">
+      <div class="tab">${snap.N}<br>×${snap.N}<span class="ring" style="display:block;margin:8px auto 0"></span></div><h2>${c.title}</h2><div class="stat">Case ${i + 1} · ${solved ? 'Solved' : 'Unsolved'}</div>
+      <div class="art">${Ext.dogFor(c.puzzle, cell, [0, 5, 10][i], { expr: solved ? 'happy' : 'neutral' })}</div><div class="row rule">${chips.map((t) => `<span class="chip">${t}</span>`).join('')}</div>
+      <p class="txt">${c.description}</p>${solved ? '<div class="stamp INNOCENT on" style="color:var(--green)">solved</div>' : ''}</div>
+      <div class="dealbtn" style="left:${x}px"><button class="pill ${!solved && firstOpen ? 'gold' : ''}">${solved ? 'Play again' : 'Deal this case'}</button></div>`);
+    if (!solved) firstOpen = false;
+  });
+}
+
+function openingScene() {
+  const g = Ext.GUIDES.market, A = Ext.AREAS[1];
+  stage.innerHTML = `<section id="opening" class="scene"><button class="pill backpill">Back to cases</button>
+    <div class="deck" style="position:absolute;left:140px;top:170px"><div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div><div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div>
+      <div class="pc big" id="gcard" style="left:-8px;top:-6px;width:380px;height:518px;transform:rotate(-4deg) scale(.7);transform-origin:0 0">
+        <div class="tab"><b>4<br>×4</b><span class="ring"></span></div><h2>${g.name}</h2><div class="stat">${g.role} · Night Market</div><div class="art">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog))}</div>
+        <div class="row rule"><span class="chip">A</span><span class="chip">D</span></div><p class="txt">Your guide for this case.</p></div></div>
+    <div class="copy"><div class="where">Night Market · case 1 of 3 · 4 × 4<span class="pill mode">Normal mode</span></div><h1>Night Market</h1>
+      <p class="speech" id="speech"></p><div class="dots"><i class="on"></i><i></i></div>
+      <div class="speechbtns"><button class="pill gold" id="cont">Continue</button><button class="pill">Skip opening</button></div></div></section>`;
+  const sp = $('#speech'); let line = 0;
+  const type = (t, instant) => {
+    sp.innerHTML = ''; if (instant || Proto.reduced) { sp.innerHTML = `“${t}”<span class="caret"></span>`; return; }
+    let n = 0; const tick = () => { n++; sp.innerHTML = `“${t.slice(0, n)}${n >= t.length ? '”' : ''}<span class="caret"></span>`; if (n < t.length) setTimeout(tick, 24); }; tick();
+  };
+  type(A.opening[0], !PLAY);
+  $('#cont').onclick = () => { line = Math.min(line + 1, A.opening.length - 1); stage.querySelectorAll('.dots i').forEach((d, i) => d.classList.toggle('on', i <= line)); type(A.opening[line]); if (line === A.opening.length - 1) $('#cont').textContent = 'Open the board'; };
+}
+
+function castScene() {
+  stage.innerHTML = `<section class="scene"><h1 class="headline" style="font-size:34px;top:30px">The dogs of every case</h1><div class="castsheet" id="cs"></div></section>`;
+  $('#cs').innerHTML = Ext.CASES.map((c) => { const S = STATES[c.puzzle];
+    return `<div class="castrow"><h5>${c.title} · ${S.size}×${S.size}</h5><div class="dogs">${S.cells.map((cell, i) => `<div class="d">${Ext.dogFor(c.puzzle, cell, i)}${cell[1]}</div>`).join('')}</div></div>`; }).join('');
+}
+
+// ---------------------------------------------------------------- frames
+const NM = 'night-market-4x4';
+const runAt = (k) => Object.assign({ status: 'Running' }, STATES[NM].steps[k - 1].stats);
+const H6 = STATES[NM].hints[6];
+const FRAMES = {
+  title: titleScene,
+  help: helpScene,
+  cases: casesScene,
+  opening: openingScene,
+  cast: castScene,
+  'board-clues': () => boardScene({ puzzle: NM, k: 6, sel: 'B2', tab: 'clues', scroll: true }),
+  'board-history': () => boardScene({ puzzle: NM, k: 6, sel: 'B2', tab: 'history', scroll: true }),
+  'board-stats': () => boardScene({ puzzle: NM, k: 9, sel: 'B3', tab: 'stats', auto: true, hintOff: true, status: 'Auto solving…', run: runAt(9), noMark: true }),
+  'board-hint': () => boardScene({ puzzle: NM, k: 6, tab: 'evidence', hint: Object.assign({ stage: 1 }, H6),
+    slip: guideSlip('market', 'Grill keeper', `Grace’s card already says enough to settle one dog.<span class="more">Show next step names the dog</span>`) }),
+  'board-hint2': () => boardScene({ puzzle: NM, k: 6, sel: 'A3', hint: Object.assign({ stage: 2 }, H6), hintOff: true,
+    slip: guideSlip('market', 'Grill keeper', `Grace’s card proves Iris is innocent.`) }),
+  'board-mark': () => boardScene({ puzzle: NM, k: 6, sel: 'A3', marks: { B4: 'Sky', C4: 'Peach' }, palette: true }),
+  'dialog-leave': () => boardScene({ puzzle: NM, k: 6, sel: 'B2', noMark: true, dialog: { glyph: '?', title: 'Leave this case?', body: 'Six dogs are settled. Leaving ends this session and clears your marks.', no: 'Stay', yes: 'Leave', warn: true } }),
+  'dialog-auto': () => boardScene({ puzzle: NM, k: 6, sel: 'B2', noMark: true, dialog: { glyph: '?', title: 'Start Auto solve?', body: 'The solver proves one dog at a time and shows its work in Stats. You can stop it whenever you like.', no: 'Keep playing', yes: 'Start' } }),
+  'board-busy': () => boardScene({ puzzle: NM, k: 2, sel: 'B2', status: 'Checking the verdict…', verdictsDim: true, hintOff: true, autoOff: true }),
+  'board-error': () => boardScene({ puzzle: NM, k: 2, sel: 'B2', warn: 'Reasoning unavailable', hintOff: true, autoOff: true,
+    slip: { cls: 'ERROR', html: '<b>Reasoning backend unavailable</b>The solver could not start, so no verdict can be checked. Your board is unchanged.' } }),
+  'village-tutorial': () => boardScene({ puzzle: 'tutorial-3x3', k: 0, sel: 'A1', mode: 'Demo mode', tutorial: 'Skip tutorial', coach: { id: 'B1', text: 'Select B1 · Ben' } }),
+  riverside: () => boardScene({ puzzle: 'riverside-pier-5x5', k: 10, sel: 'B2' }),
+  closed: () => {
+    const snap = snapshot(NM, 14);
+    boardScene({ puzzle: NM, k: 14, noMark: true, hintOff: true, autoOff: true,
+      bigOverride: `<div class="tab"><b>✓</b><span class="ring"></span></div><h2>Case closed</h2><div class="stat">Night Market · 8 thieves found</div>
+      <div class="art">${Dogs.dog({ coat: 'blackTan', expr: 'happy', hat: 'straw', neck: 'bow', neckColor: '#B5553D', seed: 4, colors: { hatA: '#B5553D' } })}</div>
+      <div class="row rule"><span class="chip">16</span></div><p class="txt">Every verdict was proved, none were guessed.<small>Restart or load another case</small></p>`,
+      slip: guideSlip('market', 'Grill keeper', Ext.AREAS[1].thanks, '<span class="more">Click to look over the board</span>') });
+    $('#big').style.transform = 'rotate(1deg)';
+  },
+};
+(FRAMES[FRAME] || FRAMES.help)();
+
+// ---------------------------------------------------------------- entrance motion (&play)
+function play() {
+  if (Proto.reduced) return;
+  const spring = 'cubic-bezier(.2,1.3,.35,1)';
+  if (FRAME === 'help' || FRAME === 'cases') {
+    // cards are dealt from the deck at the lower left, then turn face-up
+    stage.querySelectorAll(FRAME === 'help' ? '.hc' : '.cc').forEach((c, i) => {
+      const base = c.style.transform || '';
+      c.animate([{ transform: `translate(${-c.offsetLeft - 60}px,${520 - c.offsetTop}px) rotate(-14deg) scale(.5)`, opacity: 0 }, { opacity: 1, offset: .2 }, { transform: base + ' scale(1.02)', offset: .8 }, { transform: base }], { duration: 640, delay: 120 + i * 110, easing: 'cubic-bezier(.2,.9,.25,1.05)', fill: 'backwards' });
+    });
+    stage.querySelectorAll('.headline,.subline,.foot-row,.dealbtn,.backpill').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], out({ d: 420, delay: i * 60 })));
+  }
+  if (FRAME === 'opening') {
+    $('#gcard').animate([{ transform: 'translate(-420px,60px) rotate(-18deg) scale(.7)' }, { transform: 'rotate(-3deg) scale(.7)', offset: .8 }, { transform: 'rotate(-4deg) scale(.7)' }], { duration: 700, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'backwards' });
+    stage.querySelectorAll('.copy > *').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none' }], out({ d: 460, delay: 250 + i * 70 })));
+  }
+  if (FRAME.startsWith('dialog')) {
+    $('#veil').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: 'backwards' });
+    $('#dlg').animate([{ transform: 'translateY(-46px) rotate(-5deg)', opacity: 0 }, { transform: 'rotate(.4deg)', opacity: 1, offset: .7 }, { transform: 'rotate(-1deg)' }], { duration: 440, delay: 60, easing: spring, fill: 'backwards' });
+  }
+  if (FRAME === 'board-mark') {
+    $('#pal').animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: spring, fill: 'backwards' });
+    stage.querySelectorAll('.sw button').forEach((b, i) => b.animate([{ transform: 'translateY(8px)', opacity: 0 }, { transform: 'none', opacity: 1 }], out({ d: 260, delay: 90 + i * 35 })));
+  }
+  if (FRAME.startsWith('board-hint') || FRAME === 'closed' || FRAME === 'board-error') {
+    const s = $('#slip'); s.classList.remove('on'); requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+  }
+  if (FRAME === 'board-hint2') stage.querySelector('.g.target').animate([0, -4, 4, -3, 2, 0].map((r) => ({ transform: `translateY(-6px) rotate(${r}deg)` })), { duration: 700 });
+  if (FRAME === 'closed') {
+    $('#big').animate([{ transform: 'translateY(40px) rotate(-6deg)', opacity: 0 }, { transform: 'rotate(1deg)', opacity: 1 }], { duration: 600, easing: spring, fill: 'backwards' });
+    stage.querySelectorAll('.g').forEach((c) => { const id = c.querySelector('.tab').textContent.trim(); const d = ('ABCDE'.indexOf(id[0]) + +id[1]) * 60; c.animate([{ transform: 'none' }, { transform: 'translateY(-12px) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 640, delay: d, easing: 'cubic-bezier(.3,0,.3,1)' }); });
+  }
+  if (FRAME === 'board-clues' || FRAME === 'board-history' || FRAME === 'board-stats') {
+    stage.querySelectorAll('.entry,.kv,.sect').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], out({ d: 300, delay: 120 + i * 35 })));
+  }
+}
+if (PLAY) setTimeout(play, 60);
+// mark: choosing a colour flies a dot from the palette to the card's badge
+stage.addEventListener('click', (e) => {
+  const b = e.target.closest('.sw button[data-c]'); if (!b || Proto.reduced) return;
+  const dot = b.querySelector('i').cloneNode(true); const r = b.querySelector('i').getBoundingClientRect(); const sr = stage.getBoundingClientRect(); const s = sr.width / 1280;
+  const tgt = stage.querySelector('.g.sel'); const tr = tgt.getBoundingClientRect();
+  dot.style.cssText += `;position:absolute;z-index:20;left:${(r.left - sr.left) / s}px;top:${(r.top - sr.top) / s}px`; stage.appendChild(dot);
+  const dx = (tr.right - sr.left) / s - 44 - (r.left - sr.left) / s, dy = (tr.top - sr.top) / s + 7 - (r.top - sr.top) / s;
+  dot.animate([{ transform: 'none' }, { transform: `translate(${dx * .5}px,${dy * .5 - 60}px) scale(.9)`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(.53)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(() => {
+    dot.remove(); tgt.insertAdjacentHTML('beforeend', `<span class="mk" style="background:${MARK[b.dataset.c]}">${PENCIL()}</span>`); const mk = tgt.querySelector('.mk:last-child');
+    mk.animate([{ transform: 'scale(1.6)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,1.4,.4,1)' }); $('#pal').animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.9)' }], { duration: 160, fill: 'forwards' });
+  });
+});
+</script>
+</body>
+</html>
