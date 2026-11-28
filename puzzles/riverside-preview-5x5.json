@@ -17,7 +17,7 @@
           "row": 1
         },
         "k": 2,
-        "text": "Exactly two of the five people in row one are criminals. The group includes Ada (A1), Bao (B1), Cam (C1), Dara (D1), and Emil (E1). Count each person in this row once. A card elsewhere on the board cannot contribute to this total. The statement gives the total for the whole row and leaves the two individual identities open."
+        "text": "Exactly two of the five dogs in row one are criminals. The group includes Ada (A1), Bao (B1), Cam (C1), Dara (D1), and Emil (E1). Count each dog in this row once. A card elsewhere on the board cannot contribute to this total. The statement gives the total for the whole row and leaves the two individual identities open."
       }
     },
     {
@@ -33,7 +33,7 @@
           "row": 2
         },
         "k": 2,
-        "text": "Exactly two of the people in row two are criminals. This statement covers Faye (A2), Gita (B2), Hadi (C2), Ina (D2), and Jaya (E2). All five cards contribute to the count, including the ones still closed in the notebook. The other three people in this row are innocent."
+        "text": "Exactly two of the dogs in row two are criminals. This statement covers Faye (A2), Gita (B2), Hadi (C2), Ina (D2), and Jaya (E2). All five cards contribute to the count, including the ones still closed in the notebook. The other three dogs in this row are innocent."
       }
     },
     {
@@ -63,7 +63,7 @@
           "row": 3
         },
         "k": 2,
-        "text": "Exactly two people in row three are criminals. Read the count over Kai (A3), Lan (B3), Min (C3), Nari (D3), and Oren (E3). Each coordinate refers to one person in the group. The count stays the same as individual verdicts are revealed."
+        "text": "Exactly two dogs in row three are criminals. Read the count over Kai (A3), Lan (B3), Min (C3), Nari (D3), and Oren (E3). Each coordinate refers to one dog in the group. The count stays the same as individual verdicts are revealed."
       }
     },
     {
@@ -107,7 +107,7 @@
           "row": 4
         },
         "k": 1,
-        "text": "Exactly one person in row four is criminal. The count applies to Pia (A4), Quan (B4), Rina (C4), Suri (D4), and Tao (E4). Once one of those people is known to be criminal, the other four people in this group must be innocent."
+        "text": "Exactly one dog in row four is criminal. The count applies to Pia (A4), Quan (B4), Rina (C4), Suri (D4), and Tao (E4). Once one of those dogs is known to be criminal, the other four dogs in this group must be innocent."
       }
     },
     {
@@ -137,7 +137,7 @@
           "row": 5
         },
         "k": 2,
-        "text": "Exactly two people in row five are criminals. The five people in this group are Uma (A5), Van (B5), Wren (C5), Yara (D5), and Zia (E5). Every other member of the group is innocent."
+        "text": "Exactly two dogs in row five are criminals. The five dogs in this group are Uma (A5), Van (B5), Wren (C5), Yara (D5), and Zia (E5). Every other member of the group is innocent."
       }
     },
     {
