@@ -191,8 +191,9 @@ class Preview:
         if self.pending and self.pending.kind == "verdict":
             return
         if self.selected != cell_id:
-            self.message, self.error = "", False
             self.mark_palette = False
+        # selecting a card, even the same one again, puts a refusal slip away
+        self.message, self.error = "", False
         self.selected = cell_id
         for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True):
             if known.cell_id == cell_id:
