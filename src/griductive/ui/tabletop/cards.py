@@ -6,11 +6,9 @@ stylesheet); the comment on each block names the rule it follows.
 
 import math
 from dataclasses import dataclass
-from functools import lru_cache
-
-import pygame
 
 from griductive.ui.tabletop import shapes, sprites, text
+from griductive.ui.tabletop.pixels import Layer, cached
 
 CARD = (0xF7, 0xF2, 0xE6)
 INK = (0x2B, 0x27, 0x23)
@@ -72,8 +70,8 @@ def card_size(size: int) -> tuple[float, float]:
     return 122 * s, 152 * s
 
 
-@lru_cache(maxsize=512)
-def board_card(face: Face) -> tuple[pygame.Surface, int, int]:
+@cached(512)
+def board_card(face: Face) -> tuple[Layer, int, int]:
     """The composed card with its shadow, and the card origin inside the surface."""
     if face.size == 5:
         return _compact(face)
@@ -97,7 +95,7 @@ def _finish(face: Face, surface, layer, ox, oy, radius: float):
     return surface, ox, oy
 
 
-def _standard(face: Face) -> tuple[pygame.Surface, int, int]:
+def _standard(face: Face) -> tuple[Layer, int, int]:
     """.g as in tabletop.css; on the 3×3 board the mockup scales the whole card by 1.3, so
     every length is scaled and lines break where they break at 1×."""
     s, group, tabs, chips, (closed_dog, open_dog) = _STANDARD[face.size]
@@ -163,7 +161,7 @@ def _standard(face: Face) -> tuple[pygame.Surface, int, int]:
         # .g .foot.rule: two 1.5px ink rules at 75% around the 18px "?" chip
         line = shapes.blend(INK, CARD, 0.75)
         for x in (10, 76):
-            pygame.draw.rect(layer, line, (round(x * s), round(134.25 * s), round(36 * s), 2))
+            layer.rect(line, (round(x * s), round(134.25 * s), round(36 * s), 2))
         sprites.blit(layer, chips, "foot:?", 52 * s, 126 * s)
 
     if face.ribbon and face.variant in ("ref", "evidence", "target"):
@@ -173,7 +171,7 @@ def _standard(face: Face) -> tuple[pygame.Surface, int, int]:
     return _finish(face, surface, layer, ox, oy, 10 * s)
 
 
-def _compact(face: Face) -> tuple[pygame.Surface, int, int]:
+def _compact(face: Face) -> tuple[Layer, int, int]:
     """.g.c5 from screens.css: the 96×120 card of the 5×5 board."""
     surface, layer, ox, oy = _base("chrome", "card5", face, 96, 120)
     opened = face.verdict is not None
@@ -228,7 +226,7 @@ def _compact(face: Face) -> tuple[pygame.Surface, int, int]:
         )
         line = shapes.blend(INK, CARD, 0.75)
         for x in (8, 61):
-            pygame.draw.rect(layer, line, (x, 108, 27, 2))
+            layer.rect(line, (x, 108, 27, 2))
         sprites.blit(layer, "chips", "foot5:?", 41, 102)
     if face.ribbon and face.variant in ("ref", "evidence", "target"):
         name = "ribbon-cream" if face.variant == "ref" else "ribbon-gold"

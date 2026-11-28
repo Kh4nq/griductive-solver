@@ -17,7 +17,7 @@ from griductive.domain.contracts import ReasoningStatus
 from griductive.domain.models import BoardStatus, Verdict
 from griductive.game.engine import SubmitStatus
 from griductive.ui.cases import AREAS
-from griductive.ui.tabletop import cards, motion, shapes, sprites, text, wording
+from griductive.ui.tabletop import cards, motion, pixels, shapes, sprites, text, wording
 from griductive.ui.tabletop.inspector import BigFace, Slip, big_card, slip
 from griductive.ui.tabletop.motion import (
     EASE,
@@ -32,12 +32,14 @@ from griductive.ui.tabletop.motion import (
 )
 from griductive.ui.tabletop.notebook import NotebookMixin
 from griductive.ui.tabletop.overlays import OverlaysMixin
+from griductive.ui.tabletop.pixels import Layer
 from griductive.ui.tabletop.screens import ScreensMixin
 
 if TYPE_CHECKING:
     from griductive.ui.app import Preview
 
 SIZE = (1280, 720)
+RESIZE_MS = 200  # a new window size must hold this long before it is redrawn
 CREAM = (0xF1, 0xEA, 0xDB)
 MUTED = (0xC8, 0xD3, 0xCE)
 LABEL = (0x9F, 0xB2, 0xAC)
@@ -194,7 +196,8 @@ class BoardMotion:
 
 class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
     def __init__(self):
-        self.canvas = pygame.Surface(SIZE).convert()
+        pixels.set_scale(1)  # tests and tools start from the design's own size
+        self.canvas = _screen()
         self.hits: list[tuple[pygame.Rect, str, object]] = []
         self.mouse = (0, 0)
         self.record_area = pygame.Rect(0, 0, 0, 0)  # the scrolling list, for the mouse wheel
@@ -206,10 +209,38 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
         self._hovers: dict = {}
         self._scene: str | None = None
         self._scene_since = 0
-        self._previous: pygame.Surface | None = None
+        self._previous: Layer | None = None
         self._title_area = -1
         self._title_pulse = -(10**9)
         self._preloaded = False
+        self._wanted: tuple | None = None  # (scale, since) while a resize settles
+
+    def follow(self, width: int, now: int) -> None:
+        """Match the resolution to a window `width` pixels wide. While the window is being
+        resized the last picture is stretched; once the size holds for RESIZE_MS it is
+        drawn afresh."""
+        wanted = min(pixels.MAX_SCALE, max(1.0, width / SIZE[0]))
+        if wanted == pixels.scale():
+            self._wanted = None
+        elif self._scene is None:  # nothing drawn yet
+            self.set_scale(wanted)
+        elif self._wanted is None or self._wanted[0] != wanted:
+            self._wanted = (wanted, now)
+        elif now - self._wanted[1] >= RESIZE_MS:
+            self.set_scale(wanted)
+
+    def set_scale(self, value: float) -> None:
+        """Draw at `value` real pixels per design pixel (1 to 2), so the window stays sharp."""
+        before = pixels.scale()
+        pixels.set_scale(value)
+        if pixels.scale() == before:
+            return
+        self.canvas = _screen()
+        self._preloaded = False  # decode the other set of atlases on the title
+        self._wanted = None
+        # pictures kept from earlier frames belong to the old scale
+        self._previous = None
+        self.motion.last_inspector = self.motion.swap_from = self.motion.swap_at = None
 
     def animating(self, now: int) -> bool:
         return self._busy
@@ -687,7 +718,7 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
         geo = self.geo
         image, ox, oy = sprites.sprite(geo.ribbon_group, cm.ribbon_color)
         height = max(1, round(image.get_height() * scale))
-        grown = pygame.transform.smoothscale(image, (image.get_width(), height))
+        grown = image.resized((image.get_width(), height))
         x = rect.x + round(geo.ribbon[0]) - ox + round(t.get("tx", 0))
         y = rect.y + round(geo.ribbon[1]) - oy + round(t.get("ty", 0))
         top = rect.y + round(t.get("ty", 0))
@@ -936,6 +967,7 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
 
 
 _WARMED: set = set()
+pixels.on_rescale(_WARMED.clear)
 
 
 def _is_cached(face: cards.Face) -> bool:
@@ -965,7 +997,13 @@ def _evidence_sentence(evidence, known: dict, names: dict) -> str:
     return "The open verdicts already settle one dog."
 
 
-def _faded(image: pygame.Surface, opacity: float) -> pygame.Surface:
+def _screen() -> Layer:
+    """The opaque canvas at the current scale."""
+    real = SIZE if pixels.scale() == 1 else (pixels.px(SIZE[0]), pixels.px(SIZE[1]))
+    return Layer(pygame.Surface(real).convert(), SIZE)
+
+
+def _faded(image: Layer, opacity: float) -> Layer:
     faded = image.copy()
     faded.fill((255, 255, 255, round(255 * opacity)), special_flags=pygame.BLEND_RGBA_MULT)
     return faded

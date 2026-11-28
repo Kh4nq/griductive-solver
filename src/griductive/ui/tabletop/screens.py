@@ -12,6 +12,7 @@ from griductive.ui.cases import AREAS, CASES
 from griductive.ui.tabletop import motion, sprites, text
 from griductive.ui.tabletop.cards import YOUNG
 from griductive.ui.tabletop.motion import EASE, OUT, Anim, Transition, bezier, frames
+from griductive.ui.tabletop.pixels import Layer
 
 if TYPE_CHECKING:
     from griductive.ui.app import Preview
@@ -311,17 +312,15 @@ class ScreensMixin:
                     )
                 if (now // 500) % 2 == 0:  # .caret blinks once a second
                     caret_y = y + (len(lines) - 1) * 35.52 + 8
-                    pygame.draw.rect(
-                        canvas, GOLD, (round(520 + dx + end + 3), round(caret_y), 2, 24)
-                    )
+                    canvas.rect(GOLD, (round(520 + dx + end + 3), round(caret_y), 2, 24))
                 self._busy = True
             elif kind == "dots":
                 count = len(speech.lines) if speech else 1
                 for index in range(count):
                     on = speech is not None and index <= speech.index
                     colour = GOLD if on else (241, 234, 219, 64)
-                    dot = pygame.Surface((22, 4), pygame.SRCALPHA)
-                    pygame.draw.rect(dot, colour, dot.get_rect(), border_radius=2)
+                    dot = Layer.new((22, 4))
+                    dot.rect(colour, dot.get_rect(), border_radius=2)
                     canvas.blit(dot, (round(520 + dx + index * 28), round(y)))
             else:
                 last = speech is None or (speech.index + 1 == len(speech.lines) and done)

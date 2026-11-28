@@ -2,12 +2,12 @@
 
 import math
 from dataclasses import dataclass
-from functools import lru_cache
 
 import pygame
 
-from griductive.ui.tabletop import shapes, sprites, text
+from griductive.ui.tabletop import pixels, shapes, sprites, text
 from griductive.ui.tabletop.cards import CARD, INK, SAGE_INK, YOUNG
+from griductive.ui.tabletop.pixels import Layer, cached
 
 BIG_W, BIG_H = 380, 518
 SMALL = (0x6B, 0x7D, 0x79)
@@ -33,8 +33,8 @@ class BigFace:
     stamp: str = ""
 
 
-@lru_cache(maxsize=64)
-def big_card(face: BigFace) -> tuple[pygame.Surface, int, int]:
+@cached(64)
+def big_card(face: BigFace) -> tuple[Layer, int, int]:
     base, ox, oy = sprites.sprite("chrome", "big")
     surface = base.copy()
     layer = base.subsurface((ox, oy, BIG_W, BIG_H)).copy()
@@ -97,33 +97,36 @@ def big_card(face: BigFace) -> tuple[pygame.Surface, int, int]:
     return surface, ox, oy
 
 
-def _row(layer: pygame.Surface, chips: tuple[str, ...]) -> None:
+def _row(layer: Layer, chips: tuple[str, ...]) -> None:
     """.big .row.rule: chips centred between two 1.5px rules, 6px apart, in 332px."""
     widths = [sprites.info("chips", name)["bw"] for name in chips]
     total = sum(widths) + 6 * (len(chips) - 1)
     rule = (332 - total - 12) / 2
     line = shapes.blend(INK, CARD, 0.75)
-    pygame.draw.rect(layer, line, (24, 365, round(24 + rule) - 24, 2))
+    layer.rect(line, (24, 365, round(24 + rule) - 24, 2))
     right = 24 + rule + 6 + total + 6
-    pygame.draw.rect(layer, line, (round(right), 365, 356 - round(right), 2))
+    layer.rect(line, (round(right), 365, 356 - round(right), 2))
     x = 24 + rule + 6
     for name, width in zip(chips, widths, strict=True):
         sprites.blit(layer, "chips", name, x, 352)
         x += width + 6
 
 
-def blit_rotated(target, surface, ox, oy, x, y, degrees, pivot=(0.0, 0.0)) -> pygame.Rect:
+def blit_rotated(target, surface, ox, oy, x, y, degrees, pivot=(0.0, 0.0)) -> None:
     """Draw a composed element whose origin is (x, y), rotated by CSS `rotate(degrees)`
     about `pivot` (in the element's own coordinates, like transform-origin)."""
     if not degrees:
-        return target.blit(surface, (round(x) - ox, round(y) - oy))
-    turned = pygame.transform.rotozoom(surface, -degrees, 1)
+        target.blit(surface, (round(x) - ox, round(y) - oy))
+        return
+    turned = pygame.transform.rotozoom(surface.surface, -degrees, 1)
     theta = math.radians(degrees)
-    cx, cy = surface.get_width() / 2, surface.get_height() / 2
-    vx, vy = ox + pivot[0] - cx, oy + pivot[1] - cy
+    k = pixels.scale()
+    cx, cy = surface.surface.get_width() / 2, surface.surface.get_height() / 2
+    vx, vy = (ox + pivot[0]) * k - cx, (oy + pivot[1]) * k - cy
     qx = turned.get_width() / 2 + vx * math.cos(theta) - vy * math.sin(theta)
     qy = turned.get_height() / 2 + vx * math.sin(theta) + vy * math.cos(theta)
-    return target.blit(turned, (round(x + pivot[0] - qx), round(y + pivot[1] - qy)))
+    spot = (round((x + pivot[0]) * k - qx), round((y + pivot[1]) * k - qy))
+    target.surface.blit(turned, spot)
 
 
 @dataclass(frozen=True)
@@ -137,8 +140,8 @@ class Slip:
 SLIP_W = 348
 
 
-@lru_cache(maxsize=32)
-def slip(content: Slip) -> tuple[pygame.Surface, int, int, float]:
+@cached(32)
+def slip(content: Slip) -> tuple[Layer, int, int, float]:
     """The slip unrotated, its origin, and its height. `.slip`: padding 12px 16px, 15px/1.4."""
     width = 316 - (24 if content.closable else 0)
     lines = text.wrap("Figtree-500", content.body, 15, width)

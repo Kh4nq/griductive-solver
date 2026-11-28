@@ -15,6 +15,7 @@ import pygame  # noqa: E402
 
 from griductive.application.controller import Controller  # noqa: E402
 from griductive.ui.tabletop import cards, sprites, text, wording  # noqa: E402
+from griductive.ui.tabletop.pixels import Layer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 LABEL = (0x9F, 0xB2, 0xAC)
@@ -36,7 +37,7 @@ def render(name: str, out: str) -> None:
     pygame.display.init()
     pygame.display.set_mode((1, 1))
     state, selected, refs = state_for(name)
-    canvas = pygame.Surface((1280, 720))
+    canvas = Layer(pygame.Surface((1280, 720)), (1280, 720))
     canvas.blit(sprites.felt(), (0, 0))
     names = {cell.id: cell.name for cell in state.board.cells}
     pairs = zip(state.known, state.revealed_clues, strict=True)
@@ -106,7 +107,7 @@ def render(name: str, out: str) -> None:
         )
         surface, ox, oy = cards.board_card(face)
         canvas.blit(surface, (192 + col * 134 - ox, 72 + row * 162 + lift - oy))
-    pygame.image.save(canvas, out)
+    pygame.image.save(canvas.surface, out)
 
 
 if __name__ == "__main__":

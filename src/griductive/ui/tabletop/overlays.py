@@ -2,13 +2,13 @@
 confirmation dialogs on a dimmed table, and the tutorial's coach marks."""
 
 import math
-from functools import lru_cache
 from typing import TYPE_CHECKING
 
 import pygame
 
 from griductive.ui.tabletop import motion, sprites, text
 from griductive.ui.tabletop.motion import SPRING, Anim, Transition, bezier, frames
+from griductive.ui.tabletop.pixels import Layer, cached
 
 if TYPE_CHECKING:
     from griductive.ui.app import Preview
@@ -50,15 +50,15 @@ def badge_offset(size: int, opened: bool) -> tuple[float, float, float]:
     return 102 * s, 46 * s, s
 
 
-@lru_cache(maxsize=8)
-def _veil() -> pygame.Surface:
-    veil = pygame.Surface((1280, 720), pygame.SRCALPHA)
+@cached(8)
+def _veil() -> Layer:
+    veil = Layer.new((1280, 720))
     veil.fill((10, 20, 18, round(255 * 0.62)))
     return veil
 
 
-@lru_cache(maxsize=8)
-def _dialog_card(kind: str, body: str) -> tuple[pygame.Surface, int, int]:
+@cached(8)
+def _dialog_card(kind: str, body: str) -> tuple[Layer, int, int]:
     """The dialog sprite with its message (Figtree 16/24, #4A4540, from x 88, top 82)."""
     image, ox, oy = sprites.sprite("screens", f"dialog-{kind}")
     surface = image.copy()

@@ -27,7 +27,7 @@ class Recorder(Driver):
             self.now += 17
             self.app.tick(self.now)
             self.app.view.draw(self.app, self.mouse)
-            pygame.image.save(self.app.view.canvas, self.folder / f"{self.count:05d}.png")
+            pygame.image.save(self.app.view.canvas.surface, self.folder / f"{self.count:05d}.png")
             self.count += 1
 
     def act(self, *args):

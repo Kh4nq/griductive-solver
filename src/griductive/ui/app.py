@@ -668,14 +668,18 @@ def run_preview(
         def render() -> pygame.Rect:
             screen = pygame.display.get_surface()
             viewport = app.view.canvas.get_rect().fit(screen.get_rect())
-            app.tick(pygame.time.get_ticks())
+            now = pygame.time.get_ticks()
+            app.tick(now)
             if viewport.width and viewport.height:
+                app.view.follow(viewport.width, now)  # draw at the window's resolution
                 mouse = app._canvas_pos(pygame.mouse.get_pos(), viewport)
                 app.view.draw(app, mouse)
                 if viewport != screen.get_rect():
                     screen.fill((9, 13, 18))
-                canvas = app.view.canvas
-                if viewport.size != SIZE:
+                canvas = app.view.canvas.surface
+                width, height = canvas.get_size()
+                # stretch only while resizing or outside 1×–2×; a rounding pixel is not worth it
+                if abs(width - viewport.width) > 1 or abs(height - viewport.height) > 1:
                     canvas = pygame.transform.smoothscale(canvas, viewport.size)
                 screen.blit(canvas, viewport)
                 pygame.display.flip()

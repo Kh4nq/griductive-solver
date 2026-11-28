@@ -1,20 +1,29 @@
 """Anti-aliased shapes and CSS-like filters for the Tabletop renderer."""
 
-from functools import lru_cache
-
 import pygame
+
+from griductive.ui.tabletop import pixels
+from griductive.ui.tabletop.pixels import Layer, cached
 
 SUPERSAMPLE = 4
 
 
-@lru_cache(maxsize=512)
-def rounded_rect(width: int, height: int, radius: float | tuple, color: tuple) -> pygame.Surface:
+@cached(512)
+def rounded_rect(width: int, height: int, radius: float | tuple, color: tuple) -> Layer:
     """A rounded rectangle with smooth edges (drawn 4x and scaled down).
 
     `radius` is one value or (top-left, top-right, bottom-right, bottom-left), as in CSS.
     """
-    k = SUPERSAMPLE
     radii = radius if isinstance(radius, tuple) else (radius,) * 4
+    if pixels.scale() == 1:
+        return Layer(_rounded(width, height, radii, color), (width, height))
+    real = tuple(r * pixels.scale() for r in radii)
+    surface = _rounded(pixels.px(width), pixels.px(height), real, color)
+    return Layer(surface, (width, height))
+
+
+def _rounded(width: int, height: int, radii: tuple, color: tuple) -> pygame.Surface:
+    k = SUPERSAMPLE
     big = pygame.Surface((width * k, height * k), pygame.SRCALPHA)
     big.fill((*color[:3], 0))
     tl, tr, br, bl = (round(r * k) for r in radii)
@@ -30,23 +39,25 @@ def rounded_rect(width: int, height: int, radius: float | tuple, color: tuple) -
     return pygame.transform.smoothscale(big, (width, height))
 
 
-def clip_rounded(layer: pygame.Surface, radius: float) -> None:
+def clip_rounded(layer: Layer, radius: float) -> None:
     """Cut a layer to its rounded box, like `overflow: hidden` with a border radius."""
-    mask = rounded_rect(*layer.get_size(), radius, (255, 255, 255, 255))
-    layer.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    width, height = layer.surface.get_size()
+    radii = (radius * pixels.scale(),) * 4
+    mask = _rounded(width, height, radii, (255, 255, 255, 255))
+    layer.surface.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
 
 
 def dimmed(
-    surface: pygame.Surface,
+    layer: Layer,
     saturate: float,
     brightness: float,
     opacity: float,
     gray: pygame.Surface | None = None,
-):
+) -> Layer:
     """CSS `filter: saturate() brightness()` followed by `opacity`, on a copy.
     Pass `gray` (the grayscale surface) to reuse it across steps."""
-    color = surface.copy()
-    gray = gray.copy() if gray is not None else pygame.transform.grayscale(surface)
+    color = layer.surface.copy()
+    gray = gray.copy() if gray is not None else pygame.transform.grayscale(layer.surface)
     keep = round(255 * saturate)
     color.fill((keep, keep, keep), special_flags=pygame.BLEND_RGB_MULT)
     gray.fill((255 - keep,) * 3, special_flags=pygame.BLEND_RGB_MULT)
@@ -55,7 +66,7 @@ def dimmed(
     color.fill((level, level, level), special_flags=pygame.BLEND_RGB_MULT)
     alpha = round(255 * opacity)
     color.fill((255, 255, 255, alpha), special_flags=pygame.BLEND_RGBA_MULT)
-    return color
+    return Layer(color, layer.get_size())
 
 
 def blend(color: tuple, under: tuple, alpha: float) -> tuple:

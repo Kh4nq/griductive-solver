@@ -19,7 +19,7 @@ def frame(d: Driver, now: int, out: Path) -> None:
     d.now = now
     d.app.tick(now)
     d.app.view.draw(d.app, (-100, -100))
-    pygame.image.save(d.app.view.canvas, out)
+    pygame.image.save(d.app.view.canvas.surface, out)
 
 
 def wait_result(d: Driver) -> None:

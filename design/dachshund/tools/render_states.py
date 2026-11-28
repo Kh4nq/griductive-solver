@@ -3,6 +3,7 @@
     .venv/bin/python design/dachshund/tools/render_states.py OUT_DIR [state ...]
 States: title board closed clue reject hint mid solved (the names of screens/dir-2/*.jpg),
 and thanks (the guide's closing slip, which has no mockup reference).
+Set RENDER_SCALE (1 to 2) to draw at a larger window's resolution.
 The real Controller, Agent and DPLL run in the background thread exactly as in play.
 """
 
@@ -51,6 +52,8 @@ class Driver:
 
             agent = TutorialPreviewAgent()
         self.app = Preview(Controller(agent), demo=demo)
+        # RENDER_SCALE=1.5 draws the states as a 1920×1080 window would show them
+        self.app.view.set_scale(float(os.environ.get("RENDER_SCALE", "1")))
         self.now = 1000
 
     def settle(self):
@@ -254,7 +257,7 @@ def main() -> None:
     for name in sys.argv[2:] or STATES:
         app = reach(name)
         app.view.draw(app, (-100, -100))
-        pygame.image.save(app.view.canvas, out / f"{name}.png")
+        pygame.image.save(app.view.canvas.surface, out / f"{name}.png")
         app._cancel()
         print(name, "saved")
 

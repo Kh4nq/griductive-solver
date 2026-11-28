@@ -16,6 +16,9 @@ from pathlib import Path
 import pygame
 import pygame.freetype
 
+from griductive.ui.tabletop import pixels
+from griductive.ui.tabletop.pixels import Layer
+
 FONTS = Path(__file__).resolve().parents[1] / "fonts"
 SUPERSAMPLE = 4
 
@@ -131,7 +134,7 @@ def baseline_y(shaped: Face, size: float, top: float, line_height: float) -> int
 
 
 def draw(
-    target: pygame.Surface,
+    target: Layer,
     name: str,
     text: str,
     size: float,
@@ -144,20 +147,24 @@ def draw(
     align: str = "left",
     box_width: float = 0.0,
 ) -> float:
-    """Draw one line like a CSS inline box: `top` is the line box top. Returns the width."""
+    """Draw one line like a CSS inline box: `top` is the line box top. Returns the width.
+    Layout happens in design units; the glyphs are rendered at the window's resolution."""
     shaped = face(name)
-    baseline = baseline_y(shaped, size, top, line_height)
     width = shaped.width(text, size, tracking)
     if align == "center":
         x += (box_width - width) / 2
     elif align == "right":
         x += box_width - width
-    whole = int(x // 1)
-    phase = round((x - whole) * SUPERSAMPLE) / SUPERSAMPLE
+    k = pixels.scale()
+    # Chrome lays out in device pixels, so the line snaps to the window's pixel grid
+    baseline = baseline_y(shaped, size * k, top * k, line_height * k)
+    left = x * k
+    whole = int(left // 1)
+    phase = round((left - whole) * SUPERSAMPLE) / SUPERSAMPLE
     if phase >= 1:
         whole, phase = whole + 1, 0.0
-    line = render(name, text, size, color, tracking, phase)
-    target.blit(line.surface, (whole + line.left, baseline - line.ascent_px))
+    line = render(name, text, size * k, color, tracking * k, phase)
+    target.surface.blit(line.surface, (whole + line.left, baseline - line.ascent_px))
     return width
 
 

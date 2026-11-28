@@ -6,12 +6,12 @@ places them in the 342×400 list window.
 """
 
 from dataclasses import dataclass
-from functools import lru_cache
 
 import pygame
 
 from griductive.ui.tabletop import shapes, sprites, text
 from griductive.ui.tabletop.cards import CARD, INK, SAGE_INK, YOUNG
+from griductive.ui.tabletop.pixels import Layer, cached
 
 LIST = pygame.Rect(22, 100, 342, 400)  # .ledger .list: left 22, right 16, top 100, bottom 18
 SAGE = (0x8D, 0xA2, 0x9E)
@@ -64,8 +64,8 @@ class Section:
     gap: int = 2  # .sect margin-top (the second section uses 14px)
 
 
-@lru_cache(maxsize=16)
-def base(kind: str, stat: str) -> tuple[pygame.Surface, int, int]:
+@cached(16)
+def base(kind: str, stat: str) -> tuple[Layer, int, int]:
     """The ledger card without its list: card, glyph tab, title and context line."""
     card, ox, oy = sprites.sprite("chrome", "big")
     surface = card.copy()
@@ -90,8 +90,8 @@ def base(kind: str, stat: str) -> tuple[pygame.Surface, int, int]:
     return surface, ox, oy
 
 
-@lru_cache(maxsize=256)
-def entry(item: Entry, first: bool, border: bool) -> pygame.Surface:
+@cached(256)
+def entry(item: Entry, first: bool, border: bool) -> Layer:
     """`.entry`: a 30px column (tab or step number) and the text, padding 12px 10px. Every
     entry but the first keeps a 1px top border (transparent next to a highlighted one)."""
     width = LIST.width
@@ -101,7 +101,7 @@ def entry(item: Entry, first: bool, border: bool) -> pygame.Surface:
     body = 18.7 + 4 + len(lines) * 20.4 + (3 + 15 if note else 0)
     top = 0 if first else 1
     height = round(top + 12 + max(36 if item.kind != "history" else 24, body) + 12)
-    surface = pygame.Surface((width, height), pygame.SRCALPHA)
+    surface = Layer.new((width, height))
     surface.fill((*CARD, 255))
     if item.focus or item.evidence:
         surface.fill((*CARD, 0))
@@ -109,7 +109,7 @@ def entry(item: Entry, first: bool, border: bool) -> pygame.Surface:
             shapes.rounded_rect(width, height, 8, FOCUS if item.focus else EVIDENCE), (0, 0)
         )
     elif border:
-        pygame.draw.rect(surface, shapes.blend(INK, CARD, 0.12), (0, 0, width, 1))
+        surface.rect(shapes.blend(INK, CARD, 0.12), (0, 0, width, 1))
     whole, surface = surface, surface.subsurface((0, top, width, height - top))
     if item.kind == "history":
         text.draw(
@@ -168,23 +168,22 @@ def entry(item: Entry, first: bool, border: bool) -> pygame.Surface:
     return whole
 
 
-@lru_cache(maxsize=64)
-def section(item: Section) -> pygame.Surface:
+@cached(64)
+def section(item: Section) -> Layer:
     """`.sect` with its rule title, then `.kv` rows (label left, value right, dashed rule)."""
     width = LIST.width
     rows = [*item.rows]
     # the status row has no 15px serif value, so Chrome makes it 21px instead of 26px
     height = item.gap + 23 + 2 + sum(21 if r.status else 26 for r in rows)
     height += 20 if item.note else 0
-    surface = pygame.Surface((width, round(height)), pygame.SRCALPHA)
+    surface = Layer.new((width, round(height)))
     surface.fill((*CARD, 255))
     y = item.gap
     title_width = text.face(YOUNG).width(item.title, 16)
     left = (width - title_width) / 2
     rule = shapes.blend(INK, CARD, 0.75)
-    pygame.draw.rect(surface, rule, (0, round(y + 11), round(left - 10), 2))
-    pygame.draw.rect(
-        surface,
+    surface.rect(rule, (0, round(y + 11), round(left - 10), 2))
+    surface.rect(
         rule,
         (round(left + title_width + 10), round(y + 11), width - round(left + title_width + 10), 2),
     )
@@ -228,7 +227,7 @@ def section(item: Section) -> pygame.Surface:
                 box_width=width - 12,
             )
         for x in range(0, width, 6):  # border-bottom: 1px dashed
-            pygame.draw.rect(surface, dash, (x, round(y + size - 1), 3, 1))
+            surface.rect(dash, (x, round(y + size - 1), 3, 1))
         y += size
     if item.note:
         text.draw(surface, "Figtree-500", item.note, 13.5, LABEL, 6, y + 2, 16)

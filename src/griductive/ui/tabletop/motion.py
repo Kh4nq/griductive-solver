@@ -13,6 +13,9 @@ from functools import lru_cache
 
 import pygame
 
+from griductive.ui.tabletop import pixels
+from griductive.ui.tabletop.pixels import Layer
+
 REDUCED = os.environ.get("GRIDUCTIVE_REDUCED_MOTION") == "1"
 IDENTITY = {"tx": 0.0, "ty": 0.0, "rot": 0.0, "sx": 1.0, "sy": 1.0, "opacity": 1.0}
 
@@ -154,6 +157,7 @@ class Transition:
 
 # (surface, pivot, sx, sy, rot) -> (image, pivot x, pivot y), most recent last
 _TRANSFORMED: OrderedDict = OrderedDict()
+pixels.on_rescale(_TRANSFORMED.clear)
 
 
 def _transformed(surface, px, py, sx, sy, rot):
@@ -183,8 +187,8 @@ def _transformed(surface, px, py, sx, sy, rot):
 
 
 def draw(
-    target: pygame.Surface,
-    surface: pygame.Surface,
+    target: Layer,
+    layer: Layer,
     ox: int,
     oy: int,
     x: float,
@@ -199,12 +203,14 @@ def draw(
     opacity = t.get("opacity", 1.0)
     if opacity <= 0.003 or sx <= 0.002 or sy <= 0.002:
         return
-    image, px, py = _transformed(surface, ox + origin[0], oy + origin[1], sx, sy, rot)
-    position = (round(x + origin[0] + tx - px), round(y + origin[1] + ty - py))
+    k = pixels.scale()
+    pivot = ((ox + origin[0]) * k, (oy + origin[1]) * k)
+    image, px, py = _transformed(layer.surface, *pivot, sx, sy, rot)
+    position = (round((x + origin[0] + tx) * k - px), round((y + origin[1] + ty) * k - py))
     if opacity < 0.999:
         # Surface alpha modulates per-pixel alpha in Pygame 2: no copy needed.
         image.set_alpha(round(255 * opacity))
-        target.blit(image, position)
+        target.surface.blit(image, position)
         image.set_alpha(255)
     else:
-        target.blit(image, position)
+        target.surface.blit(image, position)
