@@ -593,7 +593,9 @@ class Preview:
             case "stop":
                 self._stop()
             case "mark":
-                self._close_action()
+                # The Tabletop design keeps the verdict pair beside the palette.
+                if not getattr(self.view, "keeps_verdicts_with_marks", False):
+                    self._close_action()
                 self.mark_palette = not self.mark_palette
             case "mark-color":
                 self.marks[self.selected] = value

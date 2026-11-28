@@ -29,6 +29,8 @@ from griductive.ui.tabletop.motion import (
     bezier,
     frames,
 )
+from griductive.ui.tabletop.notebook import NotebookMixin
+from griductive.ui.tabletop.overlays import OverlaysMixin
 from griductive.ui.view import PreviewView
 
 if TYPE_CHECKING:
@@ -41,7 +43,44 @@ GREEN = (0x6F, 0x90, 0x78)
 RUST = (0xB5, 0x55, 0x3D)
 GRID = (192, 72)
 STEP = (134, 162)
-CENTRE = (61, 76)  # board-card transform origin (50% 50%)
+
+
+@dataclass(frozen=True)
+class Geometry:
+    """Where the cards of one board size sit: card box, pitch, offset inside the 524×640
+    grid, and the ribbon's place on the card (tabletop.css .g; screens.css .slot and .c5)."""
+
+    size: int
+    w: float
+    h: float
+    sx: float
+    sy: float
+    ox: float = 0.0
+    oy: float = 0.0
+    ribbon: tuple = (98, -2)
+    ribbon_group: str = "chrome"
+
+    def origin(self, cell: str) -> tuple[float, float]:
+        col, row = "ABCDE".index(cell[0]), int(cell[1:]) - 1
+        return GRID[0] + self.ox + col * self.sx, GRID[1] + self.oy + row * self.sy
+
+    def rect(self, cell: str) -> pygame.Rect:
+        x, y = self.origin(cell)
+        return pygame.Rect(round(x), round(y), round(self.w), round(self.h))
+
+    def diagonal(self, cell: str) -> int:
+        return "ABCDE".index(cell[0]) + int(cell[1:]) - 1
+
+    @property
+    def centre(self) -> tuple[float, float]:
+        return self.w / 2, self.h / 2
+
+
+GEOMETRY = {
+    4: Geometry(4, 122, 152, 134, 162),
+    3: Geometry(3, 158.6, 197.6, 176.6, 215.6, 6, 5, (127.4, -2.6), "board3"),
+    5: Geometry(5, 96, 120, 107, 130, ribbon=(79, -2), ribbon_group="board5"),
+}
 DECK = (44, 250)
 # The mockup shows a slip for 1.8 s after an accepted verdict and 2.6 s otherwise; the hint
 # itself stays active after its slip leaves. The guide's closing words stay until clicked.
@@ -136,14 +175,29 @@ class BoardMotion:
     verdict_o: Transition = field(default_factory=lambda: Transition(0.0, 250, EASE))
     verdict_y: Transition = field(default_factory=lambda: Transition(8.0, 250, EASE))
     buttons: dict = field(default_factory=dict)
+    tab: str = "details"
+    swap_at: int | None = None
+    swap_from: tuple | None = None
+    last_inspector: tuple | None = None
+    tab_hover: dict = field(default_factory=dict)
+    tab_nudge: dict = field(default_factory=dict)
+    mark_spin: Transition = field(default_factory=lambda: Transition(0.0, 250, SPRING))
+    palette_open: bool = False
+    palette_at: int = -(10**9)
+    marks: dict = field(default_factory=dict)
+    flying: dict = field(default_factory=dict)
+    dialog: str | None = None
+    dialog_at: int = 0
 
 
-class TabletopView(PreviewView):
+class TabletopView(OverlaysMixin, NotebookMixin, PreviewView):
     select_hint_target = True  # the mockup selects the hinted card 700 ms into stage 2
+    keeps_verdicts_with_marks = True  # the Mark palette leaves Innocent/Criminal in place
 
     def __init__(self):
         super().__init__()
         self.motion = BoardMotion()
+        self.geo = GEOMETRY[4]
         self._busy = False
 
     def title_action(self, app: "Preview") -> tuple:
@@ -156,17 +210,19 @@ class TabletopView(PreviewView):
         self.mouse = mouse
         self.hits.clear()
         self._busy = False
-        board = app.screen in ("board", "closed") and app.state and app.state.board.size == 4
+        board = app.screen in ("board", "closed") and app.state is not None
         if app.screen == "title":
             self._tabletop_title(app)
         elif board:
             self._tabletop_board(app)
         else:
             super().draw(app, mouse)
-            if app.screen == "opening" and app.state and app.state.board.size == 4:
+            if app.screen == "opening" and app.state is not None:
                 self._warm(app)
             return
-        if app.dialog:
+        if app.dialog and board:
+            self._dialog(app)
+        elif app.dialog:
             self._confirmation(app.dialog)
 
     def _warm(self, app: "Preview") -> None:
@@ -190,6 +246,7 @@ class TabletopView(PreviewView):
                 "",
                 False,
                 False,
+                state.board.size,
             )
             if cards.board_card.cache_info().currsize and _is_cached(face):
                 continue
@@ -220,6 +277,7 @@ class TabletopView(PreviewView):
     # ------------------------------------------------------------------ board
     def _tabletop_board(self, app: "Preview") -> None:
         state, now, m = app.state, app.now, self.motion
+        self.geo = GEOMETRY[state.board.size]
         canvas = self.canvas
         canvas.blit(sprites.felt(), (0, 0))
         self.record_area, self.scroll_limit = pygame.Rect(0, 0, 0, 0), 0
@@ -227,15 +285,21 @@ class TabletopView(PreviewView):
         known = {item.cell_id: (item.verdict.value, clue) for item, clue in pairs}
         names = {cell.id: cell.name for cell in state.board.cells}
         self._events(app, known)
+        self._mark_events(app)
         # verdict() updates the counts and selects the opened card only after both flips end
         flipping = m.accept and now < m.accept[1] + AFTER_FLIP
         settled = len(state.known) - (1 if flipping else 0)
         self._top_bar(app, known, settled)
         self._deck(state, now, settled)
+        self._notebook_tabs(app)
         self._cards(app, known, names)
         self._inspector(app, known, names)
         shown = self._slip(app, known, names)
         self._verdicts(app, hidden=shown)
+        self._mark_button(app)
+        self._palette(app)
+        self._flights(app)
+        self._coach(app)
         if now < m.deal_at + self._deal_end(state) + 600:
             self._busy = True
 
@@ -253,10 +317,10 @@ class TabletopView(PreviewView):
             m.dealt_open = tuple(cell.id for cell in state.board.cells if cell.id in known)
             m.selected, m.flip = app.selected, app.flip
             m.hint_stage = app.hint_stage
+            geo = GEOMETRY[state.board.size]
             for i, cell in enumerate(state.board.cells):
-                col, row = "ABCD".index(cell.id[0]), int(cell.id[1:]) - 1
-                dx = DECK[0] - (GRID[0] + col * STEP[0])
-                dy = DECK[1] - (GRID[1] + row * STEP[1])
+                x, y = geo.origin(cell.id)
+                dx, dy = DECK[0] - x, DECK[1] - y
                 start = {
                     "tx": dx,
                     "ty": dy,
@@ -285,12 +349,8 @@ class TabletopView(PreviewView):
             m.accept = (cell, start, m.faces.get(cell), m.big_face)
             m.cards[cell].anims += _flip(start, CARD_FLIP, 12)
             m.big_anims = _flip(start, BIG_FLIP, 16)
-            col, row = "ABCD".index(cell[0]), int(cell[1:]) - 1
-            m.deck_slide = (
-                start,
-                GRID[0] + col * STEP[0] - DECK[0],
-                GRID[1] + row * STEP[1] - DECK[1],
-            )
+            x, y = self.geo.origin(cell)
+            m.deck_slide = (start, x - DECK[0], y - DECK[1])
             m.pips[cell] = start + AFTER_FLIP
             m.big_anims.append(self._pick_anim(cell, start + AFTER_FLIP))
             thud = ({"rot": 1, "ty": 0}, {"rot": 1, "ty": 3}, {"rot": 1})
@@ -309,10 +369,9 @@ class TabletopView(PreviewView):
                 m.big_anims.append(closing)
                 wave = ({}, {"ty": -12, "rot": -1.5}, {})
                 for cell_meta in state.board.cells:
-                    c, r = "ABCD".index(cell_meta.id[0]), int(cell_meta.id[1:]) - 1
                     m.cards[cell_meta.id].anims.append(
                         Anim(
-                            start + SOLVED_DELAY + (r + c) * 60,
+                            start + SOLVED_DELAY + self.geo.diagonal(cell_meta.id) * 60,
                             640,
                             frames(*wave),
                             bezier(0.3, 0, 0.3, 1),
@@ -339,12 +398,11 @@ class TabletopView(PreviewView):
                 m.cards[app.hint_cell].anims.append(Anim(now, 700, frames(*wiggle), LINEAR))
             m.hint_stage = app.hint_stage
 
-    @staticmethod
-    def _pick_anim(cell: str, start: int) -> Anim:
+    def _pick_anim(self, cell: str, start: int) -> Anim:
         """pickUp(): the big card grows out of the board card, origin top-left."""
-        col, row = "ABCD".index(cell[0]), int(cell[1:]) - 1
-        dx, dy = GRID[0] + col * STEP[0] - 790, GRID[1] + row * STEP[1] - 76
-        s = 122 / 380
+        x, y = self.geo.origin(cell)
+        dx, dy = x - 790, y - 76
+        s = self.geo.w / 380
         keys = [
             (0, {"tx": dx, "ty": dy, "sx": s, "sy": s, "opacity": 0.4}),
             (0.75, {"tx": 0, "ty": 0, "sx": 1, "sy": 1, "rot": 1.2, "opacity": 1}),
@@ -357,7 +415,13 @@ class TabletopView(PreviewView):
         """.top: brand, sixteen pips, the settled count and the right-aligned actions."""
         canvas, state, now, m = self.canvas, app.state, app.now, self.motion
         sprites.blit(canvas, "ui", "brand", 40, 22)
-        x = 40 + sprites.info("ui", "brand")["bw"] + 36
+        x = 40 + sprites.info("ui", "brand")["bw"] + 18
+        mode = "Layout preview" if app.layout_only else "Demo mode" if app.demo else None
+        if mode:  # .pill.mode after the brand, centred in the 40px bar
+            info = sprites.info("screens", f"mode:{mode}")
+            sprites.blit(canvas, "screens", f"mode:{mode}", x, 16 + (40 - info["bh"]) / 2)
+            x += info["bw"] + 18
+        x += 18
         empty = shapes.rounded_rect(10, 14, 2, (241, 234, 219, 46))
         for index, cell in enumerate(state.board.cells):
             px = round(x + index * 14)
@@ -383,8 +447,20 @@ class TabletopView(PreviewView):
         x += len(state.board.cells) * 14 - 4 + 26
         count = f"{settled} of {len(state.board.cells)} settled"
         x += text.draw(canvas, "Figtree-500", count, 14, MUTED, x, 27.5, 17)
-        if app.pending and app.pending.kind == "verdict":
-            text.draw(canvas, "Figtree-500", "· Checking the verdict…", 14, MUTED, x + 10, 27.5, 17)
+        status = (
+            "· Auto solving…"
+            if app.auto
+            else (
+                "· Checking the verdict…" if app.pending and app.pending.kind == "verdict" else ""
+            )
+        )
+        if status:  # .top .status: margin-left -8px after an 18px gap
+            x += 10 + text.draw(canvas, "Figtree-500", status, 14, MUTED, x + 10, 27.5, 17)
+        if app.backend == ReasoningStatus.BACKEND_NOT_READY:
+            info = sprites.info("screens", "warn:Reasoning unavailable")
+            sprites.blit(
+                canvas, "screens", "warn:Reasoning unavailable", x + 18, 16 + (40 - info["bh"]) / 2
+            )
         busy = app.pending is not None
         unavailable = app.backend == ReasoningStatus.BACKEND_NOT_READY
         # The mockup never greys a button; only work in progress or a missing backend fades one.
@@ -399,6 +475,11 @@ class TabletopView(PreviewView):
             else ("Auto solve", "auto", not (unavailable or (busy and app.pending.kind != "hint")))
         )
         buttons = [hint, auto, ("Restart", "restart", True), ("Load", "cases", True)]
+        if app.layout_only:  # a layout preview cannot be reasoned about
+            buttons = buttons[2:]
+        if app.tutorial:
+            label = "Skip tutorial" if app.guide_visible else "Tutorial"
+            buttons.insert(0, (label, "guide", True))
         widths = [sprites.info("ui", f"btn:{label}")["bw"] for label, _, _ in buttons]
         x = 1240 - sum(widths) - 8 * (len(buttons) - 1)
         for (label, action, enabled), width in zip(buttons, widths, strict=True):
@@ -450,30 +531,15 @@ class TabletopView(PreviewView):
             align="center",
             box_width=130,
         )
-        for index, letter in enumerate("ABCD"):
+        geo = self.geo
+        for index, letter in enumerate("ABCDE"[: geo.size]):
+            x = GRID[0] + geo.ox + index * geo.sx
             text.draw(
-                canvas,
-                "Figtree-600",
-                letter,
-                12,
-                LABEL,
-                GRID[0] + index * STEP[0],
-                56,
-                14,
-                align="center",
-                box_width=122,
+                canvas, "Figtree-600", letter, 12, LABEL, x, 56, 14, align="center", box_width=geo.w
             )
-        for row in range(4):
-            text.draw(
-                canvas,
-                "Figtree-600",
-                str(row + 1),
-                12,
-                LABEL,
-                174,
-                GRID[1] + row * STEP[1] + 66,
-                14,
-            )
+        for row in range(geo.size):
+            top = GRID[1] + geo.oy + row * geo.sy + geo.h / 2 - 10
+            text.draw(canvas, "Figtree-600", str(row + 1), 12, LABEL, 174, top, 14)
 
     # --- cards
     def _cards(self, app: "Preview", known: dict, names: dict) -> None:
@@ -492,8 +558,8 @@ class TabletopView(PreviewView):
         closing = m.solved_at is not None and now >= m.solved_at + SOLVED_DELAY
         self.card_rects.clear()
         for cell in state.board.cells:
-            col, row = "ABCD".index(cell.id[0]), int(cell.id[1:]) - 1
-            rect = pygame.Rect(GRID[0] + col * STEP[0], GRID[1] + row * STEP[1], 122, 152)
+            rect = self.geo.rect(cell.id)
+            cx, cy = self.geo.origin(cell.id)
             self.card_rects[cell.id] = rect
             cm = m.cards.setdefault(cell.id, CardMotion())
             classes, dim = set(), False
@@ -538,6 +604,7 @@ class TabletopView(PreviewView):
                 "",
                 False,
                 False,
+                state.board.size,
             )
             override = cm.override(now)
             if override is not None and override.get("opacity", 1) <= 0.003:
@@ -560,17 +627,18 @@ class TabletopView(PreviewView):
                     image,
                     ox,
                     oy,
-                    rect.x,
-                    rect.y,
+                    cx,
+                    cy,
                     dict(t, opacity=base * (1 - d)),
-                    CENTRE,
+                    self.geo.centre,
                 )
             if d > 0.001:
                 dimmed = cards.board_card(_with(face, variant=cm.shadow, dim=True))[0]
                 motion.draw(
-                    self.canvas, dimmed, ox, oy, rect.x, rect.y, dict(t, opacity=base * d), CENTRE
+                    self.canvas, dimmed, ox, oy, cx, cy, dict(t, opacity=base * d), self.geo.centre
                 )
             self._ribbon(cm, rect, t, now)
+            self._badge(app, cell.id, (cx, cy), t, verdict is not None)
             if (
                 override is not None
                 or any(tr.moving(now) for tr in (cm.lift, cm.rot, cm.dim, cm.ribbon))
@@ -588,7 +656,8 @@ class TabletopView(PreviewView):
         m = self.motion
         flipping = [a for a in cm.anims if a.frames[1][1].get("sx") == 0]
         if cell in m.dealt_open and flipping and now < flipping[0].end:
-            return sprites.sprite("chrome", "card-back")
+            group = {4: "chrome", 3: "board3", 5: "board5"}[self.geo.size]
+            return sprites.sprite(group, "card-back")
         if m.accept and m.accept[0] == cell and now < m.accept[1] + CARD_FLIP / 2 and m.accept[2]:
             face = m.accept[2]
         shadow = _with(face, variant=cm.shadow)
@@ -605,11 +674,12 @@ class TabletopView(PreviewView):
         scale = cm.ribbon.get(now)
         if scale <= 0.01:
             return
-        image, ox, oy = sprites.sprite("chrome", cm.ribbon_color)
+        geo = self.geo
+        image, ox, oy = sprites.sprite(geo.ribbon_group, cm.ribbon_color)
         height = max(1, round(image.get_height() * scale))
         grown = pygame.transform.smoothscale(image, (image.get_width(), height))
-        x = rect.x + 98 - ox + round(t.get("tx", 0))
-        y = rect.y - 2 - oy + round(t.get("ty", 0))
+        x = rect.x + round(geo.ribbon[0]) - ox + round(t.get("tx", 0))
+        y = rect.y + round(geo.ribbon[1]) - oy + round(t.get("ty", 0))
         top = rect.y + round(t.get("ty", 0))
         clip = max(0, top - y)
         if clip < height:
@@ -617,8 +687,13 @@ class TabletopView(PreviewView):
 
     @staticmethod
     def _focused_clue(app: "Preview", known: dict) -> str | None:
-        """The clue of the selected open card, which raises the cards it names."""
-        if app.selected in known and app.active_clue == known[app.selected][1].id:
+        """The clue of the selected open card, which raises the cards it names (on the Card
+        tab only; the notebook's other tabs leave the board plain)."""
+        if (
+            app.tab == "details"
+            and app.selected in known
+            and app.active_clue == known[app.selected][1].id
+        ):
             return app.active_clue
         return None
 
@@ -645,7 +720,7 @@ class TabletopView(PreviewView):
         else:
             face = self._idle_face(app, known, names)
             base = 0.0
-        self._draw_big(app, face, base)
+        self._draw_big(app, face, base, known, names)
 
     @staticmethod
     def _idle_face(app: "Preview", known: dict, names: dict) -> BigFace:
@@ -674,7 +749,7 @@ class TabletopView(PreviewView):
             "Select a card to inspect it",
         )
 
-    def _draw_big(self, app: "Preview", face: BigFace, base: float) -> None:
+    def _draw_big(self, app, face: BigFace, base: float, known: dict, names: dict) -> None:
         now, m = app.now, self.motion
         shown = face
         if m.accept and now < m.accept[1] + BIG_FLIP / 2 and m.accept[3]:
@@ -687,9 +762,18 @@ class TabletopView(PreviewView):
                 t = anim.value(now)
                 self._busy |= now < anim.end
                 break
+        if app.tab != "details" and app.screen == "board":
+            image, ox, oy = self._ledger_image(app, known, names)
+            base, t = 1.0, None  # a ledger rests at 1°, like a picked-up card
+        else:
+            image, ox, oy = big_card(shown)
+        swap = self._swap(app, image, ox, oy, base)
+        if swap == "hidden":
+            return
+        if swap is not None:
+            t = swap
         if t is None:
             t = {"rot": base}
-        image, ox, oy = big_card(shown)
         motion.draw(self.canvas, image, ox, oy, 790, 76, t, (0, 0))
 
     def _card_face(self, app: "Preview", cell_id: str, known: dict, names: dict) -> BigFace:
