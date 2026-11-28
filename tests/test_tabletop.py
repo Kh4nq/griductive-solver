@@ -310,3 +310,79 @@ def _known_and_names(app):
     pairs = zip(app.state.known, app.state.revealed_clues, strict=True)
     known = {item.cell_id: (item.verdict.value, clue) for item, clue in pairs}
     return known, {cell.id: cell.name for cell in app.state.board.cells}
+
+
+def test_compact_cards_clamp_long_clues():
+    clue = "Exactly 2 criminals among Ada, Hadi, Ina, Suri, Emil and every dog on row 5."
+    lines = cards.clamp(clue)
+    assert len(lines) == 4 and lines[-1] == cards.READ_FULL and lines[-2].endswith("…")
+    short = cards.clamp("Alice is innocent.")  # wraps in the 85px column but is not clamped
+    assert cards.READ_FULL not in short and " ".join(short) == "Alice is innocent."
+
+
+def test_tabletop_screens_notebook_mark_and_dialogs_through_hit_targets(monkeypatch, tmp_path):
+    import time
+
+    from griductive.application.controller import Controller
+    from griductive.ui.app import Preview
+
+    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
+    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    pygame.display.init()
+    pygame.font.init()
+    pygame.display.set_mode((1280, 720))
+    viewport = pygame.Rect(0, 0, 1280, 720)
+    app = Preview(Controller(None), demo=False)
+    clock = [1000]
+
+    def frame(ms=16):
+        for _ in range(max(1, ms // 16)):
+            clock[0] += 16
+            app.tick(clock[0])
+            app.view.draw(app, (-1, -1))
+
+    def targets(action):
+        return {value: rect for rect, name, value in app.view.hits if name == action}
+
+    def click(action, value=None):
+        rect = targets(action).get(value)
+        assert rect is not None, (app.screen, action, value)
+        app.handle(pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center), viewport)
+        for _ in range(3000):
+            frame()
+            if app.pending is None:
+                return
+            time.sleep(0.002)
+
+    try:
+        frame()
+        click("help")
+        assert app.screen == "help" and targets("title")
+        click("area", 1)  # How to play's Play deals the chosen area
+        assert app.screen == "cases" and set(targets("case")) == {1, 5, 6}
+        click("case", 1)
+        assert app.screen == "opening" and targets("speech") and targets("board")
+        click("board")
+        frame(3000)
+        assert set(targets("tab")) == {"details", "clues", "history", "stats"}
+        click("card", "B4")
+        click("tab", "clues")
+        assert app.tab == "clues" and targets("clue") and app.view.record_area.width
+        click("tab", "details")
+        click("card", "B4")
+        click("mark")
+        assert app.mark_palette and targets("verdict")  # the pair stays beside the palette
+        click("mark-color", "Sky")
+        frame(1000)
+        assert app.marks == {"B4": "Sky"}
+        click("auto")
+        assert app.dialog == "auto" and set(targets("dismiss-dialog")) == {None}
+        assert not targets("card")  # only the dialog responds
+        click("dismiss-dialog")
+        click("card", "B4")
+        click("verdict", __import__("griductive.domain.models").domain.models.Verdict.INNOCENT)
+        click("cases")
+        assert app.dialog == "leave" or app.screen == "cases"
+    finally:
+        app._cancel()
+        pygame.display.quit()
