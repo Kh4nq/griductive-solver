@@ -27,6 +27,16 @@ from griductive.ui.stats import AutoSolveStats
 from griductive.ui.style import SIZE, font
 from griductive.ui.view import FLIP_MS, PreviewView
 
+
+def _make_view(demo: bool):
+    """The Tabletop view replaces the classic one screen by screen while the port is in
+    progress; GRIDUCTIVE_VIEW=tabletop turns it on."""
+    if os.environ.get("GRIDUCTIVE_VIEW") == "tabletop":
+        from griductive.ui.tabletop.view import TabletopView
+
+        return TabletopView()
+    return PreviewView()
+
 WorkKind = Literal["check", "hint", "verdict", "auto"]
 Response = NextMoveResult | SubmitResult | StepResult | HintEvidence
 REASONING_MESSAGES = {
@@ -59,7 +69,7 @@ class Preview:
     def __init__(self, controller: Controller, *, demo: bool):
         self.controller = controller
         self.demo = demo
-        self.view = PreviewView()
+        self.view = _make_view(demo)
         self.screen = "title"
         self.case: Case = CASES[0]
         self.area: Case = AREAS[0]
@@ -101,6 +111,11 @@ class Preview:
         self.knowledge = None
         self.auto_stats = None
         self.stopped_auto: Job | None = None
+        # Area chip selected on the title screen; the Deal button follows it.
+        self.title_area = 0 if demo else 1
+        # Why the last verdict was refused, and which verdict it was, for the result slip.
+        self.rejection: SubmitStatus | None = None
+        self.submitted: Verdict | None = None
 
     @property
     def tutorial(self) -> bool:
@@ -291,6 +306,9 @@ class Preview:
         if self.tutorial:
             self.guide_step = 3 if state.accepted_steps == 1 else 4
         if state.status == BoardStatus.SOLVED:
+            # The case is closed: nothing stays selected or highlighted.
+            self.selected = self.active_clue = None
+            self.references = ()
             self.auto = False
             self.screen = "closed"
             self.speech = Speech((self.case.thanks,), self.now)
@@ -304,6 +322,7 @@ class Preview:
     def _show_submission(self, result: SubmitResult, *, keep_tab: bool = False) -> None:
         self.message = BLOCKED_SUBMISSIONS.get(result.status, result.message)
         self.error = result.status != SubmitStatus.ACCEPTED
+        self.rejection = result.status if self.error else None
         if self.error:
             self.auto = False
             if result.status == SubmitStatus.BACKEND_NOT_READY:
@@ -433,6 +452,7 @@ class Preview:
     def _choose_verdict(self, verdict: Verdict) -> None:
         if self.action_card and not self.auto and self.pending is None:
             self.error, self.message = False, ""
+            self.rejection, self.submitted = None, verdict
             self._begin("verdict", verdict)
 
     def _show_hint(self) -> None:
@@ -490,6 +510,8 @@ class Preview:
             case "play":
                 self.message = ""
                 self.screen = "areas"
+            case "pick-area":
+                self.title_area = value
             case "help":
                 self.screen = "help"
             case "title":
@@ -602,7 +624,9 @@ class Preview:
             escape = {"areas": "title", "help": "title", "cases": "areas"}
             self.act(escape.get(self.screen, "cases"))
         elif self.screen == "title" and key == pygame.K_RETURN:
-            self.act("play")
+            # The Tabletop title deals the selected area; the classic one opens the area list.
+            title_action = getattr(self.view, "title_action", None)
+            self.act(*(title_action(self) if title_action else ("play",)))
         elif key in (pygame.K_RETURN, pygame.K_SPACE) and self.speech:
             self.act("speech")
         elif self.screen == "board":
