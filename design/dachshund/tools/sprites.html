@@ -91,6 +91,8 @@ if (GROUP === 'chrome') {
   for (const v of ['INNOCENT', 'CRIMINAL']) place('stamp-' + v, `<div class="pc big" style="background:transparent;box-shadow:none;overflow:visible;width:380px;height:518px"><div class="stamp ${v} on">${v.toLowerCase()}</div></div>`, 380, 518, { pad: 0 });
   // deck pile (three backs) and the title deck
   place('deckpile', '<div class="deckpile" style="width:104px;height:140px"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div><div class="back"></div></div>', 104, 140);
+  place('deckpile2', '<div class="deckpile" style="width:104px;height:140px"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div></div>', 104, 140);
+  place('card-back', '<div class="pc g"><div class="back" style="inset:0;width:auto;height:auto;border-radius:10px"></div></div>', 122, 152);
   place('deck-back', '<div class="deckpile" style="width:104px;height:140px"><div class="back"></div></div>', 104, 140);
 }
 
