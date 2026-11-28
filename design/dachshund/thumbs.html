@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six candidates — Who Took the Sausages?</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;700&family=Archivo:wght@500;700;800&family=Kalam:wght@700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=Cormorant+SC:wght@600&family=Literata:ital,opsz@0,7..72;1,7..72&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#1D1F1E;color:#E9E6DE;font:14px/1.45 'Archivo',sans-serif;padding:28px 32px}
+h1{font:600 22px 'Newsreader',serif;margin-bottom:4px}
+.lead{color:#B6B2A8;margin-bottom:20px;max-width:900px}
+.wall{display:grid;grid-template-columns:repeat(3,480px);gap:22px 22px}
+figure{margin:0}
+.t{width:480px;height:270px;overflow:hidden;position:relative;border-radius:6px;background:#000}
+.t iframe,.t .scene{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(.375);transform-origin:0 0;border:0;pointer-events:none}
+figcaption{margin-top:8px;font-size:13px;color:#C9C5BB}
+figcaption b{color:#F1EEE6;font-weight:700}
+figcaption .tag{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:3px;margin-right:6px;background:#E3C27A;color:#2B2216}
+figcaption .tag.alt{background:#5B5E5C;color:#EEE}
+svg{display:block}
+
+/* 4 bestiary */
+.s4{background:#E7DCC4;font-family:'Literata',serif;color:#2E2620}
+.s4 h2{position:absolute;left:0;right:0;top:40px;text-align:center;font:600 44px 'Cormorant SC',serif;letter-spacing:.08em;color:#3B2C22}
+.s4 .orn{position:absolute;left:470px;right:470px;top:104px;height:2px;background:#8E3B2A}
+.b4{position:absolute;top:150px;width:250px;height:350px;background:#F2EAD8;border:2px solid #3B2C22;outline:1px solid #3B2C22;outline-offset:-8px;border-radius:6px}
+.b4 .ban{position:absolute;left:46px;right:12px;top:14px;height:30px;border:1.5px solid #3B2C22;text-align:center;font:600 18px/27px 'Cormorant SC',serif;letter-spacing:.1em}
+.b4 .col{position:absolute;left:12px;top:14px;width:30px;display:flex;flex-direction:column;gap:6px}
+.b4 .col i{display:block;height:30px;border:1.5px solid #3B2C22;font:700 13px/27px 'Archivo';font-style:normal;text-align:center;color:#2D4B63}
+.b4 .pic{position:absolute;left:46px;right:12px;top:56px;height:180px}
+.b4 .pic svg{width:100%;height:100%}
+.b4 p{position:absolute;left:24px;right:20px;top:250px;font-style:italic;font-size:17px;text-align:center;line-height:1.35}
+/* 5 reader */
+.s5{background:#FBFAF6;color:#1E1D1B;font-family:'Newsreader',serif}
+.s5 .col{position:absolute;left:96px;top:70px;width:600px}
+.s5 .k{font:700 13px 'Archivo';letter-spacing:.1em;color:#8A847A}
+.s5 h2{font-weight:400;font-size:54px;line-height:1.02;margin:10px 0 26px}
+.s5 p{font-size:24px;line-height:1.5;margin-bottom:16px}
+.s5 mark{background:linear-gradient(transparent 55%,#F5D76E 55%);color:inherit;padding:0 2px}
+.s5 .dim{color:#A29C90}
+.s5 .mini{position:absolute;right:96px;top:90px;display:grid;grid-template-columns:repeat(4,100px);gap:8px}
+.s5 .mini div{height:100px;background:#F0EDE5;border-radius:8px;position:relative}
+.s5 .mini div svg{width:84px;height:84px;margin:8px auto 0}
+.s5 .mini .hl{box-shadow:0 0 0 3px #F5D76E}
+.s5 .mini .crim{background:#F3DDD6}.s5 .mini .inn{background:#DCE7DD}
+/* 6 catalogue */
+.s6{background:#FFFFFF;color:#111}
+.s6 h2{position:absolute;left:60px;top:40px;font:800 58px/1 'Archivo';letter-spacing:-1px}
+.s6 h2 span{background:linear-gradient(transparent 62%,#FFE14D 62%)}
+.s6 .sub{position:absolute;left:62px;top:110px;font:500 18px 'Archivo Narrow'}
+.s6 .gridc{position:absolute;left:60px;top:150px;display:grid;grid-template-columns:repeat(6,190px);grid-template-rows:repeat(2,250px);border-top:4px solid #111;border-left:4px solid #111}
+.s6 .gridc div{border-right:4px solid #111;border-bottom:4px solid #111;position:relative}
+.s6 .gridc div svg{width:150px;height:150px;margin:14px auto 0}
+.s6 .gridc b{display:block;text-align:center;font:700 20px 'Archivo Narrow'}
+.s6 .gridc small{display:block;text-align:center;font:500 15px 'Archivo Narrow';color:#555}
+.s6 .gridc .y{background:#FFE14D}
+.s6 .note{position:absolute;font:700 26px 'Kalam',cursive}
+</style>
+</head>
+<body>
+<h1>Who Took the Sausages? Six candidates</h1>
+<p class="lead">The first three are live previews of the full prototypes (dir-1, dir-2, dir-3). The last three are backups shown as one key screen each. Pick one, or mix parts of two.</p>
+<div class="wall">
+  <figure data-thumb="1"><div class="t"><iframe src="dir-1.html#mid" loading="lazy"></iframe></div>
+    <figcaption><span class="tag">FULL · dir-1</span><b>1 · Deadpan.</b> Jon Klassen's picture-book thinking: dusk field, the dogs' eyes do the acting.</figcaption></figure>
+  <figure data-thumb="2"><div class="t"><iframe src="dir-2.html#mid" loading="lazy"></iframe></div>
+    <figcaption><span class="tag">FULL · dir-2</span><b>2 · Tabletop.</b> Your card-1 reference: cream cards on felt, deal, pick up, flip and stamp.</figcaption></figure>
+  <figure data-thumb="3"><div class="t"><iframe src="dir-3.html#mid" loading="lazy"></iframe></div>
+    <figcaption><span class="tag">FULL · dir-3</span><b>3 · Geometric.</b> Ikko Tanaka's poster grammar: colour blocks, quarter circles, the long dog as wipe and progress bar.</figcaption></figure>
+
+  <figure data-thumb="4"><div class="t"><div class="scene s4" id="s4"></div></div>
+    <figcaption><span class="tag alt">BACKUP</span><b>4 · Bestiary.</b> Your card-3 reference: parchment, double-rule frames, a column of clue icons.</figcaption></figure>
+  <figure data-thumb="5"><div class="t"><div class="scene s5" id="s5"></div></div>
+    <figcaption><span class="tag alt">BACKUP</span><b>5 · Case notes.</b> Roulette, Editorial Reader: the clues are read like an article and names are highlighted.</figcaption></figure>
+  <figure data-thumb="6"><div class="t"><div class="scene s6" id="s6"></div></div>
+    <figcaption><span class="tag alt">BACKUP</span><b>6 · Coat catalogue.</b> Roulette, Japanese magazine: a field guide grid with marker and pen notes.</figcaption></figure>
+</div>
+<script src="shared/dogs.js"></script>
+<script src="shared/game-core.js"></script>
+<script>
+const { byId, clueText } = Core;
+const d = (id, x) => Dogs.castDog(byId[id], x || {});
+// 4 bestiary
+const chips = { A1: ['2'], D1: ['='], B1: ['?'], C2: ['?'] };
+document.getElementById('s4').innerHTML = `<h2>Who Took the Sausages</h2><div class="orn"></div>` + ['A1', 'B1', 'D1', 'C2'].map((id, i) => {
+  const open = id === 'A1' || id === 'D1';
+  return `<div class="b4" style="left:${92 + i * 280}px;transform:rotate(${[-2, 1, -1, 2][i]}deg)"><div class="col">${(open ? ['I', chips[id][0], '◆'] : ['?', '◆']).map((t) => `<i>${t}</i>`).join('')}</div>
+  <div class="ban">${byId[id].name}</div><div class="pic">${d(id, { expr: open ? 'happy' : 'neutral', ink: '#3B2C22', inkWidth: 2 })}</div>
+  <p>${open ? clueText(byId[id].clue) : byId[id].occupation + '. Clue sealed.'}</p></div>`;
+}).join('');
+// 5 reader
+document.getElementById('s5').innerHTML = `<div class="col"><div class="k">NIGHT MARKET · CASE NOTES</div><h2>Who took the sausages?</h2>
+  <p><mark>Alice</mark> says exactly two criminals sit among <mark>Ben</mark>, <mark>Clara</mark> and <mark>Finn</mark>.</p>
+  <p><mark>David</mark> says Ben and Clara share a verdict.</p><p class="dim">Ben's clue is sealed until you prove what he did.</p></div>
+  <div class="mini">${Core.IDS.map((id) => `<div class="${id === 'A1' || id === 'D1' ? 'inn' : ''} ${['B1', 'C1', 'B2'].includes(id) ? 'hl' : ''}">${d(id, { expr: id === 'A1' || id === 'D1' ? 'happy' : 'neutral' })}</div>`).join('')}</div>`;
+// 6 catalogue
+const six = ['A1', 'B1', 'C1', 'D1', 'A2', 'B2', 'C2', 'D2', 'A3', 'B3', 'C3', 'D3'];
+document.getElementById('s6').innerHTML = `<h2><span>Who took the sausages?</span></h2><div class="sub">A field guide to the dachshunds of Night Market. 12 of 16 shown.</div>
+  <div class="gridc">${six.map((id) => `<div class="${id === 'B1' ? 'y' : ''}">${d(id, { expr: id === 'A1' || id === 'D1' ? 'happy' : 'neutral' })}<b>${byId[id].name}</b><small>${Dogs.coatLabel(byId[id])}</small></div>`).join('')}</div>
+  <div class="note" style="left:470px;top:150px;color:#D23B2A;transform:rotate(-6deg)">criminal? prove it first</div>
+  <div class="note" style="left:860px;top:640px;color:#2853A8;transform:rotate(3deg)">David: Ben = Clara</div>`;
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-# The Last Lantern local preview
+# Who Took the Sausages? local preview
 
 Start in the solver repository root with the project's Python 3.11 environment.
 
@@ -8,7 +8,9 @@ uv run --locked --extra preview griductive play --demo
 ```
 
 Add `--window 1600 900` after `play` to start with a larger window. The default
-is 1280×720. The preview scales to the window while keeping the widescreen layout.
+is 1280×720. A larger window keeps the widescreen layout and is drawn at its own
+resolution, sharp up to 2560×1440; beyond that, and below 1280×720, the picture is
+stretched or shrunk.
 
 | Area | Board | Cases |
 | --- | --- | --- |
@@ -16,95 +18,83 @@ is 1280×720. The preview scales to the window while keeping the widescreen layo
 | Night Market | 4×4 | Night Market, Granary Crossing, Canal Watch |
 | Riverside Pier | 5×5 | Riverside Pier |
 
-Choose an area, then a case. The case menu shows each case's completion status.
-Normal-mode completion is saved by puzzle ID in `.local/last-lantern-progress.json`.
-Back to Cases returns to the current area's list.
+The title doubles as the area picker: choose an area, then **Deal** (or press Enter).
+The case list shows each case's completion status. Normal-mode completion is saved
+by puzzle ID in `.local/griductive-progress.json`; set `GRIDUCTIVE_PROGRESS` to use
+another file. Cases solved under the game's earlier name still count.
+**How to play** explains the rules in three cards. Each case opens with its guide
+(Mai the butcher, Linh the grill keeper or An the ferry cook) telling the story.
 
-The notebook has three tabs, **Clues**, **History**, and **Stats**.
-Click an open card to select its full statement and scroll it into view.
-Click a statement to select its owner on the board. Scroll with the mouse
-wheel over the notebook, or use Page Up and Page Down. The panel below the
-board keeps the selected villager's name and occupation visible.
+Every card shows the dog's name and job. A face-up card shows its clue, with a
+tab in the verdict's colour; a long clue ends in **Read full clue**. Selecting a
+card picks it up into the large card on the right, highlights the dogs its clue
+names and dims the rest. **Clues** lists the face-up clues, **History** the
+proved verdicts and **Stats** the solver's numbers. Scroll a list with the wheel,
+or use Page Up and Page Down.
 
-The board highlights one role per card, in this order:
+Select a face-down card and choose **Innocent** or **Criminal** below the large
+card, or press I or C. A proved verdict turns the card over with its stamp and
+reveals its clue. A refused verdict shakes the card and shows a slip with the
+reason; selecting a card puts the slip away. Escape closes the verdict pair first.
 
-1. Ivory frames the clue owner.
-2. Amber frames directly named cards and anchors such as the center of a
-   neighborhood.
-3. Blue frames the resolved region, including the overlap for an intersection.
-4. Other cards dim and remain clickable.
+**Hint** or H checks the current public evidence. The first stage highlights the
+supporting clues and any needed open verdicts in **Evidence**. **Show next step**
+makes the next provable dog wiggle and selects it; submit its verdict as usual.
+The slip's × clears the hint. Space or a click on a guide's slip completes the
+typed line.
 
-Choose **Clear focus** or select a closed card to restore the board.
-History, Stats, and the Hint overlay temporarily suspend the focused clue's
-colors. A violet bulb and **Hint** label identify the target of a Hint.
+Select a card and click the pencil beside it to **Mark** it. Choose one of five
+colours or clear the mark. The badge stays on the card, face-down or face-up.
+Marks are your notes, not verdicts. They clear on Restart or on leaving the case.
 
-Click a closed card to open its verdict panel. Choose Innocent or Criminal,
-or use I or C while the panel is open. A rejected verdict leaves the card
-closed and shows the reason. Escape dismisses the current panel first.
-
-**Hint** or H checks the current public evidence. The first stage highlights
-supporting clues and any needed open verdicts at the top of **Clues**.
-**Show next step** adds the target and supported verdict. Submit it using
-the card's verdict panel. **Close** clears the hint overlays. Space or a
-click on the speech bubble completes the animated line.
-
-Click **Mark** below the board or on a clue entry. M opens Mark for the
-selected villager. Each card holds one annotation: Peach, Gold, Mint, Sky,
-Plum, or **Reviewed**. Reviewed is available once a card is open. Choose
-another option to replace it, or **Clear mark** to remove it. Marks update
-in both places and stay through reveals, Hint, tab changes, and Auto Solve.
-They are private notes and never change the evidence used by the solver.
-Restart and loading another case clear them.
-
-**Auto Solve** asks for confirmation and opens **Stats**. The current knowledge
-base shows the current revision's variables, clauses and active clues. The
-run totals start at zero on the current board and include both investigation
-and verdict rechecks. Changing tabs keeps the run active. Automatic reveals
-preserve the selected tab and clue. Stop
-cancels pending work and preserves the recorded totals. Completion and blocked
-outcomes also preserve them. Restart, Load and starting a new run clear the old
-totals. The reasoning timer excludes rendering, animation and playback delays.
+**Auto solve** asks for confirmation and opens **Stats**. The current knowledge
+base shows the current revision's variables, clauses and active clues. The run
+totals start at zero on the current board and include both investigation and
+verdict rechecks. Switching tabs keeps the run going. **Stop** cancels pending
+work and keeps the recorded totals. Completion and blocked outcomes also keep
+them. Restart, Load and starting a new run clear the old totals. The reasoning
+timer excludes rendering, animation and playback delays.
 
 Normal mode uses the real Controller, Logic Agent, CNF Encoder and DPLL.
-Demo scripts Village Square verdicts and uses the real solver to verify hints.
+Demo scripts the Village Square tutorial and uses the real solver to verify hints.
 Normal Riverside Pier opens three cards. Its Demo layout opens ten example cards
-for inspection. Demo's scripted Auto Solve has no measured SAT work.
+for inspection. Demo's scripted Auto solve has no measured SAT work.
+
+Set `GRIDUCTIVE_REDUCED_MOTION=1` to turn the animations off.
 
 ## Local checks
 
 ```powershell
-uv run --locked --extra preview pytest tests/handoff/test_gui.py -q
+uv run --locked --extra preview pytest tests/handoff/test_gui.py tests/test_tabletop.py -q
 uv run --locked --extra preview pytest -q
 ```
 
 The launcher tests use the SDL dummy driver by default. Set
 `$env:SDL_VIDEODRIVER = 'windows'` to use native Windows rendering.
-Set `$env:LAST_LANTERN_SCREENSHOTS = '.local/ui-final-polish'` to save screenshots
+Set `$env:GRIDUCTIVE_SCREENSHOTS = '.local/playtest'` to save screenshots
 from the launcher tests in the ignored local directory.
 
 ## Artwork
 
-The scenes and guide portraits were created with the built-in ImageGen tool.
-The supplied `Lanternlit Village by the River.png` informed the palette and
-title composition. Pygame draws the title, buttons and status icons. The
-`cast-lantern.png` atlas contains the sixteen original portraits. The runtime
-uses `cast-lantern-cutouts.png`, an RGBA copy in the original tile order and
-framing. The backgrounds were removed offline using ISNet through rembg,
-with a soft alpha edge and isolated mask fragments removed. The game uses
-the cached atlas at both card sizes and needs no image-processing tools.
-The 25-card board reuses some portraits.
-The images live in [the art folder](../src/griductive/ui/art/).
+The interface follows the approved Tabletop design in
+[design/dachshund/dir-2.html](../design/dachshund/dir-2.html) and its extension screens
+in [screens.html](../design/dachshund/screens.html). The dachshunds, cards, felt and
+buttons are drawn there as SVG and CSS. Headless Chromium renders them into the
+sprite atlases in [the art folder](../src/griductive/ui/art/tabletop/) with
+`design/dachshund/tools/build_sprites.py`, so the game shows exactly what the design
+shows. Clue text is not baked into sprites; the game draws it from the public state.
+A second set at twice the size, in `art/tabletop/2x/`, serves larger windows. After
+changing a design, build both sets:
 
-| Files | Image prompt |
-| --- | --- |
-| `village.jpg` | Widescreen Southeast Asian riverside village at night. Leave the left 40 percent dark for the live menu. Place villagers around a brazier on stone steps at right, with an octagonal lantern, curved tile roofs and a distant moonlit river. Use restrained indigo, slate and amber. Paint the scene without text or UI. |
-| `market.jpg` | After-hours riverside market lane with burgundy and teal awnings, folded cloth, baskets and strings of honey-colored lanterns leading to blue night sky. Use a centered landscape composition and painterly realistic textures. |
-| `pier.jpg` | Low view from a wooden ferry jetty with mooring ropes, a roofed ferry, an amber lantern and silver-indigo water. Frame the ferry against a misty wooded bank under the moon. |
-| `cast-samples.png` | Four tightly framed, shoulders-up Southeast Asian villagers in one horizontal strip. Paint matching warm lantern light and indigo edges. Give the teacher a bone hairpin, the baker a red kerchief, the nurse a brass earring, and the artist a patterned headcloth. Keep the faces, ages, and outlines distinct at 42 pixels. |
-| `cast-lantern.png` | Create a production sprite atlas for The Last Lantern, an original moonlit Southeast Asian village deduction game. EXACT 4 by 4 grid, sixteen different square portrait tiles edge-to-edge, no margins, square output. Perfect equal alignment, each centered bust stays within its own tile, eyes consistent height, faces large from shoulders up, all muted blue-black backgrounds. Painted miniature illustration, believable anatomy, clear features at 48px, warm amber lantern key light from upper left with muted blue rim. Row 1 left to right: composed teacher with a bone hairpin, broad baker with a red neck scarf, young nurse with a brass earring, angular older artist in patterned indigo headwrap. Row 2: smiling cook in ochre, lean ferryman in blue collar, sturdy farmer in sage scarf, bright courier with a dark cap. Row 3: reserved weaver with silver hair, older mechanic with a mustache, young clerk in cool green, potter with wool wrap. Row 4: gardener with gray braid, lantern repairer with narrow features and russet collar, merchant in moss green, youthful guard with shaven sides. Distinct heads and age, restrained costume and colors, same camera scale and lighting. Only sixteen unique portraits as equal continuous squares. No text, letters, digits, icons, decorations, linework frames or UI. |
-| `guide-cutouts.png` | Three separate waist-up guides with transparent gutters. Mai holds a brass lantern and wears a russet shawl. Linh holds a ledger and wears a plum scarf. An carries rope and wears an indigo head wrap. Use warm faces, cool rim light, and clear outlines against transparency. |
+```sh
+.venv/bin/python design/dachshund/tools/build_sprites.py
+uv run --no-project --with pillow --with numpy python design/dachshund/tools/build_sprites.py --sharp
+```
 
-The [Griductive game](https://knotwise.games/games/griductive) and the supplied
-screenshots informed the interaction design.
-The reference for distinguishing portraits at small sizes was
-[The Case of the Golden Idol](https://store.steampowered.com/app/1677770/).
+The fonts are Young Serif, Literata and Figtree, all under the SIL Open Font
+License; the files and licences are in [the fonts folder](../src/griductive/ui/fonts/).
+[design/dachshund/port-log.md](../design/dachshund/port-log.md) records how each screen
+was compared with the design.
+
+The [Griductive game](https://knotwise.games/games/griductive) informed the
+interaction design.

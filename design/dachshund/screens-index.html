@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabletop · screens beyond the mockup (for approval)</title>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#14211E;color:#E9E6DE;font:15px/1.5 'Figtree',sans-serif;padding:32px 40px 60px}
+h1{font:400 30px 'Young Serif';color:#F1EADB}
+.lead{color:#B9C6C0;max-width:880px;margin:8px 0 26px}
+h2{font:400 20px 'Young Serif';color:#F1EADB;margin:34px 0 14px}
+.wall{display:grid;grid-template-columns:repeat(2,640px);gap:26px 30px}
+.t{width:640px;height:360px;overflow:hidden;position:relative;border-radius:8px;background:#000}
+.t iframe{position:absolute;left:0;top:0;width:1280px;height:720px;transform:scale(.5);transform-origin:0 0;border:0;pointer-events:none}
+figure{margin:0}
+figcaption{margin-top:9px;color:#C9D2CD;font-size:14px;max-width:640px}
+figcaption b{color:#F1EADB}
+figcaption a{color:#E3C27A;font-weight:600;margin-right:12px}
+.new{display:inline-block;font:700 11px 'Figtree';letter-spacing:.06em;color:#2B2216;background:#E3C27A;border-radius:3px;padding:1px 6px;margin-right:6px}
+</style>
+</head>
+<body>
+<h1>Screens beyond the Tabletop mockup</h1>
+<p class="lead">The approved mockup (dir-2) shows the title and the 4×4 board. These frames add the rest of the game in the same grammar, without changing anything dir-2 already shows. History and Stats use numbers from a real run of the Controller, Agent and DPLL. Open a frame to use it at full size; “play motion” replays its entrance.</p>
+<div id="wall"></div>
+<script>
+const F = [
+  ['Start', [
+    ['title', 'Title', 'Unchanged from the mockup. Added: a quiet “How to play” link. Area chips now select the area and the Deal button follows the selection.'],
+    ['help', 'How to play', 'Three rule cards in the card-1 grammar, dealt from the lower left one after another.'],
+    ['cases', 'Choose a case', 'The area’s cases as cards, dealt in. A solved case is stamped and offers “Play again”; the first unsolved one gets the gold button.'],
+    ['opening', 'Opening', 'The guide dachshund introduces the case; text types in, Continue moves to the next line.'],
+  ]],
+  ['Board additions', [
+    ['board-clues', 'Clues', 'Notebook tabs live in the empty felt under the deck. Other tabs swap the inspector card like flipping through a stack.'],
+    ['board-history', 'History', 'Accepted verdicts, newest first, with the real query count of each step.'],
+    ['board-stats', 'Stats during Auto solve', 'Knowledge base size and the run totals; Auto solve turns into Stop while it runs.'],
+    ['board-hint', 'Hint, stage 1', 'Evidence tab and guide slip; the Hint button becomes “Show next step”, × closes the hint.'],
+    ['board-hint2', 'Hint, stage 2', 'The target card wiggles and is selected; the guide names the proved verdict.'],
+    ['board-mark', 'Mark', 'Pencil button beside the inspected card; choosing a colour flies a dot onto the card.'],
+    ['dialog-leave', 'Leave this case?', 'Dialog card drops onto the dimmed table.'],
+    ['dialog-auto', 'Start Auto solve?', 'Same dialog grammar with the gold action.'],
+    ['board-busy', 'Checking a verdict', 'Status next to the counter, verdict buttons held while the solver works.'],
+    ['board-error', 'Reasoning unavailable', 'Rust tag in the top bar and an error slip; nothing on the board changes.'],
+  ]],
+  ['Other boards and the end', [
+    ['village-tutorial', 'Village Square 3×3, demo tutorial', 'Larger cards for 3×3; the coach mark bobs next to the card to select.'],
+    ['riverside', 'Riverside Pier 5×5', 'Compact cards; long clues end with “Read full clue” and the inspector shows the whole text.'],
+    ['closed', 'Case closed', 'The mockup’s finish card plus the guide’s thanks in a slip.'],
+    ['cast', 'Every dog', 'Same name, same dog across cases. New names draw from the sixteen coats.'],
+  ]],
+];
+document.getElementById('wall').innerHTML = F.map(([h, items]) => `<h2>${h}</h2><div class="wall">${items.map(([f, t, d]) =>
+  `<figure><div class="t"><iframe src="screens.html#${f}" loading="lazy"></iframe></div><figcaption><b>${t}.</b> ${d}<br><a href="screens.html#${f}">open</a><a href="screens.html#${f}&play">play motion</a></figcaption></figure>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

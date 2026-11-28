@@ -1,4 +1,4 @@
-"""Launch The Last Lantern by default or forward arguments to the Griductive CLI."""
+"""Launch Who Took the Sausages? by default or forward arguments to the Griductive CLI."""
 
 import sys
 

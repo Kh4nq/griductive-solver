@@ -1,9 +1,7 @@
-"""Case presentation and descriptions of public clues."""
+"""The areas and cases of Who Took the Sausages?, with their guides and story copy."""
 
 from dataclasses import dataclass
 from pathlib import Path
-
-from griductive.domain.models import BoardMetadata, Clue, ClueKind, Region, RegionKind
 
 PUZZLES = Path(__file__).resolve().parents[3] / "puzzles"
 
@@ -36,40 +34,40 @@ AREAS = (
         3,
         "tutorial-3x3.json",
         "village",
-        "Villagers gather by the fire after the watch lantern goes missing.",
+        "Dachshunds gather by the fire after the butcher’s string of sausages goes missing.",
         "Mai",
-        "Lantern keeper",
+        "Butcher",
         (
-            "The watch lantern vanished while we gathered by the fire.",
-            "Alice has given her statement. Open the notebook when you're ready.",
+            "A whole string of sausages vanished from my hook while we sat by the fire.",
+            "Alice has spoken already. Turn the cards over when you are ready.",
         ),
-        "Thank you for taking the time to hear everyone. The square can rest now.",
+        "Thank you for hearing every dog out. The square can rest now.",
     ),
     Case(
         "Night Market",
         4,
         "night-market-4x4.json",
         "market",
-        "Canvas stalls and strings of oil lamps line the shuttered market lane.",
+        "Paper lamps and grill smoke fill the lane, and one sausage tray is bare.",
         "Linh",
-        "Market clerk",
+        "Grill keeper",
         (
-            "The stalls had closed when I found the market seal missing.",
-            "I brought the register and marked where everyone stood.",
+            "The grill had cooled when I noticed the tray was empty.",
+            "I brought the stall register and marked where every dog stood.",
         ),
-        "Thank you for helping me put the market register in order.",
+        "Thank you for helping me set the stall register straight.",
     ),
     Case(
         "Riverside Pier",
         5,
         "riverside-pier-5x5.json",
         "pier",
-        "A moored ferry waits under a single lantern on the foggy river.",
+        "A ferry waits on the foggy river, and its basket of smoked sausages is empty.",
         "An",
-        "Ferryman",
+        "Ferry cook",
         (
-            "The last ferry is tied up for the night, and its signal lantern is gone.",
-            "I've recorded what the people on the pier had to say.",
+            "The last ferry is tied up for the night, and the sausage basket is empty.",
+            "I wrote down what every dog on the pier told me.",
         ),
         "Thank you for piecing together what happened on my pier.",
         demo_puzzle="riverside-preview-5x5.json",
@@ -97,71 +95,24 @@ CASES = (
         AREAS[0],
         "Watchmakers' Row",
         "watchmakers-row-3x3.json",
-        "Compare two statements to see why a clockmaker's count matters.",
+        "Compare two statements to see why a clockmaker’s count matters.",
     ),
     _case(
         AREAS[0],
         "Orchard Gate",
         "orchard-gate-3x3.json",
-        "Start with the neighbors of a card, then follow the row and column counts.",
+        "Start with the dogs around one card, then follow the row and column counts.",
     ),
     _case(
         AREAS[1],
         "Granary Crossing",
         "granary-crossing-4x4.json",
-        "Three open statements link the watch at the granary to the people outside.",
+        "Three open cards link the dog on watch at the granary to the dogs outside.",
     ),
     _case(
         AREAS[1],
         "Canal Watch",
         "canal-watch-4x4.json",
-        "Combine a neighbor count and a matching pair at the canal.",
+        "Combine a count around one dog with a matching pair at the canal.",
     ),
 )
-
-
-def describe_region(region: Region) -> str:
-    match region.kind:
-        case RegionKind.ROW:
-            return f"row {region.row}"
-        case RegionKind.COLUMN:
-            return f"column {region.column}"
-        case RegionKind.NEIGHBORS:
-            return f"the cards around {region.center} (including diagonals)"
-        case RegionKind.CELLS:
-            return (
-                f"the listed cards ({', '.join(region.cells)})"
-                if region.cells
-                else "the empty group"
-            )
-        case RegionKind.INTERSECTION:
-            return "the overlap of " + " and ".join(map(describe_region, region.regions))
-    raise ValueError("Unsupported region.")
-
-
-def clue_text(clue: Clue, board: BoardMetadata) -> str:
-    if clue.text:
-        return clue.text
-    names = {cell.id: cell.name for cell in board.cells}
-    match clue.kind:
-        case ClueKind.FACT:
-            return f"{names[clue.targets[0]]} is {clue.status.value.lower()}."
-        case ClueKind.SAME | ClueKind.DIFFERENT:
-            first, second = (names[cell] for cell in clue.targets)
-            relation = "the same" if clue.kind == ClueKind.SAME else "different"
-            return f"{first} and {second} have {relation} verdicts."
-        case ClueKind.PARITY:
-            return (
-                f"There is an {clue.parity.value.lower()} number of criminals "
-                f"in {describe_region(clue.region)}."
-            )
-        case _:
-            quantity = {
-                ClueKind.EXACTLY: "Exactly",
-                ClueKind.AT_LEAST: "At least",
-                ClueKind.AT_MOST: "At most",
-            }[clue.kind]
-            region = describe_region(clue.region)
-            if clue.k == 1:
-                return f"{quantity} 1 person in {region} is criminal."
-            return f"{quantity} {clue.k} people in {region} are criminal."

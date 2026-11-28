@@ -17,7 +17,7 @@ def launch_preview(
     os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
     try:
         from griductive.ui.app import run_preview
-        from griductive.ui.style import SIZE
+        from griductive.ui.tabletop.view import SIZE
     except ModuleNotFoundError as error:
         if error.name != "pygame":
             raise

@@ -1,9 +1,12 @@
-# Last Lantern integration status
+# Integration status
 
 ## Finalized implementation
 
 Finalization started from ec6c470. It retains the card-flip
 animation from PR #9 and the backdrop cache and idle frame rate from PR #10.
+The game was later renamed Who Took the Sausages? and redrawn with the Tabletop
+design, which replaced the classic view and its painted backdrops; the idle frame
+rate remains. See [the port log](../design/dachshund/port-log.md).
 
 - Normal mode uses the Controller with the Engine, Logic Agent, Sinz Sequential
   Counter and recursive DPLL. The Engine keeps hidden clues and verdicts.

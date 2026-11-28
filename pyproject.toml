@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "griductive-solver"
 version = "0.1.0"
-description = "The Last Lantern grid deduction game"
+description = "Who Took the Sausages?, a grid deduction game with dachshunds"
 requires-python = ">=3.11"
 dependencies = []
 

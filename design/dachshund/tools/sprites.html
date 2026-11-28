@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- Sprite sheet for the Pygame port. Every sprite is drawn by the frozen mockup's own CSS and
+     SVG, on a transparent page, so shadows and illustrations match pixel for pixel.
+     tools/build_sprites.py reads the manifest from this page and slices the screenshot. -->
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Literata:ital,opsz,wght@1,7..72,400;1,7..72,500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../ext/tabletop.css">
+<link rel="stylesheet" href="../ext/screens.css">
+<style>
+html,body{background:transparent!important;overflow:visible!important;height:auto!important}
+#sheet{position:relative}
+#sheet > .cell{position:absolute}
+#sheet .pc{transform:none!important}
+#sheet .coach{animation:none}
+#manifest{display:none}
+#sheet svg.dog{width:100%;height:100%;display:block}
+#sheet .slip.guide .av svg{width:44px;height:44px}
+#stage{isolation:isolate}
+</style>
+</head>
+<body>
+<div id="stage" style="display:none"></div>
+<div id="sheet"></div>
+<pre id="manifest"></pre>
+<script src="../shared/dogs.js"></script>
+<script src="../ext/states.js"></script>
+<script src="../ext/cast.js"></script>
+<script src="../ext/screens-kit.js"></script>
+<script>
+const GROUP = location.hash.slice(1) || 'chrome';
+const sheet = document.getElementById('sheet');
+const manifest = { group: GROUP, sprites: [] };
+const PAD = 40, WIDTH = 2000;
+let cx = 0, cy = 0, rowH = 0;
+
+// place one sprite: `html` is drawn inside a cell; `box` is the element whose origin we record
+function place(name, html, w, h, opts = {}) {
+  const pad = opts.pad ?? PAD, cw = w + 2 * pad, ch = h + 2 * pad;
+  if (cx + cw > WIDTH) { cx = 0; cy += rowH; rowH = 0; }
+  const cell = document.createElement('div');
+  cell.className = 'cell'; cell.style.cssText = `left:${cx}px;top:${cy}px;width:${cw}px;height:${ch}px`;
+  cell.innerHTML = html; sheet.appendChild(cell);
+  const el = cell.firstElementChild; el.style.left = pad + 'px'; el.style.top = pad + 'px'; if (getComputedStyle(el).position === 'static') el.style.position = 'absolute';
+  manifest.sprites.push({ name, x: cx, y: cy, w: cw, h: ch, ox: pad, oy: pad });
+  cx += cw; rowH = Math.max(rowH, ch);
+  return el;
+}
+// place a sprite whose size is measured after layout; `meta` adds extra rects for hit testing
+function placeAuto(name, html, pad = PAD, meta) {
+  const cell = document.createElement('div'); cell.className = 'cell';
+  cell.style.cssText = `left:${cx}px;top:${cy}px;width:${WIDTH}px;height:2000px`; cell.innerHTML = html; sheet.appendChild(cell);
+  const el = cell.firstElementChild; el.style.left = pad + 'px'; el.style.top = pad + 'px'; if (getComputedStyle(el).position === 'static') el.style.position = 'absolute';
+  const target = el.matches('[data-box]') ? el : (el.querySelector('[data-box]') || el);
+  const r = target.getBoundingClientRect(), c = cell.getBoundingClientRect();
+  // crop around the measured element itself, which may sit inside a wrapper
+  const offx = Math.floor(r.left - c.left), offy = Math.floor(r.top - c.top);
+  const w = Math.ceil(r.width), h = Math.ceil(r.height), cw = offx + w + pad, ch = offy + h + pad;
+  if (cx + cw > WIDTH) { cx = 0; cy += rowH; rowH = 0; cell.style.left = '0px'; cell.style.top = cy + 'px'; }
+  cell.style.width = cw + 'px'; cell.style.height = ch + 'px';
+  const entry = { name, x: cx + offx - pad, y: cy + offy - pad, w: w + 2 * pad, h: h + 2 * pad, ox: pad, oy: pad, bw: r.width, bh: r.height };
+  if (meta) entry.meta = meta(target);
+  manifest.sprites.push(entry); cx += cw; rowH = Math.max(rowH, ch);
+  return target;
+}
+function rel(el, origin) { const a = el.getBoundingClientRect(), o = origin.getBoundingClientRect(); return [a.left - o.left, a.top - o.top, a.width, a.height]; }
+function hoverShadow() {
+  for (const sheet of document.styleSheets) { let rules; try { rules = sheet.cssRules; } catch (e) { continue; } for (const r of rules) if (r.selectorText === '.g:hover') return r.style.boxShadow; }
+}
+
+// Layout is measured only after the web fonts load; earlier measurements use fallback fonts.
+const FACES = ['20px "Young Serif"', 'italic 400 12px Literata', 'italic 400 18px Literata', '500 14px Figtree', '600 14px Figtree', '700 14px Figtree'];
+Promise.all(FACES.map((f) => document.fonts.load(f))).then(() => {
+if (GROUP === 'felt') {
+  // the stage background alone (radial felt + noise overlay)
+  const st = document.getElementById('stage'); st.style.cssText = 'display:block;position:absolute;left:0;top:0;transform:none';
+  sheet.style.display = 'none'; manifest.sprites.push({ name: 'felt', x: 0, y: 0, w: 1280, h: 720, ox: 0, oy: 0 });
+}
+
+if (GROUP === 'chrome') {
+  const hs = hoverShadow();
+  // board cards (4×4) and compact cards (5×5): base and every highlight variant, empty
+  for (const [kind, cls, w, h] of [['card', 'pc g', 122, 152], ['card5', 'pc g c5', 96, 120]]) {
+    place(kind, `<div class="${cls}"></div>`, w, h);
+    place(kind + '-hover', `<div class="${cls}" style="box-shadow:${hs}"></div>`, w, h);
+    for (const v of ['sel', 'ref', 'evidence', 'target']) place(`${kind}-${v}`, `<div class="${cls} ${v}"></div>`, w, h);
+  }
+  place('big', '<div class="pc big"></div>', 380, 518);
+  // the art blob behind every big-card dog (::before ellipse and ::after shadow)
+  place('blob', '<div class="pc big" style="background:transparent;box-shadow:none;overflow:visible;width:380px;height:226px"><div class="art" style="top:0"></div></div>', 380, 226, { pad: 8 });
+  for (const c of ['gold', 'cream']) place('ribbon-' + c, `<span class="ribbon" style="position:absolute;transform:none;${c === 'cream' ? 'background:var(--cream)' : ''}"></span>`, 14, 26, { pad: 2 });
+  // stamps as they sit on the big card
+  for (const v of ['INNOCENT', 'CRIMINAL']) place('stamp-' + v, `<div class="pc big" style="background:transparent;box-shadow:none;overflow:visible;width:380px;height:518px"><div class="stamp ${v} on">${v.toLowerCase()}</div></div>`, 380, 518, { pad: 0 });
+  // deck pile (three backs) and the title deck
+  place('deckpile', '<div class="deckpile" style="width:104px;height:140px"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div><div class="back"></div></div>', 104, 140);
+  place('deckpile2', '<div class="deckpile" style="width:104px;height:140px"><div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div></div>', 104, 140);
+  place('card-back', '<div class="pc g"><div class="back" style="inset:0;width:auto;height:auto;border-radius:10px"></div></div>', 122, 152);
+  place('deck-back', '<div class="deckpile" style="width:104px;height:140px"><div class="back"></div></div>', 104, 140);
+}
+
+// tabs with their public coordinate text: board (closed, open), compact, and big card.
+// Open tabs leave the clue chip to Pygame, since that chip depends on the card's clue.
+if (GROUP === 'tabs') {
+  const coords = []; for (let r = 1; r <= 5; r++) for (const c of 'ABCDE') coords.push(c + r);
+  const kinds = [['tab', 'pc g', 122, 34, 40, ['']], ['tab-open', 'pc g open', 122, 34, 50, ['INNOCENT', 'CRIMINAL']],
+    ['tab5', 'pc g c5', 96, 27, 32, ['']], ['tab5-open', 'pc g c5 open', 96, 27, 46, ['INNOCENT', 'CRIMINAL']],
+    ['tab-big', 'pc big', 380, 80, 118, ['', 'INNOCENT', 'CRIMINAL']]];
+  for (const glyph of ['“', '№', 'Σ', '!']) {
+    const evid = glyph === '!';
+    place(`tab-big${evid ? '-evid' : ''}:${glyph}`, `<div class="pc big ledger${evid ? ' evid' : ''}" style="background:transparent;box-shadow:none;border-radius:0;overflow:visible;width:80px;height:118px"><div class="tab" style="left:22px"><b>${glyph}</b><span class="ring"></span></div></div>`, 80, 118 + 16, { pad: 2 });
+  }
+  for (const [kind, cls, cw, w, h, verdicts] of kinds) for (const v of verdicts) for (const id of kind === 'tab-big' ? coords.concat(['?', '✓']) : coords) {
+    const glyph = id.length === 1 ? id : `${id[0]}<br>${id.slice(1)}`;
+    const inner = kind === 'tab-big' ? `<b>${glyph}</b><span class="ring"></span>` : `${id[0]}<br>${id.slice(1)}<span class="ring"></span>`;
+    // a transparent card of the real width keeps the tab at its real offset and flex layout
+    place(`${kind}${v ? '-' + v : ''}:${id}`, `<div class="${cls} ${v}" style="background:transparent;box-shadow:none;border-radius:0;overflow:visible;width:${w}px;height:${h}px"><div class="tab" style="left:${kind === 'tab-big' ? 22 : kind.startsWith('tab5') ? 7 : 10}px">${inner}</div></div>`, w, h + 16, { pad: 2 });
+  }
+}
+
+// board and title UI that is the same in every game: brand, buttons, verdicts, slips, title
+if (GROUP === 'ui') {
+  placeAuto('brand', '<div class="top" style="position:absolute;left:0;right:auto;top:0;width:auto"><div class="brand" data-box><span class="chip" style="width:22px;height:22px;background:var(--sage)"></span>Who Took the Sausages?</div></div>', 4);
+  for (const label of ['Hint', 'Show next step', 'Auto solve', 'Stop', 'Restart', 'Load', 'Tutorial', 'Skip tutorial']) {
+    for (const hover of [false, true]) {
+      const gold = label === 'Hint' || label === 'Show next step';
+      const bg = hover ? (gold ? 'background:#ECCF8E' : 'background:rgba(241,234,219,.2)') : '';
+      placeAuto(`btn${hover ? '-hover' : ''}:${label}`, `<div class="top" style="position:absolute;left:0;right:auto;top:0;width:auto;height:auto"><div class="actions" style="margin:0"><button class="${gold ? 'hint' : ''}" style="${bg}" data-box>${label}</button></div></div>`, 2);
+    }
+  }
+  placeAuto('verdicts', '<div class="verdicts" data-box style="opacity:1;transform:none"><button class="vI">Innocent <kbd>I</kbd></button><button class="vC">Criminal <kbd>C</kbd></button></div>', 10);
+  for (let n = 1; n <= 4; n++) placeAuto(`slip-${n}`, `<div class="slip on" data-box style="transform:none;color:transparent"><b style="color:transparent">x</b>${Array(n).fill('x').join('<br>')}</div>`, 30);
+  // title: the deck with Leo's cover card, and the copy block for each selected area
+  const leo = { id: 'D3', name: 'Leo', occupation: 'Artist' };
+  placeAuto('title-deck', `<section id="title" style="position:absolute;width:300px;height:380px"><div class="deck" style="position:absolute;left:0;top:0;width:290px;height:380px" data-box>
+    <div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div><div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div>
+    <div class="pc big" style="left:-8px;top:-6px;width:380px;height:518px;transform:rotate(-4deg) scale(.7)!important;transform-origin:0 0">
+      <div class="tab"><b>D<br>3</b><span class="ring"></span></div><h2>Leo</h2><div class="stat">Artist · ${Dogs.coatLabel(leo)}</div>
+      <div class="art">${Dogs.castDog(leo, { expr: 'neutral' })}</div><div class="row rule"><span class="chip">?</span><span class="chip">?</span></div>
+      <p class="txt">Sixteen cards. One empty plate.</p><div class="stamp "></div></div></div></section>`, 40);
+  for (let i = 0; i < 3; i++) {
+    const chips = Ext.AREAS.map((a, j) => `<button class="case ${i === j ? 'on' : ''}"><b>${a.title}</b><span>${a.size}×${a.size} · ${j === 2 ? 'one case' : 'three cases'}</span></button>`).join('');
+    placeAuto(`title-copy-${i}`, `<section id="title" style="position:absolute;width:700px;height:460px"><div class="copy" data-box style="left:0;top:0"><h1>Who Took<br>the Sausages?</h1>
+      <p>Sixteen dachshunds sit at the table. Read the open cards, then name a dog innocent or criminal only when the clues prove it.</p>
+      <div class="cases">${chips}</div><button id="deal">Deal ${Ext.AREAS[i].title}</button></div></section>`, 30,
+      (copy) => ({ chips: [...copy.querySelectorAll('.case')].map((c) => rel(c, copy)), deal: rel(copy.querySelector('#deal'), copy) }));
+  }
+  // title pieces for hover: the text block alone, each chip (off, on, hovered), each Deal label
+  placeAuto('title-text', `<section id="title" style="position:absolute;width:700px;height:300px"><div class="copy" data-box style="left:0;top:0"><h1>Who Took<br>the Sausages?</h1>
+    <p>Sixteen dachshunds sit at the table. Read the open cards, then name a dog innocent or criminal only when the clues prove it.</p></div></section>`, 30);
+  Ext.AREAS.forEach((a, j) => {
+    for (const [state, cls, style] of [['off', '', ''], ['on', 'on', ''], ['hover', '', 'border-color:rgba(241,234,219,.6)'], ['on-hover', 'on', 'border-color:rgba(241,234,219,.6)']]) {
+      placeAuto(`title-chip:${j}:${state}`, `<section id="title" style="position:absolute;width:640px"><div class="copy" style="left:0;top:0;position:absolute"><div class="cases"><button class="case ${cls}" data-box style="${style}"><b>${a.title}</b><span>${a.size}×${a.size} · ${j === 2 ? 'one case' : 'three cases'}</span></button></div></div></section>`, 4);
+    }
+    placeAuto(`title-deal:${j}`, `<section id="title" style="position:absolute;width:640px"><div class="copy" style="left:0;top:0;position:absolute"><button id="deal" data-box style="margin:0">Deal ${a.title}</button></div></section>`, 24);
+  });
+  placeAuto('howto', '<button class="link" data-box style="position:absolute">How to play</button>', 2);
+}
+
+// chips: every label a clue can show, in each chip style. The served fonts lack ≥ ≠ ≤, so
+// Chrome draws those from a fallback font; sprites keep exactly what the mockup shows.
+if (GROUP === 'chips') {
+  const labels = ['?', '=', '≠', 'I', 'C', 'E', 'O', 'even', 'odd', 'A', 'B', 'D', 'E'];
+  for (let k = 0; k <= 25; k++) labels.push(String(k), '≥' + k, '≤' + k);
+  const unique = [...new Set(labels)];
+  placeAuto('foot:?', '<div class="pc g" style="background:transparent;box-shadow:none;overflow:visible;width:30px;height:30px"><div class="foot rule" style="left:0;right:auto;bottom:auto;top:0"><span class="chip" data-box>?</span></div></div>', 2);
+  placeAuto('foot5:?', '<div class="pc g c5" style="background:transparent;box-shadow:none;overflow:visible;width:30px;height:30px"><div class="foot rule" style="left:0;right:auto;bottom:auto;top:0"><span class="chip" data-box>?</span></div></div>', 2);
+  for (const label of unique) {
+    for (const c5 of ['', ' c5']) placeAuto(`tchip${c5 ? '5' : ''}:${label}`, `<div class="pc g open${c5}" style="background:transparent;box-shadow:none;overflow:visible;width:60px;height:30px"><div class="tab" style="background:transparent;left:0;width:auto;height:auto;padding:0"><span class="tchip" data-box style="margin:0">${label}</span></div></div>`, 2);
+    for (const v of ['', 'INNOCENT', 'CRIMINAL']) placeAuto(`big${v ? '-' + v : ''}:${label}`, `<div class="pc big ${v}" style="background:transparent;box-shadow:none;overflow:visible;width:200px;height:40px"><div class="row rule" style="left:0;right:auto;top:0"><span class="chip" data-box>${label}</span></div></div>`, 2);
+  }
+}
+
+// screens beyond the mockup (screens.html, approved in phase 1)
+const PENCIL = (c = '#2B2723') => `<svg viewBox="0 0 16 16"><path d="M2.5 13.5 L3.3 10.4 L10.8 2.9 L13.1 5.2 L5.6 12.7 Z" fill="none" stroke="${c}" stroke-width="1.7" stroke-linejoin="round"/><path d="M9.4 4.3 L11.7 6.6" stroke="${c}" stroke-width="1.5"/></svg>`;
+const MARK = { Peach: '#EFA282', Gold: '#EBC06F', Mint: '#84CDA6', Sky: '#83BCE0', Plum: '#C399DE' };
+if (GROUP === 'screens') {
+  const rel2 = (root) => (el) => rel(el, root);
+  // the guide's thanks slip on a closed case (screens.html guideSlip)
+  Ext.AREAS.forEach((area, i) => {
+    const g = Ext.GUIDES[area.key];
+    placeAuto(`thanks:${i}`, `<div class="slip on guide" data-box style="left:0;top:0;transform:none"><div class="who"><span class="av">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog, { hat: undefined, neck: 'none' }))}</span><b>${g.name}</b><span>${g.role}</span></div>${area.thanks}<span class="more">Click to look over the board</span><button class="x">×</button></div>`, 30);
+  });
+  // How to play
+  Kit.HELP.forEach((h, i) => placeAuto(`help-card:${i}`, `<div class="pc hc" data-box>${Kit.helpCard(h)}</div>`, 44));
+  placeAuto('help-head', '<h1 class="headline" data-box>How to play</h1>', 4);
+  placeAuto('help-sub', '<p class="subline" data-box>Three things to know before you deal.</p>', 4);
+  placeAuto('help-foot', '<div class="foot-row" data-box style="left:0;right:auto;bottom:auto;width:1100px"><span>Marks are your own notes, not verdicts.</span><button class="pill">Back</button><button class="pill gold">Play</button></div>', 4,
+    (row) => ({ back: rel(row.querySelectorAll('button')[0], row), play: rel(row.querySelectorAll('button')[1], row) }));
+  // Case list
+  Ext.CASES.forEach((c) => {
+    const i = Ext.CASES.filter((x) => x.area === c.area).indexOf(c);
+    for (const status of ['Unsolved', 'Solved', 'Demo', 'Preview']) {
+      const card = Kit.caseCard(c, i, status);
+      placeAuto(`case:${c.puzzle}:${status}`, `<div class="${card.cls}" data-box>${card.inner}</div>`, 44);
+    }
+  });
+  Ext.AREAS.forEach((a, i) => {
+    placeAuto(`cases-head:${i}`, `<h1 class="headline" data-box>${a.title}</h1>`, 4);
+    placeAuto(`cases-sub:${i}`, `<p class="subline" data-box style="max-width:620px;line-height:1.5">${a.description}</p>`, 4);
+  });
+  // pills (with their hover look); the opening's larger pills sit in .speechbtns
+  for (const [label, gold, big] of [['All areas'], ['Back to cases'], ['Back'], ['Play', 1], ['Deal this case'], ['Deal this case', 1], ['Play again'],
+    ['Continue', 1, 1], ['Open the board', 1, 1], ['Skip opening', 0, 1]]) {
+    for (const hover of [false, true]) {
+      const bg = hover ? (gold ? 'background:#ECCF8E' : 'background:rgba(241,234,219,.2)') : '';
+      const name = `${big ? 'speech' : 'pill'}${gold ? '-gold' : ''}${hover ? '-hover' : ''}:${label}`;
+      const btn = `<button class="pill ${gold ? 'gold' : ''}" data-box style="${bg}">${label}</button>`;
+      placeAuto(name, big ? `<div class="speechbtns" style="position:absolute;margin:0">${btn}</div>` : `<div style="position:absolute">${btn}</div>`, 2);
+    }
+  }
+  for (const mode of ['Normal mode', 'Demo mode', 'Layout preview']) placeAuto(`mode:${mode}`, `<span class="pill mode" data-box style="position:absolute">${mode}</span>`, 2);
+  // Opening: the guide's card at the deck's scale, and the two backs behind it
+  Ext.CASES.forEach((c) => placeAuto(`guide:${c.puzzle}`, `<div data-box style="position:absolute;width:380px;height:518px;transform:scale(.7);transform-origin:0 0"><div class="pc big" style="left:0;top:0">${Kit.guideCard(c)}</div></div>`, 44));
+  placeAuto('opening-backs', '<div class="deck" data-box style="position:absolute;width:290px;height:380px"><div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div><div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div></div>', 40);
+  // Board: notebook tabs, mark button, palette and badges, dialogs, warning tag, coach marks
+  for (const label of ['Card', 'Clues', 'History', 'Stats', 'Evidence']) {
+    const ev = label === 'Evidence' ? 'ev' : '';
+    for (const [state, cls, style] of [['', '', ''], ['on', 'on', ''], ['hover', '', 'background:rgba(241,234,219,.18)']]) {
+      placeAuto(`nb${state ? '-' + state : ''}:${label}`, `<div class="nb" style="left:0;top:0"><button class="${cls} ${ev}" data-box style="${style}">${label}</button></div>`, 2);
+    }
+  }
+  placeAuto('markbtn', `<button class="markbtn" data-box>${PENCIL()}</button>`, 14);
+  for (const [n, c] of Object.entries(MARK)) {
+    placeAuto(`markbtn-has:${n}`, `<button class="markbtn has" data-box style="--mc:${c}">${PENCIL()}</button>`, 14);
+    placeAuto(`mk:${n}`, `<div class="pc g" style="background:transparent;box-shadow:none;overflow:visible;width:30px;height:30px"><span class="mk" data-box style="left:0;right:auto;top:0;background:${c}">${PENCIL()}</span></div>`, 2);
+  }
+  placeAuto('palette', `<div class="palette" data-box style="left:0;top:20px"><p>Marks are your notes, not verdicts.</p><div class="sw">${Object.entries(MARK).map(([n, c]) => `<button data-c="${n}"><i style="background:${c}">${PENCIL()}</i>${n}</button>`).join('')}<button class="clear">Clear</button></div></div>`, 20,
+    (p) => Object.fromEntries([...p.querySelectorAll('.sw button')].map((b) => [b.dataset.c || 'Clear', rel(b, p)])));
+  for (const [name, title, no, yes, warn] of [['leave', 'Leave this case?', 'Stay', 'Leave', true], ['auto', 'Start Auto solve?', 'Keep playing', 'Start', false]]) {
+    placeAuto(`dialog-${name}`, `<div class="pc dialog ${warn ? 'warnd' : ''}" data-box style="left:0;top:0"><div class="tab">?<span class="ring"></span></div><h2>${title}</h2><p></p>
+      <div class="btns"><button class="cardbtn ghost">${no}</button><button class="cardbtn ${warn ? 'rust' : 'gold'}">${yes}</button></div></div>`, 40,
+      (d) => ({ no: rel(d.querySelectorAll('.btns button')[0], d), yes: rel(d.querySelectorAll('.btns button')[1], d) }));
+  }
+  placeAuto('warn:Reasoning unavailable', '<div class="top" style="position:absolute;left:0;right:auto;top:0;width:auto"><span class="warn" data-box>Reasoning unavailable</span></div>', 2);
+  for (const text of ['Read Alice’s card · A1', 'Select B1 · Ben', 'Choose Criminal']) {
+    for (const below of [false, true]) placeAuto(`coach${below ? '-below' : ''}:${text}`, `<div class="coach ${below ? 'below' : ''}" data-box style="position:absolute;left:0;top:0">${text}</div>`, 12);
+  }
+}
+
+// The 3×3 board: the mockup scales the 4×4 card by 1.3 (.slot), so these are drawn scaled
+if (GROUP === 'board3') {
+  const scaled = (inner) => `<div data-box style="position:absolute;width:158.6px;height:197.6px;transform:scale(1.3);transform-origin:0 0">${inner}</div>`;
+  const hs = hoverShadow();
+  placeAuto('card', scaled('<div class="pc g" style="left:0;top:0"></div>'), 52);
+  placeAuto('card-hover', scaled(`<div class="pc g" style="left:0;top:0;box-shadow:${hs}"></div>`), 52);
+  for (const v of ['sel', 'ref', 'evidence', 'target']) placeAuto(`card-${v}`, scaled(`<div class="pc g ${v}" style="left:0;top:0"></div>`), 52);
+  placeAuto('card-back', scaled('<div class="pc g" style="left:0;top:0"><div class="back" style="inset:0;width:auto;height:auto;border-radius:10px"></div></div>'), 52);
+  for (const c of ['gold', 'cream']) placeAuto(`ribbon-${c}`, `<div data-box style="position:absolute;width:18.2px;height:33.8px;transform:scale(1.3);transform-origin:0 0"><span class="ribbon" style="position:absolute;left:0;top:0;transform:none;${c === 'cream' ? 'background:var(--cream)' : ''}"></span></div>`, 2);
+  for (const id of ['A1', 'B1', 'C1', 'A2', 'B2', 'C2', 'A3', 'B3', 'C3']) {
+    const tab = (cls, v) => scaled(`<div class="pc g ${cls} ${v}" style="left:0;top:0;background:transparent;box-shadow:none;border-radius:0;overflow:visible"><div class="tab">${id[0]}<br>${id.slice(1)}<span class="ring"></span></div></div>`);
+    placeAuto(`tab:${id}`, tab('', ''), 2);
+    for (const v of ['INNOCENT', 'CRIMINAL']) placeAuto(`tab-open-${v}:${id}`, tab('open', v), 2);
+  }
+  const labels = ['?', '=', '≠', 'I', 'C', 'E', 'O']; for (let k = 0; k <= 9; k++) labels.push(String(k), '≥' + k, '≤' + k);
+  placeAuto('foot:?', `<div data-box style="position:absolute;width:23.4px;height:23.4px;transform:scale(1.3);transform-origin:0 0"><div class="pc g" style="left:0;top:0;background:transparent;box-shadow:none;overflow:visible"><div class="foot rule" style="left:0;right:auto;bottom:auto;top:0"><span class="chip" style="margin-left:-6px">?</span></div></div></div>`, 2);
+  for (const label of [...new Set(labels)]) placeAuto(`tchip:${label}`, `<div style="position:absolute;transform:scale(1.3);transform-origin:0 0"><div class="pc g open" style="left:0;top:0;background:transparent;box-shadow:none;overflow:visible;width:60px;height:30px"><div class="tab" style="background:transparent;left:0;width:auto;height:auto;padding:0"><span class="tchip" data-box style="margin:0">${label}</span></div></div></div>`, 2);
+}
+
+// compact 5×5 card pieces not in the chrome group
+if (GROUP === 'board5') {
+  placeAuto('card-back', '<div class="pc g c5" data-box><div class="back" style="inset:0;width:auto;height:auto;border-radius:8px"></div></div>', 44);
+  for (const c of ['gold', 'cream']) placeAuto(`ribbon-${c}`, `<div class="pc g c5" style="background:transparent;box-shadow:none;overflow:visible;width:40px;height:30px"><span class="ribbon" data-box style="left:0;right:auto;top:0;transform:none;${c === 'cream' ? 'background:var(--cream)' : ''}"></span></div>`, 2);
+}
+
+// dogs: group "dogs-<size>" renders every cast dog at that size in all three expressions
+const m = GROUP.match(/^dogs-(\d+)$/);
+if (m) {
+  const size = +m[1];
+  const seen = new Set();
+  const add = (key, svg) => { if (seen.has(key)) return; seen.add(key); place(key, `<div style="width:${size}px;height:${size}px">${svg}</div>`, size, size, { pad: 1 }); };
+  const boards = { 84: [4], 50: [4], 109: [3], 65: [3], 62: [5], 28: [5], 226: [3, 4, 5] }[size] || [3, 4, 5];
+  for (const c of Ext.CASES) {
+    const S = STATES[c.puzzle];
+    if (!boards.includes(S.size)) continue;
+    S.cells.forEach((cell, i) => {
+      for (const expr of ['neutral', 'happy', 'smug']) {
+        const key = `${cell[1]}|${cell[2]}|${expr}`, fresh = !seen.has(key);
+        add(key, Ext.dogFor(c.puzzle, cell, i, { expr }));
+        if (fresh) manifest.sprites[manifest.sprites.length - 1].meta = { coat: Ext.coatLabelFor(c.puzzle, cell, i) };
+      }
+    });
+  }
+  for (const [k, g] of Object.entries(Ext.GUIDES)) for (const expr of ['neutral', 'happy']) add(`guide:${g.name}|${expr}`, Dogs.dog(Object.assign({}, g.dog, { expr })));
+  // the two special dogs of the mockup: the idle "Pick a card" dog and the "Case closed" dog
+  add('mock:idle|neutral', Dogs.dog({ coat: 'blackCream', hair: 'long', expr: 'neutral', hat: 'beret', neck: 'collar', neckColor: '#B5553D', seed: 2, colors: { hatA: '#3D6B5A' } }));
+  add('mock:closed|happy', Dogs.dog({ coat: 'blackTan', expr: 'happy', hat: 'straw', neck: 'bow', neckColor: '#B5553D', seed: 4, colors: { hatA: '#B5553D' } }));
+}
+
+cy += rowH;
+manifest.width = GROUP === 'felt' ? 1280 : WIDTH; manifest.height = GROUP === 'felt' ? 720 : cy;
+document.getElementById('manifest').textContent = JSON.stringify(manifest);
+});
+</script>
+</body>
+</html>

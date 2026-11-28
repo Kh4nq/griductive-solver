@@ -18,15 +18,18 @@ from griductive.application.controller import (
     TraceEntry,
 )
 from griductive.domain.contracts import NextMoveResult, ReasoningStatus
-from griductive.domain.models import BoardStatus, Clue, PublicState, Verdict
+from griductive.domain.models import BoardStatus, PublicState, Verdict
 from griductive.game.engine import SubmitResult, SubmitStatus
 from griductive.ui.cases import AREAS, CASES, PUZZLES, Case
 from griductive.ui.dialogue import SLIDE_MS, Speech
-from griductive.ui.interaction import MARK_COLORS, REVIEWED, ClueFocus
 from griductive.ui.progress import read_completed, write_completed
 from griductive.ui.stats import AutoSolveStats
-from griductive.ui.style import SIZE, font
-from griductive.ui.view import FLIP_MS, PreviewView
+from griductive.ui.tabletop.view import SIZE, TabletopView
+
+FLIP_MS = 320  # a card turning over; the view reports its longer motion through animating()
+PROGRESS = PUZZLES.parent / ".local/griductive-progress.json"
+LEGACY_PROGRESS = PUZZLES.parent / ".local/last-lantern-progress.json"
+
 
 WorkKind = Literal["check", "hint", "verdict", "auto"]
 Response = NextMoveResult | SubmitResult | StepResult | HintEvidence
@@ -60,23 +63,24 @@ class Preview:
     def __init__(self, controller: Controller, *, demo: bool):
         self.controller = controller
         self.demo = demo
-        self.view = PreviewView()
+        self.view = TabletopView()
         self.screen = "title"
         self.case: Case = CASES[0]
         self.area: Case = AREAS[0]
-        self.progress_path = Path(
-            os.environ.get(
-                "LAST_LANTERN_PROGRESS", PUZZLES.parent / ".local/last-lantern-progress.json"
-            )
-        )
+        custom = os.environ.get("GRIDUCTIVE_PROGRESS")
+        self.progress_path = Path(custom) if custom else PROGRESS
         self.completed_cases = read_completed(self.progress_path)
+        if not custom:
+            # cases solved before the game was renamed still count
+            self.completed_cases |= read_completed(LEGACY_PROGRESS)
         self.state: PublicState | None = None
         self.trace: tuple[TraceEntry, ...] = ()
         self.selected: str | None = None
         self.marks: dict[str, str] = {}
-        self.mark_target: str | None = None
+        self.mark_palette = False
         self.action_card: str | None = None
-        self.clue_focus: ClueFocus | None = None
+        self.active_clue: str | None = None
+        self.references: tuple[str, ...] = ()
         self.hint_cell: str | None = None
         self.hint_evidence: HintEvidence | None = None
         self.hint_stage = 0
@@ -88,7 +92,7 @@ class Preview:
         self.flip: tuple[str, int] | None = None
         self.message = ""
         self.error = False
-        self.tab = "clues"
+        self.tab = "details"
         self.scroll = 0
         self.focus_record = False
         self.guide_visible = False
@@ -101,6 +105,12 @@ class Preview:
         self.knowledge = None
         self.auto_stats = None
         self.stopped_auto: Job | None = None
+        # Area chip selected on the title screen; the Deal button follows it.
+        self.title_area = 0 if demo else 1
+        self.hint_select_at: int | None = None
+        # Why the last verdict was refused, and which verdict it was, for the result slip.
+        self.rejection: SubmitStatus | None = None
+        self.submitted: Verdict | None = None
 
     @property
     def tutorial(self) -> bool:
@@ -111,25 +121,12 @@ class Preview:
         return self.case.is_layout_preview(self.demo)
 
     @property
-    def mode_label(self) -> str | None:
-        if self.layout_only:
-            return "Layout preview"
-        return "Demo mode" if self.demo else None
-
-    @property
-    def active_clue(self) -> str | None:
-        return self.clue_focus.clue_id if self.clue_focus else None
-
-    @property
-    def contextual_focus(self) -> ClueFocus | None:
-        return self.clue_focus if self.tab == "clues" and not self.speech else None
-
-    @property
     def animating(self) -> bool:
         """Whether the next frames change without input, so the loop needs full speed."""
         speech = self.speech
         return bool(
-            self.pending
+            self.view.animating(self.now)
+            or self.pending
             or self.auto
             or self.hint_ready_at is not None
             or (self.flip and self.now - self.flip[1] < FLIP_MS)
@@ -168,10 +165,11 @@ class Preview:
         self.action_card = self.speech = self.dialog = None
         self.hint_ready_at = None
         self.hint_evidence, self.hint_stage = None, 0
-        self.selected = self.clue_focus = self.hint_cell = None
+        self.selected = self.active_clue = self.hint_cell = None
         self.marks.clear()
-        self.mark_target = None
-        self.tab, self.scroll, self.focus_record = "clues", 0, False
+        self.mark_palette = False
+        self.references = ()
+        self.tab, self.scroll, self.focus_record = "details", 0, False
         self.message, self.error = "", False
         self.backend = None
         self.hint_message = ""
@@ -184,31 +182,27 @@ class Preview:
         if not self.layout_only and not self.tutorial and self.backend is None:
             self._begin("check")
 
-    def _focus_clue(self, owner: str, clue: Clue) -> None:
-        self.selected = owner
-        self.clue_focus = ClueFocus.from_clue(owner, clue, self.state.board)
-        self._select_tab("clues")
-        self.focus_record = True
-
-    def _select_tab(self, tab: str) -> None:
-        if tab != self.tab:
-            self.tab, self.scroll = tab, 0
-            self.focus_record = tab == "clues" and self.clue_focus is not None
+    def _focus_clue(self, clue_id: str) -> None:
+        self.active_clue = clue_id
+        self.references = self.controller.get_clue_cells(clue_id)
+        self.tab, self.scroll, self.focus_record = "details", 0, True
 
     def _select_card(self, cell_id: str) -> None:
         if self.pending and self.pending.kind == "verdict":
             return
         if self.selected != cell_id:
-            self.message, self.error = "", False
+            self.mark_palette = False
+        # selecting a card, even the same one again, puts a refusal slip away
+        self.message, self.error = "", False
+        self.selected = cell_id
         for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True):
             if known.cell_id == cell_id:
                 self._select_clue(clue.id)
                 return
-        self.selected, self.clue_focus, self.focus_record = cell_id, None, False
-        self.mark_target = None
         if self.layout_only or self.auto:
             return
         self._close_action()
+        self.mark_palette = False
         self.action_card = cell_id
         if self.tutorial and self.guide_step == 1 and cell_id == "B1":
             self.guide_step = 2
@@ -216,41 +210,20 @@ class Preview:
     def _select_clue(self, clue_id: str) -> None:
         if self.pending and self.pending.kind == "verdict":
             return
+        self._close_action()
+        self.mark_palette = False
         for known, clue in zip(self.state.known, self.state.revealed_clues, strict=True):
             if clue.id == clue_id:
-                self._close_action()
-                self.mark_target = None
                 if self.selected != known.cell_id:
                     self.message, self.error = "", False
-                self._focus_clue(known.cell_id, clue)
+                self.selected = known.cell_id
+                self._focus_clue(clue_id)
                 if self.tutorial and self.guide_step == 0 and known.cell_id == "A1":
                     self.guide_step = 1
                 if self.tutorial and self.guide_step == 3 and known.cell_id == "B1":
                     self.guide_step = 4
                     self.guide_visible = False
                 return
-
-    def _toggle_mark(self, cell_id: str | None) -> None:
-        if cell_id is None or self.layout_only or self.pending and self.pending.kind == "verdict":
-            return
-        if cell_id in self.state.board.cell_ids:
-            self._close_action()
-            self.mark_target = None if self.mark_target == cell_id else cell_id
-
-    def _set_mark(self, mark: str | None) -> None:
-        target = self.mark_target
-        if target is None:
-            return
-        if mark is None:
-            self.marks.pop(target, None)
-        elif mark in MARK_COLORS or (mark == REVIEWED and self.is_open(target)):
-            self.marks[target] = mark
-        else:
-            return
-        self.mark_target = None
-
-    def is_open(self, cell_id: str) -> bool:
-        return any(known.cell_id == cell_id for known in self.state.known)
 
     def _close_action(self) -> None:
         self.action_card = None
@@ -320,14 +293,19 @@ class Preview:
         self.trace = self.controller.get_trace()
         self.flip = (cell_id, self.now)
         self._close_action()
-        if not keep_tab:
-            clue = next(clue for clue in state.revealed_clues if clue.id == clue_id)
-            self._focus_clue(cell_id, clue)
+        self.selected = cell_id
+        tab, scroll = self.tab, self.scroll
+        self._focus_clue(clue_id)
+        if keep_tab:
+            self.tab, self.scroll, self.focus_record = tab, scroll, False
         self.backend = ReasoningStatus.READY
         self._dismiss_hint()
         if self.tutorial:
             self.guide_step = 3 if state.accepted_steps == 1 else 4
         if state.status == BoardStatus.SOLVED:
+            # The case is closed: nothing stays selected or highlighted.
+            self.selected = self.active_clue = None
+            self.references = ()
             self.auto = False
             self.screen = "closed"
             self.speech = Speech((self.case.thanks,), self.now)
@@ -341,6 +319,7 @@ class Preview:
     def _show_submission(self, result: SubmitResult, *, keep_tab: bool = False) -> None:
         self.message = BLOCKED_SUBMISSIONS.get(result.status, result.message)
         self.error = result.status != SubmitStatus.ACCEPTED
+        self.rejection = result.status if self.error else None
         if self.error:
             self.auto = False
             if result.status == SubmitStatus.BACKEND_NOT_READY:
@@ -404,6 +383,8 @@ class Preview:
         )
         self.hint_message = f"{subject} proves {name} is {move.verdict.value.lower()}."
         self.speech.replace(self.hint_message, self.now)
+        # the hinted card wiggles, then is selected
+        self.hint_select_at = self.now + 700
 
     def tick(self, now: int) -> None:
         self.now = now
@@ -463,13 +444,19 @@ class Preview:
             self.hint_ready_at = None
             if self.hint_evidence:
                 self.hint_stage = 1
-                self.tab, self.scroll, self.focus_record = "clues", 0, False
+                self.tab, self.scroll = "evidence", 0
+        if self.hint_select_at is not None and now >= self.hint_select_at:
+            self.hint_select_at = None
+            if self.hint_stage == 2 and self.hint_cell and self.screen == "board":
+                self._select_card(self.hint_cell)
+                self.tab, self.scroll = "details", 0  # the hinted dog is on the Card tab
         if self.auto and self.pending is None and self.dialog is None and now >= self.next_step_at:
             self._begin("auto")
 
     def _choose_verdict(self, verdict: Verdict) -> None:
         if self.action_card and not self.auto and self.pending is None:
             self.error, self.message = False, ""
+            self.rejection, self.submitted = None, verdict
             self._begin("verdict", verdict)
 
     def _show_hint(self) -> None:
@@ -482,21 +469,22 @@ class Preview:
         ):
             return
         self._close_action()
-        self.mark_target = None
+        self.mark_palette = False
+        self.error, self.message = False, ""  # an earlier refusal makes way for the hint
         self.hint_cell, self.hint_message = None, ""
         self.hint_ready_at = self.now + 480
         self.speech = Speech(("Checking the clues…",), self.now)
         self._begin("hint")
 
     def _dismiss_hint(self) -> None:
-        had_evidence = bool(self.hint_stage)
         if self.pending and self.pending.kind == "hint":
             self._cancel()
         self.speech, self.hint_ready_at = None, None
+        self.hint_select_at = None
         self.hint_evidence, self.hint_stage, self.hint_cell = None, 0, None
         self.hint_message = ""
-        if had_evidence and self.tab == "clues" and self.clue_focus:
-            self.focus_record = True
+        if self.tab == "evidence":
+            self.tab, self.scroll = "details", 0
 
     def _advance_speech(self) -> None:
         if self.speech and self.speech.advance(self.now):
@@ -519,7 +507,7 @@ class Preview:
         self.action_card = self.dialog = self.speech = None
         self.hint_ready_at = None
         self.marks.clear()
-        self.mark_target = None
+        self.mark_palette = False
         self.message = ""
         self.screen = "cases"
 
@@ -528,6 +516,8 @@ class Preview:
             case "play":
                 self.message = ""
                 self.screen = "areas"
+            case "pick-area":
+                self.title_area = value
             case "help":
                 self.screen = "help"
             case "title":
@@ -558,15 +548,11 @@ class Preview:
             case "tab":
                 if not (self.pending and self.pending.kind == "verdict"):
                     self._close_action()
-                self.mark_target = None
-                self._select_tab(value)
-            case "clear-focus":
-                self.selected = self.clue_focus = self.mark_target = None
-                self.focus_record = False
+                self.tab, self.scroll, self.focus_record = value, 0, False
             case "guide":
                 self.guide_visible = not self.guide_visible
                 if self.guide_visible:
-                    self._select_tab("clues")
+                    self.tab = "clues"
                     self.focus_record = True
             case "verdict":
                 self._choose_verdict(value)
@@ -589,7 +575,7 @@ class Preview:
                 self.dialog = None
                 self._close_action()
                 self._dismiss_hint()
-                self.mark_target = None
+                self.mark_palette = False
                 self.stopped_auto = None
                 self.auto_stats = AutoSolveStats(
                     self.controller.solver_name,
@@ -601,27 +587,24 @@ class Preview:
             case "stop":
                 self._stop()
             case "mark":
-                self._toggle_mark(value if value is not None else self.selected)
+                # the verdict pair stays beside the palette
+                self.mark_palette = not self.mark_palette
             case "mark-color":
-                self._set_mark(value)
-            case "mark-reviewed":
-                self._set_mark(REVIEWED)
+                self.marks[self.selected] = value
+                self.mark_palette = False
             case "clear-mark":
-                self._set_mark(None)
+                self.marks.pop(self.selected, None)
+                self.mark_palette = False
 
     def handle(self, event: pygame.event.Event, viewport: pygame.Rect) -> None:
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             pos = self._canvas_pos(event.pos, viewport)
             for rect, action, value in reversed(self.view.hits):
                 if rect.collidepoint(pos):
-                    if action not in ("mark", "mark-color", "mark-reviewed", "clear-mark", "panel"):
-                        self.mark_target = None
                     self.act(action, value)
                     # The next draw builds hit targets for the current screen and state.
                     self.view.hits.clear()
                     break
-            else:
-                self.mark_target = None
         elif event.type == pygame.MOUSEWHEEL and self.screen == "board" and self.dialog is None:
             pos = self._canvas_pos(pygame.mouse.get_pos(), viewport)
             if self.view.record_area.collidepoint(pos):
@@ -637,8 +620,8 @@ class Preview:
             if key == pygame.K_ESCAPE:
                 self.act("dismiss-dialog")
             return
-        if key == pygame.K_ESCAPE and self.screen == "board" and self.mark_target:
-            self.mark_target = None
+        if key == pygame.K_ESCAPE and self.screen == "board" and self.mark_palette:
+            self.mark_palette = False
         elif key == pygame.K_ESCAPE and self.screen == "board" and self.action_card:
             self.act("cancel-verdict")
         elif key == pygame.K_ESCAPE and self.screen == "board" and self.speech:
@@ -647,7 +630,7 @@ class Preview:
             escape = {"areas": "title", "help": "title", "cases": "areas"}
             self.act(escape.get(self.screen, "cases"))
         elif self.screen == "title" and key == pygame.K_RETURN:
-            self.act("play")
+            self.act("area", self.title_area)  # Deal the area chosen on the title
         elif key in (pygame.K_RETURN, pygame.K_SPACE) and self.speech:
             self.act("speech")
         elif self.screen == "board":
@@ -655,8 +638,6 @@ class Preview:
                 self.scroll -= self.view.record_area.height - 26
             elif key == pygame.K_PAGEDOWN:
                 self.scroll += self.view.record_area.height - 26
-            elif key == pygame.K_m:
-                self.act("mark")
             elif key == pygame.K_h:
                 self.act("hint")
             elif key in (pygame.K_c, pygame.K_i):
@@ -680,21 +661,25 @@ def run_preview(
     app = None
     try:
         pygame.display.set_mode(window_size, pygame.RESIZABLE)
-        pygame.display.set_caption("The Last Lantern")
+        pygame.display.set_caption("Who Took the Sausages?")
         app = Preview(controller, demo=demo)
         clock = pygame.time.Clock()
 
         def render() -> pygame.Rect:
             screen = pygame.display.get_surface()
             viewport = app.view.canvas.get_rect().fit(screen.get_rect())
-            app.tick(pygame.time.get_ticks())
+            now = pygame.time.get_ticks()
+            app.tick(now)
             if viewport.width and viewport.height:
+                app.view.follow(viewport.width, now)  # draw at the window's resolution
                 mouse = app._canvas_pos(pygame.mouse.get_pos(), viewport)
                 app.view.draw(app, mouse)
                 if viewport != screen.get_rect():
                     screen.fill((9, 13, 18))
-                canvas = app.view.canvas
-                if viewport.size != SIZE:
+                canvas = app.view.canvas.surface
+                width, height = canvas.get_size()
+                # stretch only while resizing or outside 1×–2×; a rounding pixel is not worth it
+                if abs(width - viewport.width) > 1 or abs(height - viewport.height) > 1:
                     canvas = pygame.transform.smoothscale(canvas, viewport.size)
                 screen.blit(canvas, viewport)
                 pygame.display.flip()
@@ -714,5 +699,4 @@ def run_preview(
     finally:
         if app is not None:
             app._cancel()
-        font.cache_clear()
         pygame.quit()
