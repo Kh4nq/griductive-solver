@@ -110,3 +110,63 @@ The solved reference differs for two reasons that are not design differences:
 - The mockup's victory wave promotes every card to a compositor layer, and Chrome then
   rasterises their text slightly softer. The reference is stable over time (4 s and 8 s give
   the same image).
+
+## Phase 4: motion (2026-11-28)
+
+`ui/tabletop/motion.py` reproduces the browser's timing model: CSS `cubic-bezier()` easing,
+Web Animations keyframes (easing over the whole iteration; a property missing from a
+keyframe is skipped, not reset) and CSS transitions that restart from the current value.
+The view watches the app state from frame to frame and turns each change into the mockup's
+animation, with dir-2's own durations and curves.
+
+| Moment | What plays |
+|---|---|
+| Load / Restart | Each card flies from the deck (560 ms, 55 ms stagger); open cards travel face-down, then turn over one after another |
+| Hover, select, clue, hint | Lift, tilt, cream/gold rings, ribbons and dimming ease over 350 ms (`transform`, `opacity`, `filter`, `box-shadow` transitions) |
+| Select | The big card grows out of the board card (520 ms, origin top-left) |
+| Accepted | Board and big card flip (440 / 520 ms), the deck's top card slides to the board; after both flips the counts, pip pop, highlights, the slip and a renewed pick-up follow, as `verdict()` does after `await` |
+| Not provable / Contradicted | Big card and board card tilt (1100 ms) or shake (460 ms); the slip springs in |
+| Hint, next step | The target wiggles for 700 ms, then is selected |
+| Case closed | 900 ms later the "Case closed" card swings in and every card waves (diagonal 60 ms stagger) |
+| Buttons | Background eases to the hover look in 200 ms |
+| Reduced motion | `GRIDUCTIVE_REDUCED_MOTION=1` shows final states at once |
+
+Where the mockup's code and its intent part ways, the port follows what the player sees:
+- After an accepted verdict `select()` rebuilds the big card, so the stamp's landing
+  animation never shows; the card is picked up again with the stamp already on. The port
+  does the same.
+- Not copied: a flip's `fill: forwards` keeps `translateY(0)` on the card afterwards, which
+  would cancel hover and selection lifts on every flipped card; the static references show
+  the lifts, so the port keeps them.
+- The mockup ignores card clicks during a flip; the game accepts them, so the verdict pair
+  hides only while the proved card itself is turning.
+
+### Checked against Chrome
+
+`tools/motion_frames.py` renders the game at chosen times after an action; a copy of
+`dir-2.html` with a scenario script (in the scratchpad, never the frozen file) pauses the
+animations the action started and seeks them to the same times. Share of pixels more than
+64 levels off, board region / big-card region:
+
+| Scenario | Frames (ms) | Worst |
+|---|---|---|
+| pick-up | 0 60 120 200 300 520 | 0.74% / 0.83% |
+| tilt (not provable) | 0 200 385 600 900 1100 | 0.31% / 0.77% |
+| shake (contradicted) | 0 60 150 230 320 460 | 0.43% / 0.63% |
+| flip, first half | 0 110 220 | 0.42% / 0.76% |
+| deal | 0 200 500 800 1100 1385 | 0.72% / 0.35% |
+
+Steps that start after an `await` (second flip half, renewed pick-up) cannot be frozen this
+way and follow the source timings. The eight static states are unchanged (same numbers as
+phase 3).
+
+### Frame cost
+
+Median 1.6–3.5 ms per frame, 95th percentile at most 7.3 ms. One frame per sequence (first
+composition of a new face) takes 26–29 ms. Resting transforms are cached, dimming blends a
+cached plain card with a cached dimmed one, and cards are composed while the guide speaks.
+
+### Still to do (phase 5)
+
+Title hover and the transitions between title, case list, opening and board belong with the
+new case list and opening screens.

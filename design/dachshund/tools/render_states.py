@@ -66,11 +66,16 @@ class Driver:
         self.act("card", cell)
         self.act("verdict", Verdict.CRIMINAL if letter == "C" else Verdict.INNOCENT)
 
+    def wait(self, ms):
+        """Let `ms` of game time pass, drawing every frame so animations run their course."""
+        for _ in range(ms // 16):
+            self.now += 16
+            self.app.tick(self.now)
+            self.app.view.draw(self.app, (-100, -100))
+
     def quiet(self):
-        """Move time on so transient slips (an accepted verdict) have gone."""
-        self.app.view.draw(self.app, (-100, -100))
-        self.now += 10_000
-        self.app.tick(self.now)
+        """Move time on so animations and transient slips (an accepted verdict) are over."""
+        self.wait(4000)
 
 
 def reach(name: str) -> Preview:
@@ -79,12 +84,18 @@ def reach(name: str) -> Preview:
         return d.app
     d.act("case", 1)  # Night Market
     d.act("board")
+    d.quiet()  # the deal
     if name == "closed":
         d.act("card", "B1")
+        d.quiet()
     elif name == "clue":
         d.act("card", "A1")
+        d.quiet()
     elif name == "reject":
+        d.act("card", "B4")
+        d.quiet()
         d.verdict("B4", "I")
+        d.wait(1200)  # the mockup reference is taken 1.2 s after the verdict
     elif name == "hint":
         d.act("hint")
         d.quiet()
@@ -93,6 +104,7 @@ def reach(name: str) -> Preview:
             d.verdict(cell, letter)
         d.quiet()
         d.act("card", "C1")
+        d.quiet()
     elif name == "thanks":
         for cell, letter in ORDER:
             d.verdict(cell, letter)
