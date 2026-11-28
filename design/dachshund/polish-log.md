@@ -32,3 +32,43 @@ skipped because Python Playwright is not installed; layout and contrast were che
 - Tutorial coach mark sat on the top bar for a row-1 card → drawn under the card, pointing up.
 - Stats card cut its last two rows → tighter rows; all 13 values fit.
 - Checked: all 18 frames, with `&play`, raise no uncaught JavaScript error.
+
+## Pygame port, polish round 1 (2026-11-28)
+
+Every frame of the mockup and of `screens.html` rendered from the game and viewed beside it,
+including six frames never compared before (Stats during Auto Solve, both hint steps, a
+verdict being checked, a missing backend, case closed).
+
+- The Stats ledger gave the status row 26px instead of 21px, so it overflowed and showed a
+  scrollbar → fixed.
+- The second hint step selected the dog behind the Evidence ledger → turns to the Card tab.
+- The card selected before a hint kept its outline and Mark pencil → cleared, as the
+  mockup's `hint()` does.
+- The closing slip was plain → the guide's slip with portrait, job and "Click to look over
+  the board"; the sprite page's dog sizing had to be overridden for the 44px avatar.
+- Missing-backend slip wording → the design's.
+
+Decision by the user: where `dir-2.html` and `screens.html` draw the hint slip differently,
+keep `dir-2.html` (plain slip, gone after 2.6 s).
+
+## Pygame port, polish round 2 (2026-11-28)
+
+Hint, Mark, refusal, Stats, History and case closed on the 3×3 and 5×5 boards, where no
+frame exists; the same walk with reduced motion.
+
+- A verdict refused after a hint showed no slip → fixed, with a test.
+- Round 1's drawn thanks slip would have hidden "completion could not be saved" → later
+  closing lines use the plain slip.
+
+## Differences that remain, and why (share of pixels more than 64 levels off)
+
+| Frame | Share | Reason |
+|---|---|---|
+| screens.html#board-hint2 | 27.60% | Follows `dir-2.html`: selecting the hinted card clears the dimming |
+| m-hint (dir-2) | 5.81% | The approved notebook adds tabs and the Evidence ledger |
+| screens.html#board-error | 4.78% | With no backend no verdict is ever accepted, so the board differs |
+| screens.html#board-hint | 4.19% | The user's choice of the dir-2 hint slip |
+| m-solved | 3.58% | Phase 3: the mockup's pivot and compositor layer |
+| screens.html#closed | 3.41% | Hint and Auto solve stay as in `dir-2.html`; same pivot |
+| screens.html#board-stats | 2.21% | The live run had reached another step |
+| every other frame | ≤ 2.12% | Antialiasing, notebook tabs, query counts, coach placement |
