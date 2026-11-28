@@ -33,7 +33,7 @@ class BigFace:
     stamp: str = ""
 
 
-@cached(64)
+@cached(16)
 def big_card(face: BigFace) -> tuple[Layer, int, int]:
     base, ox, oy = sprites.sprite("chrome", "big")
     surface = base.copy()

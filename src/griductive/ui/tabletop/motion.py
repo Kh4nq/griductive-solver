@@ -181,7 +181,7 @@ def _transformed(surface, px, py, sx, sy, rot):
         py = turned.get_height() / 2 + vx * math.sin(theta) + vy * math.cos(theta)
         image = turned
     _TRANSFORMED[key] = (image, px, py)
-    if len(_TRANSFORMED) > 96:
+    if len(_TRANSFORMED) > 48:
         _TRANSFORMED.popitem(last=False)
     return image, px, py
 
