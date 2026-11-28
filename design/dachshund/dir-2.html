@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction 2 · Tabletop — Who Took the Sausages?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Literata:ital,opsz,wght@1,7..72,400;1,7..72,500&family=Figtree:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --felt:#1F3934; --felt-hi:#2A4A43; --felt-lo:#162925;
+  --card:#F7F2E6; --card-edge:#E6DDCB; --ink:#2B2723; --sage:#8DA29E; --sage-d:#5E7672; --sage-ink:#4D6662;
+  --rust:#B5553D; --green:#6F9078; --gold:#E3C27A; --cream:#F1EADB;
+  --spring:cubic-bezier(.2,1.3,.35,1); --out:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#0F1C19;overflow:hidden}
+body{font-family:'Figtree',system-ui,sans-serif;color:var(--cream);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(1000px 640px at 45% 50%,var(--felt-hi),var(--felt) 55%,var(--felt-lo))}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.22;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.2' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.scene{position:absolute;inset:0}
+.scene.hidden{display:none!important}
+.serif{font-family:'Young Serif',Georgia,serif}
+
+/* ---------- shared card grammar (from ref card-1) ---------- */
+.pc{position:absolute;background:var(--card);border-radius:10px;color:var(--ink);overflow:hidden;
+  box-shadow:0 1px 0 var(--card-edge) inset,0 2px 0 rgba(0,0,0,.25),0 14px 24px -12px rgba(0,0,0,.55)}
+.tab{position:absolute;left:10px;top:0;background:var(--sage);color:var(--card);border-radius:0 0 8px 8px;display:flex;flex-direction:column;align-items:center;transition:background .3s}
+.tab .ring{border:2.5px solid var(--card);border-radius:50%;position:relative}
+.tab .ring::after{content:"";position:absolute;inset:28%;background:var(--card);border-radius:50%}
+.pc.INNOCENT .tab{background:var(--green)} .pc.CRIMINAL .tab{background:var(--rust)}
+.rule{display:flex;align-items:center;gap:6px}
+.rule::before,.rule::after{content:"";flex:1;height:1.5px;background:var(--ink);opacity:.75}
+.chip{background:var(--sage);color:var(--card);border-radius:4px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.pc.CRIMINAL .chip{background:var(--rust)} .pc.INNOCENT .chip{background:var(--green)}
+
+/* ---------- title ---------- */
+#title .deck{left:140px;top:170px}
+.back{width:250px;height:340px;border-radius:14px;background:var(--sage-d);position:absolute;
+  box-shadow:0 2px 0 rgba(0,0,0,.25),0 20px 30px -16px rgba(0,0,0,.6)}
+.back::before{content:"";position:absolute;inset:10px;border:1.5px solid rgba(241,234,219,.55);border-radius:9px}
+.back .emb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#title .copy{position:absolute;left:520px;top:150px;width:640px}
+#title h1{font-family:'Young Serif';font-weight:400;font-size:64px;line-height:1.02;color:var(--cream)}
+#title p{margin-top:18px;font-size:18px;line-height:1.55;color:#CFD8D3;max-width:500px}
+.cases{margin-top:30px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:600px}
+.case{border:1.5px solid rgba(241,234,219,.28);border-radius:10px;padding:12px 14px;text-align:left;transition:border-color .2s,background .2s,transform .2s var(--out)}
+.case b{display:block;font-family:'Young Serif';font-weight:400;font-size:17px}
+.case span{font-size:13px;color:#B9C6C0}
+.case.on{border-color:var(--gold);background:rgba(227,194,122,.08)}
+.case:hover{transform:translateY(-2px);border-color:rgba(241,234,219,.6)}
+#deal{margin-top:30px;background:var(--gold);color:#2B2216;font-weight:700;font-size:17px;padding:14px 30px;border-radius:999px;transition:transform .15s,box-shadow .2s;box-shadow:0 6px 18px -8px rgba(0,0,0,.6)}
+#deal:hover{transform:translateY(-2px)} #deal:active{transform:scale(.97)}
+
+/* ---------- board ---------- */
+.top{position:absolute;left:40px;right:40px;top:16px;height:40px;display:flex;align-items:center;gap:18px}
+.brand{font-family:'Young Serif';font-size:20px;display:flex;align-items:center;gap:10px}
+.pips{display:flex;gap:4px;margin-left:18px}
+.pips i{width:10px;height:14px;border-radius:2px;background:rgba(241,234,219,.18);transition:background .4s,transform .4s var(--spring)}
+.pips i.INNOCENT{background:var(--green)} .pips i.CRIMINAL{background:var(--rust)}
+.pips + span{font-size:14px;color:#C8D3CE;margin-left:8px}
+.actions{margin-left:auto;display:flex;gap:8px}
+.actions button{font-size:14px;font-weight:600;padding:9px 16px;border-radius:999px;background:rgba(241,234,219,.1);border:1px solid rgba(241,234,219,.25);transition:background .2s,transform .12s}
+.actions button:hover{background:rgba(241,234,219,.2)} .actions button:active{transform:scale(.96)}
+.actions .hint{background:var(--gold);color:#2B2216;border-color:transparent}
+.actions .hint:hover{background:#ECCF8E}
+
+.deckpile{position:absolute;left:44px;top:250px;width:104px;height:140px}
+.deckpile .back{width:104px;height:140px;border-radius:9px}
+.deckpile .back::before{inset:6px;border-radius:6px}
+.deckpile p{position:absolute;top:156px;width:130px;left:-13px;text-align:center;font-size:13px;line-height:1.35;color:#C8D3CE}
+.deckpile p b{display:block;font-family:'Young Serif';font-weight:400;font-size:30px;color:var(--cream)}
+
+.grid{position:absolute;left:192px;top:72px;width:524px;height:640px}
+.collab{position:absolute;top:-16px;font-size:12px;font-weight:600;color:#9FB2AC;width:122px;text-align:center}
+.rowlab{position:absolute;left:-18px;font-size:12px;font-weight:600;color:#9FB2AC}
+.g{width:122px;height:152px;cursor:pointer;transition:transform .35s var(--out),opacity .35s,filter .35s,box-shadow .35s;--lx:0px;--ly:0px}
+.g:hover{transform:translateY(-6px) rotate(-.6deg);box-shadow:0 1px 0 var(--card-edge) inset,0 2px 0 rgba(0,0,0,.25),0 22px 28px -14px rgba(0,0,0,.6)}
+.g .tab{width:24px;height:40px;padding-top:5px;font-weight:700;font-size:12px;line-height:1.05}
+.g .tab .ring{width:12px;height:12px;margin-top:4px;border-width:2px}
+.g .nm{position:absolute;left:40px;right:6px;top:7px;font-family:'Young Serif';font-size:15px;line-height:1.1;text-align:center}
+.g .job{position:absolute;left:40px;right:6px;top:25px;text-align:center;font-size:12px;font-weight:600;letter-spacing:.06em;color:var(--sage-ink);text-transform:uppercase}
+.g .pic{position:absolute;left:50%;top:40px;width:84px;height:84px;transform:translateX(-50%)}
+.g .pic svg{width:100%;height:100%}
+.g .foot{position:absolute;left:10px;right:10px;bottom:8px}
+.g .foot .chip{width:18px;height:18px;font-size:12px}
+.g .clue{display:none}
+.g.open .pic{top:40px;width:50px;height:50px}
+.g.open .foot{display:none}
+.g .tab .tchip{display:none}
+.g.open .tab{height:50px}
+.g.open .tab .ring{display:none}
+.g.open .tab .tchip{display:block;margin-top:4px;font-size:11px;background:rgba(0,0,0,.18);border-radius:3px;padding:2px 3px}
+.g.open .clue{display:block;position:absolute;left:8px;right:8px;top:93px;font-family:'Literata';font-style:italic;font-size:12px;line-height:1.22;color:var(--sage-ink);text-align:center}
+.g.sel{box-shadow:0 0 0 3px var(--gold),0 22px 28px -14px rgba(0,0,0,.6);transform:translateY(-6px)}
+.g.ref{transform:translateY(-8px);box-shadow:0 0 0 3px var(--cream),0 0 24px 4px rgba(241,234,219,.25),0 22px 28px -14px rgba(0,0,0,.6)}
+.g.dim{opacity:.68;filter:saturate(.55) brightness(.92)}
+.g.evidence{transform:translateY(-8px);box-shadow:0 0 0 3px var(--gold),0 0 30px 6px rgba(227,194,122,.3)}
+.g.target{box-shadow:0 0 0 3px var(--gold),0 0 0 8px rgba(227,194,122,.25)}
+.ribbon{position:absolute;right:10px;top:-2px;width:14px;height:26px;background:var(--gold);clip-path:polygon(0 0,100% 0,100% 100%,50% 75%,0 100%);transform:scaleY(0);transform-origin:top;transition:transform .35s var(--spring)}
+.g.evidence .ribbon,.g.target .ribbon,.g.ref .ribbon{transform:scaleY(1)}
+.g.ref .ribbon{background:var(--cream)}
+
+/* ---------- inspector (big card, card-1 grammar) ---------- */
+.insp{position:absolute;left:790px;top:76px;width:380px;height:518px}
+.big{left:0;top:0;width:380px;height:518px;transform-origin:50% 50%;--lx:0px;--ly:0px}
+.big .tab{left:22px;width:58px;height:118px;padding-top:12px;border-radius:0 0 10px 10px}
+.big .tab b{font-family:'Young Serif';font-weight:400;font-size:30px;line-height:1}
+.big .tab .ring{width:28px;height:28px;margin-top:12px;border-width:3.5px}
+.big h2{position:absolute;left:90px;right:20px;top:24px;text-align:center;font-family:'Young Serif';font-weight:400;font-size:36px;line-height:1}
+.big .stat{position:absolute;left:90px;right:20px;top:68px;text-align:center;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--sage-ink);text-transform:uppercase}
+.big .art{position:absolute;left:0;right:0;top:108px;height:226px;display:flex;justify-content:center}
+.big .art::before{content:"";position:absolute;left:36px;right:36px;top:30px;bottom:6px;border-radius:50% 50% 46% 46%/60% 60% 40% 40%;background:#EEE6D3}
+.big .art svg{position:relative;width:226px;height:226px}
+.big .art::after{content:"";position:absolute;left:96px;right:96px;bottom:2px;height:12px;border-radius:50%;background:rgba(60,48,36,.14)}
+.big .row{position:absolute;left:24px;right:24px;top:352px}
+.big .row .chip{min-width:28px;height:28px;padding:0 7px;font-size:14px}
+.big .txt{position:absolute;left:34px;right:34px;top:396px;text-align:center;font-family:'Literata';font-style:italic;font-size:18px;line-height:1.38;color:var(--sage-ink)}
+.big .txt small{display:block;margin-top:8px;font-family:'Figtree';font-style:normal;font-size:13px;color:#6B7D79}
+.stamp{position:absolute;right:22px;top:272px;font-family:'Young Serif';font-size:30px;letter-spacing:.06em;padding:6px 14px;border:3.5px solid currentColor;border-radius:8px;transform:rotate(-12deg);opacity:0;pointer-events:none}
+.stamp.CRIMINAL{color:var(--rust)} .stamp.INNOCENT{color:var(--green)}
+.stamp.on{opacity:.92}
+.verdicts{position:absolute;left:790px;width:380px;top:612px;display:flex;gap:12px}
+.verdicts button{flex:1;height:54px;border-radius:12px;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .12s,background .2s,box-shadow .2s}
+.verdicts kbd{font:600 12px 'Figtree';opacity:.75;border:1px solid currentColor;border-radius:4px;padding:2px 5px}
+.vI{background:var(--green);color:#fff;box-shadow:0 4px 0 #4F6C58}
+.vC{background:var(--rust);color:#fff;box-shadow:0 4px 0 #8A3C2A}
+.verdicts button:hover{transform:translateY(-2px)}
+.verdicts button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.verdicts.off{opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .25s,transform .25s}
+.verdicts{transition:opacity .25s,transform .25s}
+.slip{position:absolute;left:806px;width:348px;top:612px;background:var(--cream);color:var(--ink);border-radius:8px;padding:12px 16px;font-size:15px;line-height:1.4;
+  box-shadow:0 10px 20px -10px rgba(0,0,0,.6);transform:translateY(30px) rotate(-1deg);opacity:0;pointer-events:none;transition:transform .4s var(--spring),opacity .25s}
+.slip b{display:block;font-family:'Young Serif';font-weight:400;font-size:17px;margin-bottom:2px}
+.slip.on{transform:translateY(0) rotate(-1deg);opacity:1;pointer-events:auto}
+.slip.CONTRADICTED b{color:var(--rust)} .slip.NOT_PROVABLE b{color:var(--sage-d)} .slip.ACCEPTED b{color:var(--green)}
+#flyer{position:absolute;pointer-events:none;z-index:5}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <section id="title" class="scene">
+    <div class="deck" style="position:absolute">
+      <div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div>
+      <div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div>
+      <div class="pc" id="coverCard" style="left:-8px;top:-6px;width:270px;height:356px;transform:rotate(-4deg)"></div>
+    </div>
+    <div class="copy">
+      <h1>Who Took<br>the Sausages?</h1>
+      <p>Sixteen dachshunds sit at the table. Read the open cards, then name a dog innocent or criminal only when the clues prove it.</p>
+      <div class="cases">
+        <button class="case"><b>Village Square</b><span>3×3 · three cases</span></button>
+        <button class="case on" id="pick"><b>Night Market</b><span>4×4 · three cases</span></button>
+        <button class="case"><b>Riverside Pier</b><span>5×5 · one case</span></button>
+      </div>
+      <button id="deal">Deal Night Market</button>
+    </div>
+  </section>
+
+  <section id="board" class="scene hidden">
+    <div class="top">
+      <div class="brand"><span class="chip" style="width:22px;height:22px;background:var(--sage)"></span>Who Took the Sausages?</div>
+      <div class="pips" id="pips"></div><span id="pipTxt">2 of 16 settled</span>
+      <div class="actions">
+        <button class="hint" id="bHint">Hint</button><button id="bAuto">Auto solve</button><button id="bRestart">Restart</button><button id="bLoad">Load</button>
+      </div>
+    </div>
+    <div class="deckpile" id="deckpile">
+      <div class="back" style="transform:translate(6px,6px) rotate(3deg)"></div><div class="back" style="transform:translate(3px,3px) rotate(1deg)"></div><div class="back" id="deckTop"></div>
+      <p><b id="hiddenN">14</b>clues still face-down</p>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="insp"><div class="pc big" id="big"></div></div>
+    <div class="verdicts off" id="verdicts"><button class="vI" id="vI">Innocent <kbd>I</kbd></button><button class="vC" id="vC">Criminal <kbd>C</kbd></button></div>
+    <div class="slip" id="slip"></div>
+  </section>
+</div>
+
+<script src="shared/dogs.js"></script>
+<script src="shared/game-core.js"></script>
+<script src="shared/proto.js"></script>
+<script>
+const { byId, IDS, refs, clueText, rowOf, colOf } = Core;
+const G = new Core.Game();
+const $ = (s) => document.querySelector(s);
+const stage = $('#stage'); Proto.fitStage(stage);
+const grid = $('#grid'), big = $('#big'), slip = $('#slip');
+const cardEl = {}; let sel = null, hintStage = 0, hintData = null, auto = null, busy = false, slipT;
+const POS = (id) => ({ x: colOf(id) * 134, y: (rowOf(id) - 1) * 162 });
+
+const CHIP = (cl) => {
+  switch (cl.kind) {
+    case 'FACT': return [cl.status === 'CRIMINAL' ? 'C' : 'I'];
+    case 'SAME': return ['='];
+    case 'DIFFERENT': return ['≠'];
+    case 'EXACTLY': return [String(cl.k)];
+    case 'AT_LEAST': return ['≥' + cl.k];
+    case 'AT_MOST': return ['≤' + cl.k];
+    case 'PARITY': return [cl.parity === 'EVEN' ? 'even' : 'odd'];
+    default: return ['?'];
+  }
+};
+const expr = (id) => (G.verdict[id] === 'CRIMINAL' ? 'smug' : G.verdict[id] === 'INNOCENT' ? 'happy' : 'neutral');
+const dogSvg = (id) => Dogs.castDog(byId[id], { expr: expr(id) });
+
+$('#coverCard').innerHTML = bigCardHTML({ id: 'D3', name: 'Leo', occupation: 'Artist', clue: null }, true);
+$('#coverCard').className = 'pc big'; $('#coverCard').style.cssText += ';width:380px;height:518px;transform:rotate(-4deg) scale(.7);transform-origin:0 0';
+
+function bigCardHTML(c, cover) {
+  const v = cover ? null : G.verdict[c.id];
+  const coord = `${c.id[0]}<br>${c.id.slice(1)}`;
+  const chips = v ? CHIP(c.clue).map((t) => `<span class="chip">${t}</span>`).join('') : '<span class="chip">?</span><span class="chip">?</span>';
+  const txt = cover ? 'Sixteen cards. One empty plate.'
+    : v ? `${clueText(c.clue)}<small>Refers to ${refs(c.clue).map((r) => byId[r].name).join(', ')}</small>`
+    : `Face-down. ${c.name}'s clue turns over once you prove the verdict.`;
+  return `<div class="tab"><b>${coord}</b><span class="ring"></span></div><h2>${c.name}</h2>
+    <div class="stat">${c.occupation} · ${Dogs.coatLabel(c) || 'Black & cream · longhaired'}</div>
+    <div class="art">${Dogs.castDog(c, { expr: cover ? 'neutral' : expr(c.id) })}</div>
+    <div class="row rule">${chips}</div><p class="txt">${txt}</p>
+    <div class="stamp ${v || ''}">${v ? v.toLowerCase() : ''}</div>`;
+}
+
+function renderCard(id) {
+  const c = byId[id], v = G.verdict[id], el = cardEl[id];
+  el.className = 'pc g' + (v ? ' open ' + v : '') + (el.classList.contains('sel') ? ' sel' : '');
+  el.setAttribute('aria-label', `${c.name}, ${c.occupation}, ${id}${v ? ', ' + v.toLowerCase() : ', face-down'}`);
+  const chips = v ? CHIP(c.clue).map((t) => `<span class="chip" style="width:auto;padding:0 5px">${t}</span>`).join('') : '<span class="chip">?</span>';
+  el.innerHTML = `<div class="tab">${id[0]}<br>${id.slice(1)}<span class="ring"></span>${v ? `<span class="tchip">${({ even: 'E', odd: 'O' })[CHIP(c.clue)[0]] || CHIP(c.clue)[0]}</span>` : ''}</div><div class="nm">${c.name}</div><div class="job">${c.occupation}</div>
+    <div class="pic">${dogSvg(id)}</div><div class="foot rule">${chips}</div>${v ? `<div class="clue">${clueText(c.clue)}</div>` : ''}<span class="ribbon"></span>`;
+}
+
+function buildGrid() {
+  grid.innerHTML = '';
+  'ABCD'.split('').forEach((L, i) => grid.insertAdjacentHTML('beforeend', `<span class="collab" style="left:${i * 134}px">${L}</span>`));
+  [1, 2, 3, 4].forEach((n) => grid.insertAdjacentHTML('beforeend', `<span class="rowlab" style="top:${(n - 1) * 162 + 66}px">${n}</span>`));
+  IDS.forEach((id) => {
+    const el = document.createElement('button'); const p = POS(id);
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.dataset.id = id;
+    el.addEventListener('click', () => select(id));
+    grid.appendChild(el); cardEl[id] = el; renderCard(id);
+  });
+  $('#pips').innerHTML = IDS.map((id) => `<i data-id="${id}"></i>`).join('');
+  updateCounts();
+}
+function updateCounts() {
+  document.querySelectorAll('#pips i').forEach((p) => { p.className = G.verdict[p.dataset.id] || ''; });
+  $('#pipTxt').textContent = `${G.openCount} of 16 settled`; $('#hiddenN').textContent = 16 - G.openCount;
+}
+
+function showSlip(kind, title, body) {
+  clearTimeout(slipT); slip.className = 'slip ' + kind; slip.innerHTML = `<b>${title}</b>${body}`;
+  requestAnimationFrame(() => slip.classList.add('on')); $('#verdicts').classList.add('off');
+  slipT = setTimeout(() => { slip.classList.remove('on'); if (sel && !G.verdict[sel]) $('#verdicts').classList.remove('off'); }, kind === 'ACCEPTED' ? 1800 : 2600);
+}
+
+function clearMarks() { IDS.forEach((id) => cardEl[id].classList.remove('sel', 'ref', 'dim', 'evidence', 'target')); }
+
+/** Shared-element pick-up: the big card grows out of the board card. */
+function pickUp(id) {
+  big.innerHTML = bigCardHTML(byId[id]); big.className = 'pc big ' + (G.verdict[id] || '');
+  if (G.verdict[id]) big.querySelector('.stamp').classList.add('on');
+  if (Proto.reduced) return;
+  const from = cardEl[id], p = POS(id);
+  const fx = 192 + p.x, fy = 72 + p.y, s = 122 / 380;
+  const dx = fx - 790, dy = fy - 76;
+  big.animate([{ transform: `translate(${dx}px,${dy}px) scale(${s})`, opacity: .4 }, { transform: 'translate(0,0) scale(1) rotate(1.2deg)', opacity: 1, offset: .75 }, { transform: 'rotate(1deg)', opacity: 1 }],
+    { duration: 520, easing: 'cubic-bezier(.2,.9,.3,1)', fill: 'forwards' });
+  big.style.transformOrigin = '0 0';
+}
+
+function select(id) {
+  if (busy) return;
+  hintStage = 0; hintData = null; $('#bHint').textContent = 'Hint';
+  sel = id; clearMarks(); cardEl[id].classList.add('sel');
+  if (G.verdict[id]) {
+    const rs = refs(byId[id].clue);
+    IDS.forEach((o) => { if (rs.includes(o)) cardEl[o].classList.add('ref'); else if (o !== id) cardEl[o].classList.add('dim'); });
+    $('#verdicts').classList.add('off');
+  } else $('#verdicts').classList.remove('off');
+  slip.classList.remove('on');
+  pickUp(id);
+}
+
+async function verdict(v) {
+  if (!sel || busy || G.verdict[sel]) return;
+  const id = sel, c = byId[id], res = G.submit(id, v);
+  if (res.result === 'ACCEPTED') {
+    busy = true; $('#verdicts').classList.add('off');
+    // the top card of the deck slides to the board card as its clue
+    const top = $('#deckTop');
+    if (!Proto.reduced) top.animate([{ transform: 'none' }, { transform: `translate(${192 + POS(id).x - 44}px,${72 + POS(id).y - 250}px) scale(1.17,1.08)`, opacity: .0 }], { duration: 420, easing: 'cubic-bezier(.5,0,.4,1)' });
+    await Promise.all([Proto.flip(cardEl[id], () => renderCard(id), 440, 12), Proto.flip(big, () => { big.innerHTML = bigCardHTML(c); big.className = 'pc big ' + v; }, 520, 16)]);
+    const st = big.querySelector('.stamp');
+    if (!Proto.reduced) {
+      st.animate([{ opacity: 0, transform: 'rotate(-12deg) scale(1.8)' }, { opacity: .92, transform: 'rotate(-12deg) scale(.94)', offset: .7 }, { opacity: .92, transform: 'rotate(-12deg) scale(1)' }], { duration: 360, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'forwards' });
+      setTimeout(() => big.animate([{ transform: 'rotate(1deg) translateY(0)' }, { transform: 'rotate(1deg) translateY(3px)' }, { transform: 'rotate(1deg)' }], { duration: 180 }), 250);
+    } else st.classList.add('on');
+    updateCounts(); busy = false;
+    if (!Proto.reduced) document.querySelector(`#pips i[data-id="${id}"]`).animate([{ transform: 'scale(1.8)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+    showSlip('ACCEPTED', v === 'CRIMINAL' ? `${c.name} took the sausages.` : `${c.name} is innocent.`, 'Proved by the open cards. A new clue is face-up.');
+    sel = id; select(id); big.querySelector('.stamp').classList.add('on');
+    if (G.solved) finish();
+  } else if (res.result === 'NOT_PROVABLE') {
+    Proto.tilt(big, 3); Proto.tilt(cardEl[id], 4);
+    showSlip('NOT_PROVABLE', 'Not provable yet', `Neither verdict for ${c.name} follows from the open cards. Nothing was revealed.`);
+  } else {
+    Proto.shake(big, 10); Proto.shake(cardEl[id], 6);
+    showSlip('CONTRADICTED', 'Contradicted', `The open cards prove ${c.name} is ${res.forced.toLowerCase()}. Nothing was revealed.`);
+  }
+}
+
+function hint() {
+  if (busy) return;
+  if (hintStage === 0) {
+    hintData = G.hint(); if (!hintData) return;
+    clearMarks(); const owners = hintData.clues.map((cid) => cid.slice(5));
+    IDS.forEach((o) => cardEl[o].classList.add(owners.includes(o) ? 'evidence' : 'dim'));
+    hintStage = 1; $('#bHint').textContent = 'Show next step';
+    showSlip('NOT_PROVABLE', 'Evidence', `${owners.map((o) => byId[o].name).join(' and ')} already say enough to settle one dog.`);
+  } else if (hintStage === 1) {
+    const t = hintData.id; cardEl[t].classList.remove('dim'); cardEl[t].classList.add('target');
+    if (!Proto.reduced) cardEl[t].animate([0, -4, 4, -3, 2, 0].map((r) => ({ transform: `translateY(-6px) rotate(${r}deg)` })), { duration: 700 });
+    hintStage = 0; $('#bHint').textContent = 'Hint';
+    setTimeout(() => { select(t); cardEl[t].classList.add('target'); showSlip('NOT_PROVABLE', 'Next step', `${byId[t].name} can be proved ${hintData.verdict.toLowerCase()}.`); }, 700);
+  }
+}
+
+async function autoSolve() {
+  if (auto) { auto = null; $('#bAuto').textContent = 'Auto solve'; return; }
+  auto = {}; $('#bAuto').textContent = 'Stop';
+  while (auto) { const n = G.nextForced(); if (!n) break; select(n.id); await Proto.wait(520); if (!auto) break; await verdict(n.verdict); await Proto.wait(420); }
+  auto = null; $('#bAuto').textContent = 'Auto solve';
+}
+
+function finish() {
+  auto = null;
+  setTimeout(() => {
+    clearMarks(); $('#verdicts').classList.add('off');
+    big.className = 'pc big'; big.innerHTML = `<div class="tab"><b>✓</b><span class="ring"></span></div><h2>Case closed</h2><div class="stat">Night Market · 8 thieves found</div>
+      <div class="art">${Dogs.dog({ coat: 'blackTan', expr: 'happy', hat: 'straw', neck: 'bow', neckColor: '#B5553D', seed: 4, colors: { hatA: '#B5553D' } })}</div>
+      <div class="row rule"><span class="chip">16</span></div><p class="txt">Every verdict was proved, none were guessed.<small>Restart or load another case</small></p>`;
+    if (Proto.reduced) return;
+    big.animate([{ transform: 'translateY(40px) rotate(-6deg)', opacity: 0 }, { transform: 'rotate(1deg)', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.2,1.3,.35,1)', fill: 'forwards' });
+    IDS.forEach((id) => cardEl[id].animate([{ transform: 'none' }, { transform: 'translateY(-12px) rotate(-1.5deg)' }, { transform: 'none' }], { duration: 640, delay: (rowOf(id) + colOf(id)) * 60, easing: 'cubic-bezier(.3,0,.3,1)' }));
+  }, 900);
+}
+
+async function restart() {
+  auto = null; busy = true; G.reset(); sel = null; clearMarks(); $('#verdicts').classList.add('off'); slip.classList.remove('on');
+  // gather into the deck and deal again
+  await deal(true); busy = false; idleBig();
+}
+
+function idleBig() {
+  big.className = 'pc big'; big.innerHTML = `<div class="tab"><b>?</b><span class="ring"></span></div><h2>Pick a card</h2><div class="stat">Night Market · 4 × 4</div>
+    <div class="art">${Dogs.dog({ coat: 'blackCream', hair: 'long', expr: 'neutral', hat: 'beret', neck: 'collar', neckColor: '#B5553D', seed: 2, colors: { hatA: '#3D6B5A' } })}</div>
+    <div class="row rule"><span class="chip">A</span><span class="chip">D</span></div><p class="txt">Alice and David are face-up. Their clues are your only evidence.<small>Select a card to inspect it</small></p>`;
+}
+
+async function deal(again) {
+  buildGrid();
+  if (Proto.reduced) return;
+  const order = IDS.slice();
+  const anims = order.map((id, i) => {
+    const p = POS(id); const dx = 44 - (192 + p.x), dy = 250 - (72 + p.y);
+    const el = cardEl[id]; const wasOpen = G.verdict[id];
+    if (wasOpen) { el.className = 'pc g'; el.innerHTML = '<div class="back" style="inset:0;width:auto;height:auto;border-radius:10px"></div>'; }
+    else el.insertAdjacentHTML('beforeend', '');
+    return el.animate([{ transform: `translate(${dx}px,${dy}px) rotate(${(i % 3 - 1) * 6}deg) scale(.85)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `rotate(${(i % 5 - 2) * .6}deg)`, opacity: 1 }],
+      { duration: 560, delay: i * 55, easing: 'cubic-bezier(.2,.9,.25,1.05)', fill: 'backwards' }).finished;
+  });
+  await Promise.all(anims);
+  for (const id of PUZZLE_INIT) await Proto.flip(cardEl[id], () => renderCard(id), 420, 12);
+}
+const PUZZLE_INIT = Core.PUZZLE.initial;
+
+async function enterBoard() {
+  const t = $('#title'), b = $('#board');
+  if (!Proto.reduced) {
+    await Promise.all([t.querySelector('.copy').animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(40px)' }], { duration: 380, easing: 'ease-in', fill: 'forwards' }).finished,
+      t.querySelector('.deck').animate([{ transform: 'none' }, { transform: 'translate(-96px,80px) scale(.42)' }], { duration: 520, easing: 'cubic-bezier(.6,0,.3,1)', fill: 'forwards' }).finished]);
+  }
+  t.classList.add('hidden'); b.classList.remove('hidden'); idleBig();
+  await deal();
+}
+
+$('#deal').onclick = enterBoard; $('#pick').onclick = enterBoard;
+$('#vI').onclick = () => verdict('INNOCENT'); $('#vC').onclick = () => verdict('CRIMINAL');
+$('#bHint').onclick = hint; $('#bAuto').onclick = autoSolve; $('#bRestart').onclick = restart;
+$('#bLoad').onclick = () => { auto = null; $('#board').classList.add('hidden'); const t = $('#title'); t.classList.remove('hidden'); t.querySelectorAll('.copy,.deck').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); };
+addEventListener('keydown', (e) => {
+  if ($('#board').classList.contains('hidden')) { if (e.key === 'Enter') enterBoard(); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'i') verdict('INNOCENT'); else if (k === 'c') verdict('CRIMINAL'); else if (k === 'h') hint(); else if (k === 'a') autoSolve(); else if (k === 'r') restart(); else if (k === 'l') $('#bLoad').click();
+  else if (k === 'escape') { sel = null; clearMarks(); $('#verdicts').classList.add('off'); idleBig(); }
+});
+
+// screenshot states: #board #clue #reject #hint #mid #solved
+(() => {
+  const h = location.hash.slice(1); if (!h) return;
+  $('#title').classList.add('hidden'); $('#board').classList.remove('hidden'); buildGrid(); idleBig();
+  if (h === 'clue') select('A1');
+  if (h === 'closed') select('B1');
+  if (h === 'reject') { select('B4'); verdict('INNOCENT'); }
+  if (h === 'hint') hint();
+  if (h === 'mid' || h === 'solved') { let n, k = 0; while ((n = G.nextForced()) && (h === 'solved' || k++ < 6)) G.submit(n.id, n.verdict); IDS.forEach(renderCard); updateCounts(); if (h === 'solved') finish(); else select('C1'); }
+})();
+</script>
+</body>
+</html>

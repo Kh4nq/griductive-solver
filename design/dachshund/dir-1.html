@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction 1 · Deadpan — Who Took the Sausages?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --field:#4A534E; --field-d:#3E4642; --paper:#ECE5D5; --paper-hi:#F6F1E6; --ink:#24221F; --ink-m:#655F55;
+  --on:#EDE6D6; --on-m:#C9C6B8; --rust:#B4503A; --rust-ink:#9C3F2B; --sage:#4F6B4C; --glow:#F3D99B;
+  --ease-out:cubic-bezier(.2,.8,.2,1); --ease-spring:cubic-bezier(.2,1.35,.4,1);
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#2E3431;overflow:hidden}
+body{font-family:'Newsreader',Georgia,serif;color:var(--on);-webkit-font-smoothing:antialiased}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden;
+  background:radial-gradient(900px 600px at 55% 45%,#56605A 0%,var(--field) 55%,var(--field-d) 100%)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--glow);outline-offset:3px;border-radius:4px}
+.scene{position:absolute;inset:0}
+.scene.hidden{display:none!important}
+
+/* ---------- title ---------- */
+#title{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+#title h1{font-weight:400;font-style:italic;font-size:76px;line-height:1;letter-spacing:-.5px}
+#title .sub{margin-top:18px;font-size:19px;color:var(--on-m);max-width:520px;line-height:1.5}
+#title .dogline{margin-top:40px;height:120px;width:700px;position:relative}
+#title .dogline .longdog{position:absolute;left:50%;bottom:0;transform:translateX(-50%)}
+#title .ground{position:absolute;left:8%;right:8%;bottom:6px;height:10px;border-radius:50%;background:rgba(0,0,0,.18)}
+.cases{margin-top:34px;display:flex;gap:44px;text-align:left}
+.cases h3{font-size:13px;font-weight:500;color:var(--on-m);letter-spacing:.06em;margin-bottom:8px}
+.cases li{list-style:none;font-size:17px;line-height:1.75;color:var(--on-m)}
+.cases li.go{color:var(--on)}
+.cases li.go button{text-decoration:underline;text-decoration-color:rgba(237,230,214,.4);text-underline-offset:4px;transition:text-decoration-color .2s}
+.cases li.go button:hover{text-decoration-color:var(--on)}
+.cases ul{padding:0}
+#start{margin-top:36px;font-size:19px;padding:12px 30px;border:1.5px solid var(--on);border-radius:999px;transition:background .25s,color .25s,transform .15s}
+#start:hover{background:var(--on);color:var(--field)}
+#start:active{transform:scale(.97)}
+
+/* ---------- board ---------- */
+.left{position:absolute;left:48px;top:52px;width:236px;bottom:40px;display:flex;flex-direction:column}
+.left h2{font-weight:400;font-style:italic;font-size:31px;line-height:1.08}
+.left .case{margin-top:10px;font-size:15px;color:var(--on-m)}
+.count{margin-top:34px;display:flex;align-items:baseline;gap:8px}
+.count b{font-weight:400;font-size:64px;line-height:1;font-variant-numeric:tabular-nums}
+.count span{font-size:15px;color:var(--on-m);line-height:1.3}
+.controls{margin-top:30px;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.controls button{font-size:18px;padding:5px 0;display:flex;gap:10px;align-items:baseline;color:var(--on);opacity:.92;transition:opacity .2s,transform .2s var(--ease-out)}
+.controls button:hover{opacity:1;transform:translateX(3px)}
+.controls kbd{font:12px/1 'Newsreader';color:var(--on-m);border:1px solid rgba(201,198,184,.45);border-radius:3px;padding:3px 5px}
+.controls .primary{font-style:italic}
+.narration{margin-top:auto;font-size:19px;line-height:1.45;font-style:italic;min-height:84px;color:var(--on)}
+.narration .w{display:inline-block;opacity:0;transform:translateY(4px);animation:wordIn .38s var(--ease-out) forwards}
+@keyframes wordIn{to{opacity:1;transform:none}}
+
+.board{position:absolute;left:318px;top:62px}
+.collabels{position:absolute;top:-26px;left:0;display:grid;grid-template-columns:repeat(4,132px);gap:10px;text-align:center;font-style:italic;font-size:14px;color:var(--on-m)}
+.rowlabels{position:absolute;left:-26px;top:0;display:grid;grid-template-rows:repeat(4,150px);gap:10px;align-items:center;font-style:italic;font-size:14px;color:var(--on-m)}
+#grid{display:grid;grid-template-columns:repeat(4,132px);grid-template-rows:repeat(4,150px);gap:10px}
+
+.card{position:relative;width:132px;height:150px;--lx:0px;--ly:0px;transition:opacity .35s,filter .35s}
+.card .face{position:absolute;inset:0;background:var(--paper);border-radius:5px;color:var(--ink);overflow:hidden;
+  box-shadow:0 2px 0 rgba(0,0,0,.18),0 10px 22px -14px rgba(0,0,0,.5);transition:transform .3s var(--ease-out),box-shadow .3s,background .3s}
+.card:hover .face{transform:translateY(-3px);box-shadow:0 2px 0 rgba(0,0,0,.18),0 16px 26px -14px rgba(0,0,0,.55)}
+.card .pic{position:absolute;left:50%;top:6px;width:104px;height:104px;transform:translateX(-50%);transition:all .35s var(--ease-out)}
+.card .pic svg{width:100%;height:100%;display:block}
+.card .nm{position:absolute;left:0;right:0;top:110px;text-align:center;font-size:16px;font-weight:500;line-height:1.1}
+.card .job{position:absolute;left:0;right:0;top:128px;text-align:center;font-size:12.5px;font-style:italic;color:var(--ink-m)}
+.card .clue{display:none}
+.card .vd{display:none}
+.card.open .pic{width:62px;height:62px;top:4px;left:8px;transform:none}
+.card.open .nm{top:12px;left:74px;text-align:left;font-size:15px}
+.card.open .job{top:30px;left:74px;text-align:left;font-size:12px}
+.card.open .vd{display:block;position:absolute;left:74px;top:47px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:lowercase;font-variant:small-caps}
+.card.open .vd.CRIMINAL{color:var(--rust-ink)} .card.open .vd.INNOCENT{color:var(--sage)}
+.card.open .clue{display:block;position:absolute;left:9px;right:8px;top:70px;font-size:12.8px;line-height:1.3;font-style:italic;color:#3A3631}
+.card.sel .face{box-shadow:0 0 0 2px var(--on),0 14px 26px -12px rgba(0,0,0,.6);transform:translateY(-3px)}
+.card.ref .face{background:var(--paper-hi);box-shadow:0 0 0 3px var(--glow),0 14px 26px -12px rgba(0,0,0,.6)}
+.card.dim{opacity:.42;filter:saturate(.6)}
+.card.evidence .face{box-shadow:0 0 0 3px var(--glow),0 0 26px 2px rgba(243,217,155,.35)}
+.card.target .face{box-shadow:0 0 0 3px var(--glow),0 0 0 7px rgba(243,217,155,.25)}
+.card .mark{position:absolute;right:7px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--glow);opacity:0;transform:scale(.4);transition:all .3s var(--ease-spring)}
+.card.ref .mark,.card.target .mark{opacity:1;transform:scale(1)}
+
+/* ---------- plate (selected dog) ---------- */
+.plate{position:absolute;left:916px;top:40px;width:318px;bottom:36px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.plate .big{width:236px;height:236px;position:relative;--lx:0px;--ly:0px}
+.plate .big svg{width:100%;height:100%}
+.plate .shadow{width:200px;height:14px;border-radius:50%;background:rgba(0,0,0,.2);margin-top:-14px}
+.plate h3{margin-top:14px;font-weight:400;font-size:40px;line-height:1}
+.plate .meta{margin-top:8px;font-size:15px;color:var(--on-m);font-style:italic}
+.plate .verdict{margin-top:16px;font-size:15px;letter-spacing:.1em;font-variant:small-caps;text-transform:lowercase}
+.plate .verdict.CRIMINAL{color:#E7A08E}.plate .verdict.INNOCENT{color:#B9D0B0}
+.plate .say{margin-top:12px;font-size:20px;line-height:1.4;font-style:italic;max-width:300px}
+.plate .refs{margin-top:12px;font-size:14px;color:var(--on-m)}
+.choose{margin-top:22px;display:flex;gap:12px}
+.choose button{font-size:18px;padding:11px 22px;border-radius:999px;border:1.5px solid var(--on);min-width:128px;transition:background .25s,color .25s,transform .12s}
+.choose button:hover{background:var(--on);color:var(--field)}
+.choose button:active{transform:scale(.96)}
+.choose button kbd{font:12px 'Newsreader';opacity:.7;margin-left:6px}
+.plate .empty{margin-top:120px;font-size:20px;font-style:italic;color:var(--on-m);line-height:1.5;max-width:260px}
+.plate .inner{display:flex;flex-direction:column;align-items:center}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <section id="title" class="scene">
+    <h1>Who Took the Sausages?</h1>
+    <p class="sub">Sixteen dachshunds, one empty plate. Accuse a dog only when the open clues prove it.</p>
+    <div class="dogline"><div class="ground"></div><div id="titledog"></div></div>
+    <div class="cases">
+      <div><h3>Village Square · 3×3</h3><ul><li>Village Square</li><li>Watchmakers' Row</li><li>Orchard Gate</li></ul></div>
+      <div><h3>Night Market · 4×4</h3><ul><li class="go"><button id="pick">Night Market</button></li><li>Granary Crossing</li><li>Canal Watch</li></ul></div>
+      <div><h3>Riverside Pier · 5×5</h3><ul><li>Riverside Pier</li></ul></div>
+    </div>
+    <button id="start">Open the case</button>
+  </section>
+
+  <section id="board" class="scene hidden">
+    <aside class="left">
+      <h2>Who Took the<br>Sausages?</h2>
+      <div class="case">Night Market · 4 × 4</div>
+      <div class="count"><b id="count">2</b><span>of 16<br>dogs settled</span></div>
+      <div class="controls">
+        <button id="bHint" class="primary">Hint <kbd>H</kbd></button>
+        <button id="bAuto">Auto solve <kbd>A</kbd></button>
+        <button id="bRestart">Restart <kbd>R</kbd></button>
+        <button id="bLoad">Load another case <kbd>L</kbd></button>
+      </div>
+      <p class="narration" id="narr" aria-live="polite"></p>
+    </aside>
+    <div class="board">
+      <div class="collabels"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+      <div class="rowlabels"><span>1</span><span>2</span><span>3</span><span>4</span></div>
+      <div id="grid"></div>
+    </div>
+    <aside class="plate" id="plate"></aside>
+  </section>
+</div>
+
+<script src="shared/dogs.js"></script>
+<script src="shared/game-core.js"></script>
+<script src="shared/proto.js"></script>
+<script>
+const { byId, IDS, refs, clueText } = Core;
+const G = new Core.Game();
+const $ = (s) => document.querySelector(s);
+const stage = $('#stage'); Proto.fitStage(stage);
+const grid = $('#grid'), plate = $('#plate'), narr = $('#narr');
+let sel = null, hintStage = 0, hintData = null, auto = null, busy = false;
+const cardEl = {};
+
+$('#titledog').innerHTML = Dogs.longDog({ coat: 'blackTan', len: 470, width: 640, height: 112 });
+
+function exprFor(id) { const v = G.verdict[id]; return v === 'CRIMINAL' ? 'smug' : v === 'INNOCENT' ? 'happy' : 'neutral'; }
+function dogSvg(id, extra) { return Dogs.castDog(byId[id], Object.assign({ expr: exprFor(id), grain: true }, extra || {})); }
+
+function renderCard(id) {
+  const c = byId[id], v = G.verdict[id], el = cardEl[id];
+  el.classList.toggle('open', !!v);
+  el.setAttribute('aria-label', `${c.name}, ${c.occupation}, ${id}${v ? ', ' + v.toLowerCase() : ', closed'}`);
+  el.querySelector('.face').innerHTML = `<div class="pic">${dogSvg(id)}</div><div class="nm">${c.name}</div><div class="job">${c.occupation}</div>`
+    + (v ? `<div class="vd ${v}">${v.toLowerCase()}</div><div class="clue">${clueText(c.clue)}</div>` : '') + `<span class="mark"></span>`;
+}
+function buildGrid() {
+  grid.innerHTML = '';
+  IDS.forEach((id) => {
+    const el = document.createElement('button');
+    el.className = 'card'; el.dataset.id = id; el.innerHTML = '<div class="face"></div>';
+    el.addEventListener('click', () => select(id));
+    grid.appendChild(el); cardEl[id] = el; renderCard(id);
+  });
+}
+
+function say(text) {
+  narr.innerHTML = text.split(' ').map((w, i) => `<span class="w" style="animation-delay:${i * 45}ms">${w}</span>`).join(' ');
+}
+
+function renderPlate(anim) {
+  if (!sel) {
+    plate.innerHTML = `<p class="empty">Choose a dog. The open cards are the only evidence you may use.</p>`;
+    return;
+  }
+  const c = byId[sel], v = G.verdict[sel];
+  const rs = v ? refs(c.clue).map((r) => byId[r].name) : [];
+  plate.innerHTML = `<div class="inner"><div class="big" id="bigdog">${dogSvg(sel)}</div><div class="shadow"></div>
+    <h3>${c.name}</h3><div class="meta">${c.occupation} · ${Dogs.coatLabel(c)} · ${sel}</div>
+    ${v ? `<div class="verdict ${v}">${v.toLowerCase()}</div><p class="say">“${clueText(c.clue)}”</p><p class="refs">Refers to ${rs.join(', ')}</p>`
+        : `<div class="choose"><button id="cI">Innocent<kbd>I</kbd></button><button id="cC">Criminal<kbd>C</kbd></button></div>`}</div>`;
+  if (!v) { $('#cI').onclick = () => verdict('INNOCENT'); $('#cC').onclick = () => verdict('CRIMINAL'); }
+  if (anim && !Proto.reduced) plate.firstChild.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+
+function clearMarks() { IDS.forEach((id) => cardEl[id].classList.remove('sel', 'ref', 'dim', 'evidence', 'target')); }
+function centroid(ids) { const ps = ids.map((i) => Proto.centerOf(cardEl[i])); return { x: ps.reduce((s, p) => s + p.x, 0) / ps.length, y: ps.reduce((s, p) => s + p.y, 0) / ps.length }; }
+
+function applyGaze() {
+  const all = IDS.map((i) => cardEl[i]);
+  if (hintStage === 2 && hintData) { Proto.lookAt(all, Proto.centerOf(cardEl[hintData.id])); return; }
+  if (!sel) { Proto.lookAt(all, null); return; }
+  if (G.verdict[sel]) {
+    const rs = refs(byId[sel].clue);
+    const c = centroid(rs);
+    Proto.lookAt(all.filter((e) => !rs.includes(e.dataset.id)), c);
+    Proto.lookAt(rs.map((r) => cardEl[r]), null); // the accused stare straight back
+  } else Proto.lookAt(all, Proto.centerOf(cardEl[sel]));
+}
+
+function select(id, quiet) {
+  if (busy) return;
+  hintStage = 0; hintData = null; $('#bHint').firstChild.nodeValue = 'Hint ';
+  sel = id; clearMarks();
+  cardEl[id].classList.add('sel');
+  if (G.verdict[id]) {
+    const rs = refs(byId[id].clue);
+    IDS.forEach((o) => { if (rs.includes(o)) cardEl[o].classList.add('ref'); else if (o !== id) cardEl[o].classList.add('dim'); });
+    if (!quiet) say(`${byId[id].name} said this. Everyone turns to look at ${rs.map((r) => byId[r].name).join(', ').replace(/, ([^,]*)$/, ' and $1')}.`);
+  } else if (!quiet) say(`${byId[id].name} is waiting.`);
+  setTimeout(applyGaze, 120);
+  renderPlate(true);
+}
+
+async function verdict(v) {
+  if (!sel || busy || G.verdict[sel]) return;
+  const id = sel, c = byId[id], res = G.submit(id, v);
+  const big = $('#bigdog');
+  if (res.result === 'ACCEPTED') {
+    busy = true;
+    await Promise.all([Proto.flip(cardEl[id].querySelector('.face'), () => renderCard(id)), big && Proto.flip(big, () => { big.innerHTML = dogSvg(id); }, 460, 14)]);
+    busy = false; $('#count').textContent = G.openCount;
+    say(v === 'CRIMINAL' ? `${c.name} took the sausages.` : `${c.name} did not take the sausages.`);
+    if (G.solved) return finish();
+    select(id, true);
+  } else {
+    // the dog turns and looks straight at you; nothing is revealed
+    Proto.lookAt([cardEl[id]], null); if (big) big.style.setProperty('--lx', '0px');
+    if (res.result === 'NOT_PROVABLE') {
+      say(`${c.name} looks at you. Nothing proves that yet.`);
+      Proto.tilt(cardEl[id].querySelector('.face'), 5); big && Proto.tilt(big, 7);
+    } else {
+      say(`${c.name} looks at you. The open clues prove the opposite.`);
+      Proto.shake(cardEl[id].querySelector('.face')); big && Proto.shake(big, 9);
+    }
+  }
+}
+
+function hint() {
+  if (busy) return;
+  if (hintStage === 0) {
+    hintData = G.hint(); if (!hintData) return say('There is nothing left to prove.');
+    clearMarks(); sel = null; renderPlate();
+    const owners = hintData.clues.map((cid) => cid.slice(5));
+    owners.forEach((o) => cardEl[o].classList.add('evidence'));
+    IDS.forEach((o) => { if (!owners.includes(o)) cardEl[o].classList.add('dim'); });
+    Proto.lookAt(IDS.map((i) => cardEl[i]), centroid(owners));
+    hintStage = 1; $('#bHint').firstChild.nodeValue = 'Show next step ';
+    say(`Read what ${owners.map((o) => byId[o].name).join(' and ')} said. Together it is enough.`);
+  } else if (hintStage === 1) {
+    hintStage = 2; cardEl[hintData.id].classList.remove('dim'); cardEl[hintData.id].classList.add('target');
+    applyGaze(); $('#bHint').firstChild.nodeValue = 'Hint ';
+    say(`Everyone is looking at ${byId[hintData.id].name}. Is ${byId[hintData.id].name} ${hintData.verdict.toLowerCase()}?`);
+    setTimeout(() => { const t = hintData.id; hintStage = 0; select(t, true); cardEl[t].classList.add('target'); }, 1600);
+  }
+}
+
+async function autoSolve() {
+  if (auto) { auto = null; $('#bAuto').firstChild.nodeValue = 'Auto solve '; say('Stopped. The settled dogs stay settled.'); return; }
+  auto = {}; $('#bAuto').firstChild.nodeValue = 'Stop '; say('Working it out, one proof at a time.');
+  while (auto) {
+    const n = G.nextForced(); if (!n) break;
+    sel = n.id; clearMarks(); cardEl[n.id].classList.add('sel'); applyGaze(); renderPlate();
+    await Proto.wait(420); if (!auto) break;
+    await verdict(n.verdict); await Proto.wait(380);
+  }
+  auto = null; $('#bAuto').firstChild.nodeValue = 'Auto solve ';
+}
+
+async function finish() {
+  auto = null; sel = null; clearMarks(); renderPlate(); applyGaze();
+  const crim = IDS.filter((i) => G.verdict[i] === 'CRIMINAL').length;
+  say(`${['Zero','One','Two','Three','Four','Five','Six','Seven','Eight','Nine'][crim] || crim} dogs took the sausages. Case closed.`);
+  plate.innerHTML = `<div class="inner"><div class="big">${Dogs.dog({ coat: 'red', expr: 'happy', hat: 'straw', neck: 'bow', neckColor: '#B4503A', grain: true, seed: 9 })}</div><div class="shadow"></div><h3>Case closed</h3><p class="say">The plate is empty, but now everyone knows why.</p><div class="choose"><button id="again">Play again</button></div></div>`;
+  $('#again').onclick = restart;
+  if (Proto.reduced) return;
+  IDS.forEach((id, i) => { const d = (Core.rowOf(id) + Core.colOf(id)) * 70; cardEl[id].animate([{ transform: 'none' }, { transform: 'translateY(-10px) rotate(-2deg)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-5px) rotate(1.5deg)' }, { transform: 'none' }], { duration: 1100, delay: d, easing: 'ease-in-out' }); });
+}
+
+async function restart() {
+  auto = null; busy = true; G.reset(); sel = null; hintStage = 0; clearMarks();
+  const opened = IDS.filter((id) => cardEl[id].classList.contains('open') && !G.verdict[id]);
+  await Promise.all(opened.map((id, i) => Proto.wait(i * 50).then(() => Proto.flip(cardEl[id].querySelector('.face'), () => renderCard(id), 320, 6))));
+  IDS.forEach(renderCard); busy = false; $('#count').textContent = G.openCount; renderPlate(); applyGaze();
+  say('Back to the start. Two dogs have spoken.');
+}
+
+async function enterBoard() {
+  const t = $('#title'), b = $('#board');
+  if (!Proto.reduced) {
+    const dog = $('#titledog .longdog');
+    t.querySelectorAll('h1,.sub,.cases,#start').forEach((e, i) => e.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 360, delay: i * 40, fill: 'forwards', easing: 'ease-in' }));
+    await dog.animate([{ transform: 'translateX(-50%)' }, { transform: 'translateX(120%)' }], { duration: 900, easing: 'cubic-bezier(.6,0,.8,.5)', fill: 'forwards' }).finished;
+  }
+  t.classList.add('hidden'); b.classList.remove('hidden');
+  buildGrid(); renderPlate(); IDS.forEach((id) => (cardEl[id]._center = null));
+  if (!Proto.reduced) {
+    IDS.forEach((id) => { const d = (Core.rowOf(id) + Core.colOf(id)) * 55;
+      cardEl[id].animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: d, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' }); });
+    b.querySelectorAll('.left > *').forEach((e, i) => e.animate([{ opacity: 0, transform: 'translateX(-10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 200 + i * 60, fill: 'backwards', easing: 'ease-out' }));
+    await Proto.wait(900);
+  }
+  say('Somebody took the sausages. Two dogs have already spoken.');
+  setTimeout(() => Proto.lookAt(IDS.map((i) => cardEl[i]), { x: 640, y: 760 }), 300);
+  setTimeout(() => applyGaze(), 1800);
+  idle();
+}
+
+function idle() { // now and then one dog glances somewhere, deadpan
+  setInterval(() => {
+    if (sel || hintStage || auto || busy || $('#board').classList.contains('hidden')) return;
+    const id = IDS[Math.floor(Math.random() * IDS.length)], other = IDS[Math.floor(Math.random() * IDS.length)];
+    Proto.lookAt([cardEl[id]], Proto.centerOf(cardEl[other]));
+    setTimeout(() => !sel && Proto.lookAt([cardEl[id]], null), 1400);
+  }, 2600);
+}
+
+$('#start').onclick = enterBoard; $('#pick').onclick = enterBoard;
+$('#bHint').onclick = hint; $('#bAuto').onclick = autoSolve; $('#bRestart').onclick = restart;
+$('#bLoad').onclick = () => { auto = null; $('#board').classList.add('hidden'); const t = $('#title'); t.classList.remove('hidden'); t.querySelectorAll('*').forEach((e) => e.getAnimations().forEach((a) => a.cancel())); };
+addEventListener('keydown', (e) => {
+  if ($('#board').classList.contains('hidden')) { if (e.key === 'Enter') enterBoard(); return; }
+  const k = e.key.toLowerCase();
+  if (k === 'i') verdict('INNOCENT'); else if (k === 'c') verdict('CRIMINAL');
+  else if (k === 'h') hint(); else if (k === 'a') autoSolve(); else if (k === 'r') restart(); else if (k === 'l') $('#bLoad').click();
+  else if (k === 'escape') { sel = null; hintStage = 0; clearMarks(); renderPlate(); applyGaze(); }
+});
+
+// screenshot states: #board #clue #reject #hint #solved
+(async () => {
+  const h = location.hash.slice(1); if (!h) return;
+  Proto.reduced || true; $('#title').classList.add('hidden'); $('#board').classList.remove('hidden'); buildGrid(); renderPlate();
+  say('Somebody took the sausages. Two dogs have already spoken.');
+  if (h === 'clue') select('A1');
+  if (h === 'reject') { select('B4'); verdict('INNOCENT'); }
+  if (h === 'hint') { hint(); hint(); }
+  if (h === 'mid' || h === 'solved') { let n, k = 0; while ((n = G.nextForced()) && (h === 'solved' || k++ < 6)) G.submit(n.id, n.verdict); IDS.forEach(renderCard); $('#count').textContent = G.openCount; if (h === 'solved') finish(); else select('B2'); }
+})();
+</script>
+</body>
+</html>
