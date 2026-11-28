@@ -112,3 +112,95 @@ def test_board_cards_compose_closed_open_and_dimmed():
         assert dim.get_at((ox + 110, oy + 146)).a < 255
     finally:
         pygame.display.quit()
+
+
+NIGHT_MARKET_ORDER = [
+    ("B1", "CRIMINAL"),
+    ("C1", "CRIMINAL"),
+    ("B2", "INNOCENT"),
+    ("C2", "INNOCENT"),
+    ("A2", "CRIMINAL"),
+    ("D2", "CRIMINAL"),
+    ("A3", "INNOCENT"),
+    ("B3", "CRIMINAL"),
+    ("C3", "CRIMINAL"),
+    ("D3", "INNOCENT"),
+    ("A4", "CRIMINAL"),
+    ("B4", "INNOCENT"),
+    ("C4", "INNOCENT"),
+    ("D4", "CRIMINAL"),
+]
+
+
+def test_tabletop_view_plays_night_market_through_its_hit_targets(monkeypatch, tmp_path):
+    import time
+
+    from griductive.application.controller import Controller
+    from griductive.domain.models import BoardStatus, Verdict
+    from griductive.game.engine import SubmitStatus
+    from griductive.ui.app import Preview
+    from griductive.ui.tabletop.view import TabletopView
+
+    monkeypatch.setenv("GRIDUCTIVE_VIEW", "tabletop")
+    monkeypatch.setenv("LAST_LANTERN_PROGRESS", str(tmp_path / "progress.json"))
+    pygame.display.init()
+    pygame.font.init()  # the case list is still drawn by the classic view
+    pygame.display.set_mode((1280, 720))
+    viewport = pygame.Rect(0, 0, 1280, 720)
+    app = Preview(Controller(None), demo=False)
+    clock = [1000]
+    assert isinstance(app.view, TabletopView)
+
+    def frame():
+        clock[0] += 16
+        app.tick(clock[0])
+        app.view.draw(app, (-1, -1))
+
+    def settle():
+        for _ in range(3000):
+            frame()
+            if app.pending is None:
+                return
+            time.sleep(0.002)
+        pytest.fail("reasoning did not finish")
+
+    def targets(action):
+        return {value: rect for rect, name, value in app.view.hits if name == action}
+
+    def click(action, value=None):
+        rect = targets(action).get(value)
+        assert rect is not None, (app.screen, action, value)
+        event = pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+        app.handle(event, viewport)
+        settle()
+
+    try:
+        frame()
+        assert set(targets("pick-area")) == {0, 1, 2} and app.title_area == 1
+        click("pick-area", 0)
+        assert app.title_area == 0 and set(targets("area")) == {0}
+        click("pick-area", 1)
+        click("area", 1)
+        click("case", 1)
+        click("board")
+        assert app.screen == "board" and len(targets("card")) == 16
+
+        click("card", "B4")
+        click("verdict", Verdict.INNOCENT)
+        assert app.rejection == SubmitStatus.NOT_PROVABLE and not targets("verdict")
+        clock[0] += 3000  # the slip leaves after 2.6 s and the verdict buttons return
+        frame()
+        assert targets("verdict")
+
+        for cell, verdict in NIGHT_MARKET_ORDER:
+            click("card", cell)
+            click("verdict", Verdict(verdict))
+            assert app.rejection is None
+        assert app.state.status == BoardStatus.SOLVED and app.screen == "closed"
+        assert app.selected is None and targets("speech")
+        while app.screen != "board":
+            click("speech")
+        assert app.state.status == BoardStatus.SOLVED
+    finally:
+        app._cancel()
+        pygame.display.quit()

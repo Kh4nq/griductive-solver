@@ -54,3 +54,59 @@ density agrees within ±4%. What remains is glyph anti-aliasing (Skia versus Fre
 - The dim filter uses Pygame's grayscale weights (0.299/0.587/0.114) rather than CSS
   `saturate()` (0.213/0.715/0.072); measured difference on dimmed cards is 0.05% above 64.
 - 3×3 cards are scaled ×1.3 in the mockup (dogs at 109.2 px); sprites are rendered at 109.
+
+## Phase 3: title and 4×4 board in the game (2026-11-28)
+
+`GRIDUCTIVE_VIEW=tabletop` makes `app.py` use `ui/tabletop/view.py`. The classic view stays
+the default until phase 6, so the leader's GUI tests keep passing on every commit. Screens
+not ported yet (help, case list, opening, 3×3/5×5, notebook tabs, mark, dialogs) fall back to
+the classic drawing.
+
+### Method
+
+- `tools/render_states.py` plays the real game (Controller, Agent, DPLL in the worker thread)
+  into each reference state, drawing every frame as the game loop does, and saves what the
+  Tabletop view shows. References are Chromium screenshots of `dir-2.html#<state>`.
+- New sprite groups: `ui` (brand, every top-bar button with its hover look, the verdict pair,
+  slip backgrounds, the title deck and the title copy for each selected area, with the chip
+  and Deal rectangles recorded for hit testing) and `chips` (every chip label in every style).
+- The served web fonts cover no ≥ ≠ ≤ ✓, so Chrome draws those from a fallback font. Chips
+  and the ✓/? big-card tabs are sprites, which keeps exactly the mockup's glyphs. (The
+  bundled fonts were checked against the files Google serves: same version, metrics and
+  advances.)
+- Sprites that need measuring wait for the web fonts to load first; measuring earlier used
+  fallback fonts and gave wrong crops.
+
+### Behaviour aligned with the mockup
+
+- A slip shows for 1.8 s after an accepted verdict and 2.6 s otherwise; selecting another
+  card dismisses it. The hint stays active after its slip leaves (the Hint button reads
+  "Show next step"). The guide's closing words stay until clicked.
+- When the case closes, nothing stays selected or highlighted (`app.py`).
+- Buttons are never greyed for a closed case; only work in progress or a missing backend
+  fades one.
+- Additions the mockup has no equivalent for: a × on the hint slip (the game can dismiss a
+  hint), "· Checking the verdict…" in the top bar with the verdict pair faded while a verdict
+  is checked, an error slip for backend failures, the guide's thanks on the case-closed screen.
+
+### Results (whole 1280×720 frame)
+
+| State | Mean | >16 | >64 |
+|---|---|---|---|
+| title | 0.10 | 0.05% | 0.04% |
+| board | 0.70 | 1.28% | 0.25% |
+| closed (face-down card picked up) | 1.04 | 1.94% | 0.33% |
+| clue (open card, references raised) | 1.39 | 2.00% | 0.25% |
+| reject (not provable slip) | 1.26 | 2.43% | 0.36% |
+| hint (evidence, stage 1) | 1.00 | 1.13% | 0.18% |
+| mid (six proved, Clara) | 1.50 | 2.24% | 0.28% |
+| solved | 5.62 | 5.60% | 3.06% |
+
+The solved reference differs for two reasons that are not design differences:
+- `dir-2.html#solved` reaches the end without ever picking a card up, so its "Case closed"
+  card rotates about its centre (the CSS default). In real play the pick-up animation has
+  already set the origin to the top-left, which is what the game draws. Rotated about the
+  centre for comparison, the inspector region matches: 0.15% above 64.
+- The mockup's victory wave promotes every card to a compositor layer, and Chrome then
+  rasterises their text slightly softer. The reference is stable over time (4 s and 8 s give
+  the same image).
