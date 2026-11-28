@@ -1,7 +1,7 @@
-"""The Tabletop view: the title and the 4×4 board drawn and animated as the frozen mockup.
+"""The Tabletop view: every screen of the game, drawn and animated as the frozen mockup.
 
-Screens the port has not reached yet fall back to the classic PreviewView, so the game stays
-playable end to end. Hit targets keep the classic names, so app.py drives both views.
+The view draws the app state onto a 1280×720 canvas and lists hit targets by name
+(`card`, `verdict`, `tab`, …); app.py turns clicks on them into actions.
 
 Motion follows dir-2.html: the view watches the app state from frame to frame, turns each
 change into the mockup's animation (deal, pick-up, flip, tilt, shake, wiggle, wave) and
@@ -32,11 +32,11 @@ from griductive.ui.tabletop.motion import (
 from griductive.ui.tabletop.notebook import NotebookMixin
 from griductive.ui.tabletop.overlays import OverlaysMixin
 from griductive.ui.tabletop.screens import ScreensMixin
-from griductive.ui.view import PreviewView
 
 if TYPE_CHECKING:
     from griductive.ui.app import Preview
 
+SIZE = (1280, 720)
 CREAM = (0xF1, 0xEA, 0xDB)
 MUTED = (0xC8, 0xD3, 0xCE)
 LABEL = (0x9F, 0xB2, 0xAC)
@@ -191,12 +191,14 @@ class BoardMotion:
     dialog_at: int = 0
 
 
-class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin, PreviewView):
-    select_hint_target = True  # the mockup selects the hinted card 700 ms into stage 2
-    keeps_verdicts_with_marks = True  # the Mark palette leaves Innocent/Criminal in place
-
+class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
     def __init__(self):
-        super().__init__()
+        self.canvas = pygame.Surface(SIZE).convert()
+        self.hits: list[tuple[pygame.Rect, str, object]] = []
+        self.mouse = (0, 0)
+        self.record_area = pygame.Rect(0, 0, 0, 0)  # the scrolling list, for the mouse wheel
+        self.scroll_limit = 0
+        self.card_rects: dict[str, pygame.Rect] = {}
         self.motion = BoardMotion()
         self.geo = GEOMETRY[4]
         self._busy = False
@@ -207,9 +209,6 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin, PreviewView):
         self._title_area = -1
         self._title_pulse = -(10**9)
         self._preloaded = False
-
-    def title_action(self, app: "Preview") -> tuple:
-        return ("area", app.title_area)
 
     def animating(self, now: int) -> bool:
         return self._busy
@@ -235,13 +234,10 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin, PreviewView):
         elif scene == "board" and app.state is not None:
             self._tabletop_board(app)
         else:
-            super().draw(app, mouse)
-            return
+            self.canvas.blit(sprites.felt(), (0, 0))  # a board without a state yet
         self._fade_previous(app)
-        if app.dialog and scene == "board":
+        if app.dialog:
             self._dialog(app)
-        elif app.dialog:
-            self._confirmation(app.dialog)
 
     def _fade_previous(self, app: "Preview") -> None:
         """The previous screen fades out over the new one in 0.24 s."""

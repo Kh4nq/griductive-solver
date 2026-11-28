@@ -24,18 +24,11 @@ from griductive.ui.cases import AREAS, CASES, PUZZLES, Case
 from griductive.ui.dialogue import SLIDE_MS, Speech
 from griductive.ui.progress import read_completed, write_completed
 from griductive.ui.stats import AutoSolveStats
-from griductive.ui.style import SIZE, font
-from griductive.ui.view import FLIP_MS, PreviewView
+from griductive.ui.tabletop.view import SIZE, TabletopView
 
-
-def _make_view(demo: bool):
-    """The Tabletop view replaces the classic one screen by screen while the port is in
-    progress; GRIDUCTIVE_VIEW=tabletop turns it on."""
-    if os.environ.get("GRIDUCTIVE_VIEW") == "tabletop":
-        from griductive.ui.tabletop.view import TabletopView
-
-        return TabletopView()
-    return PreviewView()
+FLIP_MS = 320  # a card turning over; the view reports its longer motion through animating()
+PROGRESS = PUZZLES.parent / ".local/griductive-progress.json"
+LEGACY_PROGRESS = PUZZLES.parent / ".local/last-lantern-progress.json"
 
 
 WorkKind = Literal["check", "hint", "verdict", "auto"]
@@ -70,16 +63,16 @@ class Preview:
     def __init__(self, controller: Controller, *, demo: bool):
         self.controller = controller
         self.demo = demo
-        self.view = _make_view(demo)
+        self.view = TabletopView()
         self.screen = "title"
         self.case: Case = CASES[0]
         self.area: Case = AREAS[0]
-        self.progress_path = Path(
-            os.environ.get(
-                "LAST_LANTERN_PROGRESS", PUZZLES.parent / ".local/last-lantern-progress.json"
-            )
-        )
+        custom = os.environ.get("GRIDUCTIVE_PROGRESS")
+        self.progress_path = Path(custom) if custom else PROGRESS
         self.completed_cases = read_completed(self.progress_path)
+        if not custom:
+            # cases solved before the game was renamed still count
+            self.completed_cases |= read_completed(LEGACY_PROGRESS)
         self.state: PublicState | None = None
         self.trace: tuple[TraceEntry, ...] = ()
         self.selected: str | None = None
@@ -131,9 +124,8 @@ class Preview:
     def animating(self) -> bool:
         """Whether the next frames change without input, so the loop needs full speed."""
         speech = self.speech
-        view_moving = getattr(self.view, "animating", None)
         return bool(
-            (view_moving and view_moving(self.now))
+            self.view.animating(self.now)
             or self.pending
             or self.auto
             or self.hint_ready_at is not None
@@ -390,9 +382,8 @@ class Preview:
         )
         self.hint_message = f"{subject} proves {name} is {move.verdict.value.lower()}."
         self.speech.replace(self.hint_message, self.now)
-        if getattr(self.view, "select_hint_target", False):
-            # The Tabletop mockup lets the hinted card wiggle, then selects it.
-            self.hint_select_at = self.now + 700
+        # the hinted card wiggles, then is selected
+        self.hint_select_at = self.now + 700
 
     def tick(self, now: int) -> None:
         self.now = now
@@ -593,9 +584,7 @@ class Preview:
             case "stop":
                 self._stop()
             case "mark":
-                # The Tabletop design keeps the verdict pair beside the palette.
-                if not getattr(self.view, "keeps_verdicts_with_marks", False):
-                    self._close_action()
+                # the verdict pair stays beside the palette
                 self.mark_palette = not self.mark_palette
             case "mark-color":
                 self.marks[self.selected] = value
@@ -638,9 +627,7 @@ class Preview:
             escape = {"areas": "title", "help": "title", "cases": "areas"}
             self.act(escape.get(self.screen, "cases"))
         elif self.screen == "title" and key == pygame.K_RETURN:
-            # The Tabletop title deals the selected area; the classic one opens the area list.
-            title_action = getattr(self.view, "title_action", None)
-            self.act(*(title_action(self) if title_action else ("play",)))
+            self.act("area", self.title_area)  # Deal the area chosen on the title
         elif key in (pygame.K_RETURN, pygame.K_SPACE) and self.speech:
             self.act("speech")
         elif self.screen == "board":
@@ -705,5 +692,4 @@ def run_preview(
     finally:
         if app is not None:
             app._cancel()
-        font.cache_clear()
         pygame.quit()
