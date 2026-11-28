@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#EFEAE0;font:12px sans-serif}.g{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:10px}.c{background:#FBF8F2;border-radius:8px;padding:4px;text-align:center}.c svg{width:100%;height:auto;display:block}.ld{padding:10px;display:flex;gap:20px;align-items:end}</style>
+<div class="g" id="g"></div><div class="ld" id="ld"></div>
+<script src="dogs.js"></script><script>
+const ids=['A1','B1','C1','D1','A2','B2','C2','D2','A3','B3','C3','D3','A4','B4','C4','D4'];
+const occ={A1:'Teacher',B1:'Baker',C1:'Nurse',D1:'Artist',A2:'Cook',B2:'Driver',C2:'Farmer',D2:'Pilot',A3:'Teacher',B3:'Baker',C3:'Nurse',D3:'Artist',A4:'Cook',B4:'Driver',C4:'Farmer',D4:'Pilot'};
+let h='';ids.forEach((id,i)=>{const card={id,occupation:occ[id]};h+=`<div class=c>${Dogs.castDog(card,{expr:i<8?'neutral':(i<12?'happy':'smug'),grain:i%2})}${id} ${Dogs.coatLabel(card)}</div>`});
+document.getElementById('g').innerHTML=h;
+document.getElementById('ld').innerHTML=Dogs.longDog({coat:'blackTan',len:200,width:300,height:100})+Dogs.longDog({coat:'dapple',len:120,width:220,height:100})+Dogs.longDog({coat:'piebald',len:300,width:400,height:100});
+</script>
