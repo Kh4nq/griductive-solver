@@ -213,3 +213,26 @@ Frame cost (median / 95th percentile): title 0.9 / 1.1 ms, How to play 2.3 / 6.1
 title is on screen, so later screens do not stall on their first frame.
 
 `tools/record_motion.py OUT.mp4 tour` records a walk through every screen.
+
+## Phase 6: one view, one name (2026-11-28)
+
+The game is now Who Took the Sausages? and the Tabletop view is the only view:
+`GRIDUCTIVE_VIEW` is gone, as are the classic `ui/view.py`, `ui/style.py` and the
+painted lantern art (about 2 MB). The story copy in `ui/cases.py` is the approved
+copy of `ext/cast.js` (Mai the butcher, Linh the grill keeper, An the ferry cook),
+and the long-text 5×5 preview speaks of dogs instead of people. Progress moves to
+`GRIDUCTIVE_PROGRESS` / `.local/griductive-progress.json`; the old file is still read,
+so earlier solves count. Launcher screenshots use `GRIDUCTIVE_SCREENSHOTS`.
+
+The handoff GUI tests now drive the Tabletop screens. Their routes changed where
+the design differs: the title doubles as the area picker, Escape cancels a verdict,
+and clicks wait for targets the motion brings on later (clues after the deal, the
+hint slip after the hinted card is selected, the guide's thanks after the solved
+wave). A refused verdict shows its slip in place of the verdict pair. One of those
+tests found a port bug: selecting the refused card again left the slip up, while the
+mockup's `select()` puts it away; fixed.
+
+After the rename, against the approved frames (share >64 levels off): the opening
+fell from 0.64% to 0.19% now that the guide speaks the sausage story; every other
+screen is unchanged from phase 5 (title 0.04%, help 0.05%, cases 0.05%, notebook
+0.65%, Mark 0.38%, dialogs 0.30% / 0.16%, Riverside 0.82%, tutorial 1.71%).
