@@ -36,10 +36,17 @@ def clip_rounded(layer: pygame.Surface, radius: float) -> None:
     layer.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
 
 
-def dimmed(surface: pygame.Surface, saturate: float, brightness: float, opacity: float):
-    """CSS `filter: saturate() brightness()` followed by `opacity`, on a copy."""
+def dimmed(
+    surface: pygame.Surface,
+    saturate: float,
+    brightness: float,
+    opacity: float,
+    gray: pygame.Surface | None = None,
+):
+    """CSS `filter: saturate() brightness()` followed by `opacity`, on a copy.
+    Pass `gray` (the grayscale surface) to reuse it across steps."""
     color = surface.copy()
-    gray = pygame.transform.grayscale(surface)
+    gray = gray.copy() if gray is not None else pygame.transform.grayscale(surface)
     keep = round(255 * saturate)
     color.fill((keep, keep, keep), special_flags=pygame.BLEND_RGB_MULT)
     gray.fill((255 - keep,) * 3, special_flags=pygame.BLEND_RGB_MULT)

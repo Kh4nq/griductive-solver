@@ -33,6 +33,7 @@ class Face:
     chip: str = ""
     variant: str = ""  # "", "hover", "sel", "ref", "evidence", "target"
     dim: bool = False
+    ribbon: bool = True  # False when the view animates the ribbon on its own
 
 
 # Order of the highlight rules in tabletop.css; with equal specificity the later rule wins.
@@ -109,7 +110,7 @@ def board_card(face: Face) -> tuple[pygame.Surface, int, int]:
     else:
         _foot(layer)
 
-    if face.variant in ("ref", "evidence", "target"):
+    if face.ribbon and face.variant in ("ref", "evidence", "target"):
         # .ribbon at right 10px, top -2px, clipped by the card
         sprites.blit(
             layer, "chrome", "ribbon-cream" if face.variant == "ref" else "ribbon-gold", 98, -2
