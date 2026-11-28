@@ -23,8 +23,14 @@ def _atlas(group: str) -> tuple[pygame.Surface, dict]:
 def sprite(group: str, name: str) -> tuple[pygame.Surface, int, int]:
     """The sprite surface and the offset of the element origin inside it."""
     image, index = _atlas(group)
-    x, y, w, h, ox, oy = index[name]
+    x, y, w, h, ox, oy = index[name][:6]
     return image.subsurface((x, y, w, h)), ox, oy
+
+
+def info(group: str, name: str) -> dict:
+    """Measured box size (bw, bh) and extra rects (meta) recorded when the sprite was drawn."""
+    entry = _atlas(group)[1][name]
+    return entry[6] if len(entry) > 6 else {}
 
 
 def has(group: str, name: str) -> bool:

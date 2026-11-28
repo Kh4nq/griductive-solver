@@ -18,7 +18,7 @@ HERE = Path(__file__).resolve().parent
 PAGE = HERE / "sprites.html"
 OUT = HERE.parents[2] / "src" / "griductive" / "ui" / "art" / "tabletop"
 CHROME = Path.home() / ".cache/ms-playwright/chromium-1254/chrome-linux64/chrome"
-GROUPS = ["felt", "chrome", "tabs"] + [f"dogs-{s}" for s in (226, 84, 50, 109, 65, 62, 28)]
+GROUPS = ["felt", "chrome", "tabs", "ui", "chips"] + [f"dogs-{s}" for s in (226, 84, 50, 109, 65, 62, 28)]
 FLAGS = [
     "--headless=new",
     "--no-sandbox",
@@ -47,6 +47,10 @@ def build(group: str) -> None:
         url,
     )
     index = {s["name"]: [s["x"], s["y"], s["w"], s["h"], s["ox"], s["oy"]] for s in data["sprites"]}
+    for s in data["sprites"]:
+        extra = {k: s[k] for k in ("bw", "bh", "meta") if k in s}
+        if extra:
+            index[s["name"]].append(extra)
     (OUT / f"{group}.json").write_text(json.dumps(index, separators=(",", ":")))
     print(group, len(index), "sprites", shot.stat().st_size // 1024, "KB")
 
