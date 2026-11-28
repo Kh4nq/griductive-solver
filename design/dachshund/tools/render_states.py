@@ -78,7 +78,59 @@ class Driver:
         self.wait(4000)
 
 
+def proof_order(puzzle: str) -> list[tuple[str, str]]:
+    """The real Agent's proof order for a case, from ext/states.js (tools/export_states.py)."""
+    import json
+
+    raw = (Path(__file__).resolve().parents[1] / "ext" / "states.js").read_text(encoding="utf-8")
+    steps = json.loads(raw[raw.index("{") : raw.rindex(";")])[puzzle]["steps"]
+    return [(step["cell"], step["verdict"][0]) for step in steps]
+
+
+EXTENSION = ("board-clues", "board-history", "board-mark", "dialog-leave", "dialog-auto")
+
+
 def reach(name: str) -> Preview:
+    if name in EXTENSION:
+        d = Driver()
+        d.act("case", 1)
+        d.act("board")
+        d.quiet()
+        for cell, letter in ORDER[:6]:
+            d.verdict(cell, letter)
+        d.quiet()
+        if name == "board-mark":
+            for cell, colour in (("B4", "Sky"), ("C4", "Peach")):
+                d.act("card", cell)
+                d.act("mark")
+                d.act("mark-color", colour)
+            d.act("card", "A3")
+            d.act("mark")
+        else:
+            d.act("card", "B2")
+            d.quiet()
+            if name in ("board-clues", "board-history"):
+                d.act("tab", name.split("-")[1])
+            elif name == "dialog-leave":
+                d.act("cases")
+            elif name == "dialog-auto":
+                d.act("auto")
+        d.quiet()
+        return d.app
+    if name in ("village", "riverside"):
+        d = Driver()
+        index, puzzle, select = {"village": (0, "tutorial-3x3", "A1"),
+                                 "riverside": (2, "riverside-pier-5x5", "B2")}[name]
+        d.act("case", index)
+        d.act("board")
+        d.quiet()
+        if name == "riverside":
+            for cell, letter in proof_order(puzzle)[:10]:
+                d.verdict(cell, letter)
+            d.quiet()
+        d.act("card", select)
+        d.quiet()
+        return d.app
     d = Driver()
     if name == "title":
         return d.app
