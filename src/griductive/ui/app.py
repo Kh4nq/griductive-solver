@@ -449,6 +449,7 @@ class Preview:
             self.hint_select_at = None
             if self.hint_stage == 2 and self.hint_cell and self.screen == "board":
                 self._select_card(self.hint_cell)
+                self.tab, self.scroll = "details", 0  # the hinted dog is on the Card tab
         if self.auto and self.pending is None and self.dialog is None and now >= self.next_step_at:
             self._begin("auto")
 
