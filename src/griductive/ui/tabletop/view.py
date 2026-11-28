@@ -849,6 +849,8 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
         now, m = app.now, self.motion
         if app.speech and app.screen == "closed":
             if m.solved_at is None or now >= m.solved_at + SOLVED_DELAY + ACCEPTED_SLIP_MS:
+                if app.speech.line != app.case.thanks:  # e.g. progress could not be saved
+                    return Slip("ACCEPTED", app.case.guide, app.speech.line)
                 area = next(i for i, item in enumerate(AREAS) if item.art == app.case.art)
                 return Slip("GUIDE", str(area), app.speech.line)
         elif app.speech and not app.error:  # a refused verdict's slip replaces the hint's
