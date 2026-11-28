@@ -15,6 +15,7 @@
 <script src="shared/proto.js"></script>
 <script src="ext/states.js"></script>
 <script src="ext/cast.js"></script>
+<script src="ext/screens-kit.js"></script>
 <script>
 /* One frame per URL hash (#help, #cases, #board-clues …). Add &play to run the frame's entrance motion.
  * Markup and templates for cards follow dir-2.html exactly; new parts use ext/screens.css. */
@@ -209,16 +210,9 @@ function titleScene() {
   }));
 }
 
-function helpCard(n, title, stat, dog, chips, txt, stamp) {
-  return `<div class="tab"><b>${n}</b><span class="ring"></span></div><h2>${title}</h2><div class="stat">${stat}</div><div class="art">${dog}</div>
-    <div class="row rule">${chips.map((c) => `<span class="chip">${c}</span>`).join('')}</div><p class="txt">${txt}</p>${stamp ? `<div class="stamp ${stamp} on">${stamp.toLowerCase()}</div>` : ''}`;
-}
 function helpScene() {
-  const nm = snapshot('night-market-4x4', 0);
   stage.innerHTML = `<section id="help" class="scene"><h1 class="headline">How to play</h1><p class="subline">Three things to know before you deal.</p>
-    <div class="pc hc" style="left:96px;top:166px;transform:rotate(-2deg)">${helpCard(1, 'Read the open cards', 'Every clue is true', Dogs.castDog({ id: 'A1', occupation: 'Teacher' }), ['=', '≠', '≥2', 'even'], 'Each face-up card holds one clue. Select it to see which dogs it names.')}</div>
-    <div class="pc hc" style="left:476px;top:156px">${helpCard(2, 'Prove, then name', 'No guessing', Dogs.castDog({ id: 'C2', occupation: 'Farmer' }, { expr: 'happy' }), ['I', 'C'], 'Pick a face-down card and choose Innocent or Criminal. Only a verdict the open clues prove is accepted.', 'INNOCENT')}</div>
-    <div class="pc hc" style="left:856px;top:166px;transform:rotate(2deg)">${helpCard(3, 'Ask for help', 'Hint and Auto solve', Dogs.castDog({ id: 'B1', occupation: 'Baker' }, { expr: 'smug' }), ['?'], 'Hint shows the evidence, then the next dog you can prove. Auto solve proves one dog at a time.', 'CRIMINAL')}</div>
+    ${Kit.HELP.map((h) => `<div class="pc hc" style="left:${h.left}px;top:${h.top}px${h.rot ? `;transform:rotate(${h.rot}deg)` : ''}">${Kit.helpCard(h)}</div>`).join('')}
     <div class="foot-row"><span>Marks are your own notes, not verdicts.</span><button class="pill">Back</button><button class="pill gold">Play</button></div></section>`;
 }
 
@@ -230,26 +224,20 @@ function casesScene() {
     <span class="pill mode" style="position:absolute;right:40px;top:30px">Normal mode</span></section>`;
   const sc = $('#casescr'); let firstOpen = true;
   list.forEach((c, i) => {
-    const snap = snapshot(c.puzzle, 0), cell = snap.cells[[0, 5, 10][i]];
     const solved = done.includes(c.puzzle);
-    const chips = [...new Set(Object.keys(snap.known).map((id) => Ext.chip(clueOf(snap, id))))];
-    const x = 136 + i * 354, r = [-1.5, 0.5, 1.5][i];
-    sc.insertAdjacentHTML('beforeend', `<div class="pc cc ${solved ? 'done' : ''}" style="left:${x}px;top:214px;transform:rotate(${r}deg);--r:${r}deg">
-      <div class="tab">${snap.N}<br>×${snap.N}<span class="ring" style="display:block;margin:8px auto 0"></span></div><h2>${c.title}</h2><div class="stat">Case ${i + 1} · ${solved ? 'Solved' : 'Unsolved'}</div>
-      <div class="art">${Ext.dogFor(c.puzzle, cell, [0, 5, 10][i], { expr: solved ? 'happy' : 'neutral' })}</div><div class="row rule">${chips.map((t) => `<span class="chip">${t}</span>`).join('')}</div>
-      <p class="txt">${c.description}</p>${solved ? '<div class="stamp INNOCENT on" style="color:var(--green)">solved</div>' : ''}</div>
+    const card = Kit.caseCard(c, i, solved ? 'Solved' : 'Unsolved');
+    const x = 136 + i * 354, r = Kit.CASE_ROT[i];
+    sc.insertAdjacentHTML('beforeend', `<div class="${card.cls}" style="left:${x}px;top:214px;transform:rotate(${r}deg);--r:${r}deg">${card.inner}</div>
       <div class="dealbtn" style="left:${x}px"><button class="pill ${!solved && firstOpen ? 'gold' : ''}">${solved ? 'Play again' : 'Deal this case'}</button></div>`);
     if (!solved) firstOpen = false;
   });
 }
 
 function openingScene() {
-  const g = Ext.GUIDES.market, A = Ext.AREAS[1];
+  const c = Ext.CASES.find((x) => x.puzzle === 'night-market-4x4'), A = Ext.AREAS[c.area];
   stage.innerHTML = `<section id="opening" class="scene"><button class="pill backpill">Back to cases</button>
     <div class="deck" style="position:absolute;left:140px;top:170px"><div class="back" style="transform:translate(16px,14px) rotate(6deg)"></div><div class="back" style="transform:translate(8px,6px) rotate(2deg)"></div>
-      <div class="pc big" id="gcard" style="left:-8px;top:-6px;width:380px;height:518px;transform:rotate(-4deg) scale(.7);transform-origin:0 0">
-        <div class="tab"><b>4<br>×4</b><span class="ring"></span></div><h2>${g.name}</h2><div class="stat">${g.role} · Night Market</div><div class="art">${Dogs.dog(Object.assign({ expr: 'neutral' }, g.dog))}</div>
-        <div class="row rule"><span class="chip">A</span><span class="chip">D</span></div><p class="txt">Your guide for this case.</p></div></div>
+      <div class="pc big" id="gcard" style="left:-8px;top:-6px;width:380px;height:518px;transform:rotate(-4deg) scale(.7);transform-origin:0 0">${Kit.guideCard(c)}</div></div>
     <div class="copy"><div class="where">Night Market · case 1 of 3 · 4 × 4<span class="pill mode">Normal mode</span></div><h1>Night Market</h1>
       <p class="speech" id="speech"></p><div class="dots"><i class="on"></i><i></i></div>
       <div class="speechbtns"><button class="pill gold" id="cont">Continue</button><button class="pill">Skip opening</button></div></div></section>`;
