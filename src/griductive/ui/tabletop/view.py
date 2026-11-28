@@ -31,6 +31,7 @@ from griductive.ui.tabletop.motion import (
 )
 from griductive.ui.tabletop.notebook import NotebookMixin
 from griductive.ui.tabletop.overlays import OverlaysMixin
+from griductive.ui.tabletop.screens import ScreensMixin
 from griductive.ui.view import PreviewView
 
 if TYPE_CHECKING:
@@ -190,7 +191,7 @@ class BoardMotion:
     dialog_at: int = 0
 
 
-class TabletopView(OverlaysMixin, NotebookMixin, PreviewView):
+class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin, PreviewView):
     select_hint_target = True  # the mockup selects the hinted card 700 ms into stage 2
     keeps_verdicts_with_marks = True  # the Mark palette leaves Innocent/Criminal in place
 
@@ -199,6 +200,13 @@ class TabletopView(OverlaysMixin, NotebookMixin, PreviewView):
         self.motion = BoardMotion()
         self.geo = GEOMETRY[4]
         self._busy = False
+        self._hovers: dict = {}
+        self._scene: str | None = None
+        self._scene_since = 0
+        self._previous: pygame.Surface | None = None
+        self._title_area = -1
+        self._title_pulse = -(10**9)
+        self._preloaded = False
 
     def title_action(self, app: "Preview") -> tuple:
         return ("area", app.title_area)
@@ -210,20 +218,42 @@ class TabletopView(OverlaysMixin, NotebookMixin, PreviewView):
         self.mouse = mouse
         self.hits.clear()
         self._busy = False
-        board = app.screen in ("board", "closed") and app.state is not None
-        if app.screen == "title":
+        scene = {"areas": "title", "closed": "board"}.get(app.screen, app.screen)
+        if scene != self._scene:
+            # a new screen: remember the last frame to fade it out over the new one
+            self._previous = self.canvas.copy() if self._scene is not None else None
+            self._scene, self._scene_since = scene, app.now
+        if scene == "title":
             self._tabletop_title(app)
-        elif board:
+        elif scene == "help":
+            self._help_screen(app)
+        elif scene == "cases":
+            self._case_list(app)
+        elif scene == "opening":
+            self._opening_screen(app)
+            self._warm(app)
+        elif scene == "board" and app.state is not None:
             self._tabletop_board(app)
         else:
             super().draw(app, mouse)
-            if app.screen == "opening" and app.state is not None:
-                self._warm(app)
             return
-        if app.dialog and board:
+        self._fade_previous(app)
+        if app.dialog and scene == "board":
             self._dialog(app)
         elif app.dialog:
             self._confirmation(app.dialog)
+
+    def _fade_previous(self, app: "Preview") -> None:
+        """The previous screen fades out over the new one in 0.24 s."""
+        if self._previous is None or motion.REDUCED:
+            return
+        k = (app.now - self._scene_since) / 240
+        if k >= 1:
+            self._previous = None
+            return
+        self._previous.set_alpha(round(255 * (1 - EASE(k))))
+        self.canvas.blit(self._previous, (0, 0))
+        self._busy = True
 
     def _warm(self, app: "Preview") -> None:
         """While the guide speaks, compose a couple of cards per frame so the deal does not
@@ -254,25 +284,6 @@ class TabletopView(OverlaysMixin, NotebookMixin, PreviewView):
             budget -= 1
             if not budget:
                 return
-
-    # ------------------------------------------------------------------ title
-    def _tabletop_title(self, app: "Preview") -> None:
-        canvas = self.canvas
-        canvas.blit(sprites.felt(), (0, 0))
-        sprites.blit(canvas, "ui", "title-deck", 140, 170)
-        copy = f"title-copy-{app.title_area}"
-        sprites.blit(canvas, "ui", copy, 520, 150)
-        meta = sprites.info("ui", copy)["meta"]
-        for index, (x, y, w, h) in enumerate(meta["chips"]):
-            chip = pygame.Rect(round(520 + x), round(150 + y), w, h)
-            self.hits.append((chip, "pick-area", index))
-        x, y, w, h = meta["deal"]
-        deal = pygame.Rect(round(520 + x), round(150 + y), round(w), h)
-        self.hits.append((deal, "area", app.title_area))
-        sprites.blit(canvas, "ui", "howto", 520, 590)
-        info = sprites.info("ui", "howto")
-        link = pygame.Rect(520, 590, round(info["bw"]), round(info["bh"]))
-        self.hits.append((link, "help", None))
 
     # ------------------------------------------------------------------ board
     def _tabletop_board(self, app: "Preview") -> None:
