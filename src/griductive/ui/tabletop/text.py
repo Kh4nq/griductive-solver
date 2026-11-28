@@ -175,3 +175,17 @@ def wrap(name: str, text: str, size: float, width: float, tracking: float = 0.0)
     if current:
         lines.append(current)
     return lines
+
+
+def line_top(name: str, size: float, line_height: float, baseline: int) -> float:
+    """The line-box top that puts the baseline at `baseline` (for baseline-aligned flex)."""
+    shaped = face(name)
+    ascent = math.floor(shaped.ascent * size + 0.5)
+    descent = math.floor(shaped.descent * size + 0.5)
+    return baseline - math.floor((line_height - ascent - descent) / 2) - ascent
+
+
+def normal_line(name: str, size: float) -> int:
+    """CSS `line-height: normal` for these fonts: rounded ascent plus rounded descent."""
+    shaped = face(name)
+    return math.floor(shaped.ascent * size + 0.5) + math.floor(shaped.descent * size + 0.5)
