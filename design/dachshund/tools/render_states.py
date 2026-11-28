@@ -44,8 +44,13 @@ ORDER = [
 
 
 class Driver:
-    def __init__(self):
-        self.app = Preview(Controller(None), demo=False)
+    def __init__(self, demo: bool = False):
+        agent = None
+        if demo:  # the scripted tutorial agent, as `griductive play --demo` uses
+            from griductive.cli import TutorialPreviewAgent
+
+            agent = TutorialPreviewAgent()
+        self.app = Preview(Controller(agent), demo=demo)
         self.now = 1000
 
     def settle(self):
@@ -91,6 +96,25 @@ EXTENSION = ("board-clues", "board-history", "board-mark", "dialog-leave", "dial
 
 
 def reach(name: str) -> Preview:
+    if name == "village-tutorial":
+        d = Driver(demo=True)
+        d.act("case", 0)
+        d.act("board")
+        d.quiet()
+        d.act("clue-marker", "clue-A1")
+        d.quiet()
+        return d.app
+    if name in ("help", "cases", "opening"):
+        d = Driver()
+        d.app.completed_cases = {"night-market-4x4"}
+        if name == "help":
+            d.act("help")
+        elif name == "cases":
+            d.act("area", 1)
+        else:
+            d.act("case", 1)
+        d.quiet()
+        return d.app
     if name in EXTENSION:
         d = Driver()
         d.act("case", 1)
@@ -119,8 +143,10 @@ def reach(name: str) -> Preview:
         return d.app
     if name in ("village", "riverside"):
         d = Driver()
-        index, puzzle, select = {"village": (0, "tutorial-3x3", "A1"),
-                                 "riverside": (2, "riverside-pier-5x5", "B2")}[name]
+        index, puzzle, select = {
+            "village": (0, "tutorial-3x3", "A1"),
+            "riverside": (2, "riverside-pier-5x5", "B2"),
+        }[name]
         d.act("case", index)
         d.act("board")
         d.quiet()
@@ -133,6 +159,7 @@ def reach(name: str) -> Preview:
         return d.app
     d = Driver()
     if name == "title":
+        d.quiet()
         return d.app
     d.act("case", 1)  # Night Market
     d.act("board")

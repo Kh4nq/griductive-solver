@@ -170,3 +170,46 @@ cached plain card with a cached dimmed one, and cards are composed while the gui
 
 Title hover and the transitions between title, case list, opening and board belong with the
 new case list and opening screens.
+
+## Phase 5: the approved extension screens and every board size (2026-11-28)
+
+The Tabletop view now draws every screen; nothing falls back to the classic view while
+`GRIDUCTIVE_VIEW=tabletop` is set. References are the approved frames of `screens.html`
+(the help, case and guide card templates now live in `ext/screens-kit.js`, shared with the
+sprite page, so both draw the same HTML; the frames were unchanged by the move).
+
+| Screen / state | Reference | Share >64 levels off |
+|---|---|---|
+| Title (now with hover-ready chips and Deal) | dir-2 | 0.04% (unchanged) |
+| How to play | screens.html#help | 0.05% |
+| Case list (Night Market solved) | #cases | 0.05% |
+| Opening | #opening | 0.64% (the guide's line is still the lantern story until phase 6) |
+| Notebook: Clues | #board-clues | 0.65% |
+| Notebook: History | #board-history | 0.65% (query counts differ: the frame used Auto Solve's investigation plus re-check, the driver submits verdicts by hand) |
+| Mark palette open | #board-mark | 0.38% |
+| Leave dialog / Auto solve dialog | #dialog-leave, #dialog-auto | 0.30% / 0.16% |
+| Riverside Pier 5×5 | #riverside | 0.82% |
+| Village Square 3×3 tutorial | #village-tutorial | 1.71% |
+
+Decisions while porting:
+- The tutorial coach under a row-1 card sits 12 px under it. The approved frame placed it
+  lower because its script scaled the 3×3 card height by 1.3 twice; the intent (just under
+  the card) is kept.
+- The Mark palette leaves the verdict pair in place, as the frame shows (`app.py` keeps the
+  verdict action open when the view asks for it).
+- On the notebook's other tabs the board shows no clue highlights, as the frames show.
+- Ledger entries reserve CSS's 1px top border (transparent next to a highlight) and the
+  query note's `line-height: normal` (15px): without both the list drifted a few pixels.
+
+Motion, from the approved frames: cards dealt from the lower left on How to play and the case
+list, copy fading up; the guide's card sliding in with its line typing (24 ms per character);
+notebook tab swap and entry entrance; palette pop, the colour's dot flying to the card and the
+badge popping; dialogs dropping onto a dimmed table; coach marks bobbing; title chips and Deal
+lifting on hover, Deal pulsing when the area changes; and a 0.24 s fade from the previous
+screen on every scene change.
+
+Frame cost (median / 95th percentile): title 0.9 / 1.1 ms, How to play 2.3 / 6.1, case list
+1.8 / 5.8, opening 2.6 / 4.1, deal 2.6 / 5.0, tab swap 4.4 / 8.0. Atlases are decoded while the
+title is on screen, so later screens do not stall on their first frame.
+
+`tools/record_motion.py OUT.mp4 tour` records a walk through every screen.

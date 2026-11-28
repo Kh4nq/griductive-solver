@@ -44,6 +44,79 @@ class Recorder(Driver):
         self.act("verdict", Verdict.CRIMINAL if letter == "C" else Verdict.INNOCENT)
 
 
+def encode(folder: str, out: Path) -> None:
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-loglevel",
+            "error",
+            "-y",
+            "-framerate",
+            "60",
+            "-i",
+            f"{folder}/%05d.png",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-crf",
+            "20",
+            str(out),
+        ],
+        check=True,
+    )
+
+
+def tour(r: Recorder) -> None:
+    """Every screen beyond the board: title hover, help, case list, opening, then the
+    notebook, Mark, a dialog and the 3×3 and 5×5 boards."""
+    for x, y in ((630, 440), (830, 440), (1030, 440), (900, 900)):
+        r.mouse = (x, y)
+        r.shoot(320)
+    r.act("pick-area", 0)
+    r.shoot(500)
+    r.act("pick-area", 1)
+    r.shoot(500)
+    r.act("help")
+    r.shoot(1600)
+    r.act("area", 1)
+    r.shoot(1700)
+    r.mouse = (640, 400)
+    r.shoot(600)
+    r.mouse = (-100, -100)
+    r.act("case", 1)
+    r.shoot(3800)  # the guide's card slides in and the first line types out
+    r.act("speech")
+    r.shoot(2600)
+    r.act("board")
+    r.shoot(2600)
+    r.act("card", "A1")
+    r.shoot(800)
+    for tab in ("clues", "history", "stats", "details"):
+        r.act("tab", tab)
+        r.shoot(900)
+    r.act("card", "B4")
+    r.shoot(600)
+    r.act("mark")
+    r.shoot(600)
+    r.act("mark-color", "Sky")
+    r.shoot(1000)
+    r.act("auto")
+    r.shoot(900)
+    r.act("dismiss-dialog")
+    r.shoot(400)
+    r.act("cases")
+    r.shoot(400)
+    r.act("areas")
+    r.shoot(600)
+    for index in (0, 2):
+        r.act("case", index)
+        r.act("board")
+        r.shoot(2800)
+        r.act("cases")
+        r.act("areas")
+
+
 def main() -> None:
     out = Path(sys.argv[1])
     pygame.display.init()
@@ -51,6 +124,12 @@ def main() -> None:
     pygame.display.set_mode((1280, 720))
     with tempfile.TemporaryDirectory() as tmp:
         r = Recorder(Path(tmp))
+        if len(sys.argv) > 2 and sys.argv[2] == "tour":
+            r.shoot(200)
+            tour(r)
+            encode(tmp, out)
+            print(out, r.count, "frames")
+            return
         r.app.act("case", 1)
         r.act("board")
         r.shoot(2600)  # the deal and the two opening flips
@@ -72,26 +151,7 @@ def main() -> None:
             r.verdict(cell, letter, pause=520)
             r.shoot(900)
         r.shoot(3500)  # case closed and the wave
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-loglevel",
-                "error",
-                "-y",
-                "-framerate",
-                "60",
-                "-i",
-                f"{tmp}/%05d.png",
-                "-c:v",
-                "libx264",
-                "-pix_fmt",
-                "yuv420p",
-                "-crf",
-                "20",
-                str(out),
-            ],
-            check=True,
-        )
+        encode(tmp, out)
     print(out, r.count, "frames")
 
 
