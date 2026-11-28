@@ -97,7 +97,6 @@ AFTER_FLIP = round(BIG_FLIP / 2 + BIG_FLIP / 2 * 1.25)  # verdict() awaits both 
 PICK_MS, PICK_EASE = 520, bezier(0.2, 0.9, 0.3, 1)
 SOLVED_DELAY = 900
 REFUSED = {
-    SubmitStatus.BACKEND_NOT_READY: "Reasoning unavailable",
     SubmitStatus.INCONSISTENT: "The clues conflict",
     SubmitStatus.TIMEOUT: "Reasoning timed out",
     SubmitStatus.RECURSION_LIMIT: "Reasoning too deep",
@@ -886,6 +885,13 @@ class TabletopView(ScreensMixin, OverlaysMixin, NotebookMixin):
                     "CONTRADICTED",
                     "Contradicted",
                     f"The open cards prove {name} is {forced}. Nothing was revealed.",
+                )
+            if app.rejection == SubmitStatus.BACKEND_NOT_READY:
+                return Slip(
+                    "ERROR",
+                    "Reasoning backend unavailable",
+                    "The solver could not start, so no verdict can be checked. "
+                    "Your board is unchanged.",
                 )
             return Slip("ERROR", REFUSED.get(app.rejection, "Not checked"), app.message)
         # After an accepted verdict the slip comes once the flips end, for 1.8 s, and
