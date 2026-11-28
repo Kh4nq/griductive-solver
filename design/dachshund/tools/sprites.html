@@ -144,6 +144,15 @@ if (GROUP === 'ui') {
       <div class="cases">${chips}</div><button id="deal">Deal ${Ext.AREAS[i].title}</button></div></section>`, 30,
       (copy) => ({ chips: [...copy.querySelectorAll('.case')].map((c) => rel(c, copy)), deal: rel(copy.querySelector('#deal'), copy) }));
   }
+  // title pieces for hover: the text block alone, each chip (off, on, hovered), each Deal label
+  placeAuto('title-text', `<section id="title" style="position:absolute;width:700px;height:300px"><div class="copy" data-box style="left:0;top:0"><h1>Who Took<br>the Sausages?</h1>
+    <p>Sixteen dachshunds sit at the table. Read the open cards, then name a dog innocent or criminal only when the clues prove it.</p></div></section>`, 30);
+  Ext.AREAS.forEach((a, j) => {
+    for (const [state, cls, style] of [['off', '', ''], ['on', 'on', ''], ['hover', '', 'border-color:rgba(241,234,219,.6)'], ['on-hover', 'on', 'border-color:rgba(241,234,219,.6)']]) {
+      placeAuto(`title-chip:${j}:${state}`, `<section id="title" style="position:absolute;width:640px"><div class="copy" style="left:0;top:0;position:absolute"><div class="cases"><button class="case ${cls}" data-box style="${style}"><b>${a.title}</b><span>${a.size}×${a.size} · ${j === 2 ? 'one case' : 'three cases'}</span></button></div></div></section>`, 4);
+    }
+    placeAuto(`title-deal:${j}`, `<section id="title" style="position:absolute;width:640px"><div class="copy" style="left:0;top:0;position:absolute"><button id="deal" data-box style="margin:0">Deal ${a.title}</button></div></section>`, 24);
+  });
   placeAuto('howto', '<button class="link" data-box style="position:absolute">How to play</button>', 2);
 }
 
